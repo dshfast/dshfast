@@ -1,0 +1,11 @@
+{
+  "name": "@rc5/web",
+  "license": "SEE LICENSE IN ../../LICENSE.md",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node ../../scripts/build.mjs",
+    "check": "pnpm --dir ../.. check"
+  }
+}
