@@ -1,0 +1,34 @@
+{
+  "name": "dshfast",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.10.0",
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "scripts": {
+    "dsh:verify": "node scripts/dsh-source/verify.mjs",
+    "typert:generate": "node scripts/typert/generate.mjs",
+    "build": "node scripts/typert/generate.mjs && pnpm --dir apps/web build && node scripts/build-worker.mjs",
+    "dev": "pnpm build && node scripts/serve-local.mjs",
+    "typecheck": "node scripts/typert/generate.mjs && node scripts/typecheck/check.mjs",
+    "test": "node --test packages/cloudflare-worker/dshfast-cloudflare-worker-http/tests/request-origin.test.ts tests/miniflare-session-roundtrip.test.mjs",
+    "check": "pnpm dsh:verify && pnpm build && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "0.82.1",
+    "@jridgewell/gen-mapping": "^0.3.13",
+    "@standard-schema/spec": "^1.1.0",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.15.3",
+    "esbuild": "^0.28.2",
+    "js-yaml": "^4.1.0",
+    "miniflare": "^4.20260405.0",
+    "typescript": "6.0.3",
+    "undici": "^7.30.2",
+    "ws": "8.23.0",
+    "zod": "^4.4.3"
+  }
+}

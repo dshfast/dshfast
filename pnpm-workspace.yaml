@@ -1,0 +1,16 @@
+packages:
+  - apps/web
+  - packages/boot/*
+  - packages/cloudflare-worker/*
+overrides:
+  "ws@8": 8.23.0
+  "cross-spawn@^7": 7.1.2
+  "micromark-extension-math>katex": 0.19.1
+  "undici@^7": ^7.30.5
+  "miniflare>undici": ^7.30.5
+  "miniflare>sharp": ^0.35.5
+allowBuilds:
+  '@google/genai': false
+  esbuild: true
+  protobufjs: false
+  workerd: true

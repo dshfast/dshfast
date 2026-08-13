@@ -1,0 +1,21 @@
+{
+  "name": "@dshfast/cloudflare-worker-wire-rpc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "SEE LICENSE IN ../../../LICENSE.md",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dshfast": {
+    "worker": {
+      "id": "cloudflare:worker:wire-rpc"
+    },
+    "reuse": {
+      "decision": "adapter",
+      "candidates": ["@deepseek-ai/dsh-client-connection"],
+      "reason": "Upstream client-connection Host half bridges node:http and ws sockets; this Workers adapter reuses the upstream isTrustedApiRequest authority fence and forwards /api HTTP RPC and WebSocket upgrade streams to the SessionHost Durable Object."
+    }
+  }
+}

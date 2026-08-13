@@ -1,0 +1,25 @@
+{
+  "name": "@dshfast/cloudflare-worker-session-host",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./sqlite": "./src/sqlite.ts",
+    "./persistence": "./src/persistence/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dshfast": {
+    "worker": {
+      "id": "cloudflare:worker:session-host"
+    },
+    "forkOf": {
+      "package": "@deepseek-ai/dsh-session-persistence-sqlite",
+      "path": "packages/session/session-persistence-sqlite",
+      "commit": "47f943859bef60e4160492346772ded9b24f765a",
+      "license": "MIT",
+      "reason": "Replaces the node:sqlite DatabaseSync and local file-creation boundary with Cloudflare Durable Object SQLite (ctx.storage.sql + transactionSync) while keeping PersistenceCoordinator, schema v15, and official Host services unchanged."
+    }
+  }
+}

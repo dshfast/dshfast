@@ -8,6 +8,17 @@
 
 请先搜索[已有议题](https://github.com/dshfast/dshfast/issues)。报告问题时，请提供 DshFast 提交号、运行环境、最小复现示例和预期结果。提出功能建议时，请说明用户的需求以及如何验证改进是否有效。
 
+## 开发与验证
+
+请使用 [package.json](../package.json) 指定的 Node.js 和 pnpm 版本，在仓库根目录执行以下命令。
+
+```sh
+git submodule update --init --recursive
+pnpm install --frozen-lockfile
+pnpm check
+pnpm --dir apps/web build
+```
+
 ## 提交拉取请求
 
 - 每次聚焦一项改动。说明改动的用途，关联已有议题，并写明已完成和未能完成的测试。

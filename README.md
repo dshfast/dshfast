@@ -6,6 +6,12 @@
 
 [简体中文](docs/README.zh.md) | [繁體中文](docs/README.zh-Hant.md) | English
 
+DshFast (`dshfast`) is an open-source boilerplate built on DeepSeek Harness. Use it to create AI products, SaaS, and other applications.
+
+DshFast follows the "Everything is a Plugin" principle. It reuses official plugins from [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) and includes authentication, a database, file storage, payments, multilingual support, email delivery, newsletter subscriptions, an operations dashboard, and SEO. You can combine the plugins you need with your own to build a new product and deploy the entire application to platforms such as Cloudflare Workers.
+
+DshFast uses a Git submodule to stay in sync with the latest official DeepSeek Harness release.
+
 ## License
 
 DshFast offers [two licenses](LICENSE.md) for its own code. **Both allow commercial use, including paid SaaS.**

@@ -6,6 +6,12 @@
 
 简体中文 | [繁體中文](README.zh-Hant.md) | [English](../README.md)
 
+DshFast（`dshfast`）是一套基于 DeepSeek Harness 的开源代码模板。你可以用它构建 AI 产品、SaaS 和其他应用。
+
+DshFast 遵循「一切皆插件」的原则，复用 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的官方插件，并提供身份认证、数据库、文件存储、支付、多语言、邮件发送、邮件订阅、运营仪表盘和 SEO 等功能。你可以按需组合这些插件，加入自己编写的插件，构建新产品，并将整个应用部署到 Cloudflare Workers 等平台。
+
+DshFast 通过 Git 子模块跟踪 DeepSeek Harness 的官方发布版本，保持与上游最新同步。
+
 ## 许可证
 
 DshFast 为自有代码提供[两种许可](../LICENSE.md)。**两种许可都允许商用，包括运营收费 SaaS。**
