@@ -10,14 +10,18 @@
 
 ## 開發與驗證
 
-請使用 [package.json](../package.json) 指定的 Node.js 和 pnpm 版本，在儲存庫根目錄執行以下指令。
+請先閱讀[開發指南](../AGENTS.md)，瞭解外掛的職責和 Cloudflare Workers 的執行限制。使用 [.node-version](../.node-version) 指定的 Node.js 版本和 [package.json](../package.json) 指定的 pnpm 版本，在儲存庫根目錄執行以下指令。
 
 ```sh
 git submodule update --init --recursive
 pnpm install --frozen-lockfile
+pnpm dsh:init
 pnpm check
-pnpm --dir apps/web build
 ```
+
+保持子模組的工作目錄乾淨。透過 DshFast 的轉接器或外掛擴充官方外掛。若需更新鎖定的相依套件版本，請在合併請求中說明原因。
+
+提交程式碼前，執行 `pnpm --dir apps/web verify:release`，驗證 Web 建置結果和瀏覽器行為。推送至 `main` 時，GitHub 會執行 [CI 工作流程](../.github/workflows/ci.yml)中列出的檢查。
 
 ## 提出合併請求
 

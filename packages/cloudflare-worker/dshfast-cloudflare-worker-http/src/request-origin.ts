@@ -1,11 +1,17 @@
-/** Normalize the public request origin seen by a Cloudflare Worker. */
-export function resolveRequestOrigin(request: Request): string {
-  const url = new URL(request.url);
-  return `${url.protocol}//${url.host}`;
-}
-
-export function resolveRequestAuthority(request: Request): string {
-  const hostHeader = request.headers.get("host")?.trim();
-  if (hostHeader && hostHeader.length > 0) return hostHeader;
-  return new URL(request.url).host;
+/** Cookie-authenticated mutations and WebSocket upgrades are same-origin only. */
+export function rejectCrossOriginRequest(request: Request): Response | undefined {
+  const isUpgrade = request.headers.get("upgrade")?.toLowerCase() === "websocket";
+  const isMutation = !["GET", "HEAD", "OPTIONS"].includes(request.method);
+  if (!isUpgrade && !isMutation) return undefined;
+  const origin = request.headers.get("origin");
+  const fetchSite = request.headers.get("sec-fetch-site");
+  // Non-browser clients may omit Origin. Browser callers must not reuse a
+  // session cookie from a foreign site, including text/plain JSON POSTs.
+  if ((origin !== null && origin !== new URL(request.url).origin)
+    || (origin === null && fetchSite === "cross-site")) {
+    return Response.json({ error: "untrusted_origin" }, {
+      status: 403, headers: { "cache-control": "no-store" },
+    });
+  }
+  return undefined;
 }

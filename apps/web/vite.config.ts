@@ -1,178 +1,229 @@
-import { createRequire } from "node:module";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import ts from "typescript";
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { createRequire } from "node:module";
+import { dirname, join, resolve, sep } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
-import { discoverClientRoster } from "../../scripts/composition/client-roster.mjs";
-import { createDshSourceResolver } from "../../scripts/composition/resolve-dsh.mjs";
+import { isPackageExported } from "../../scripts/conformance/lib.mjs";
+import { dshComposition } from "../../scripts/composition/client.mjs";
+import { readClientTitle } from "./scripts/deployment-config.mjs";
+import { browserCompatibility } from "../../packages/build/dshfast-build-browser-compat/src/vite.mjs";
+import { sourceDecorators } from "../../packages/build/dshfast-build-browser-compat/src/decorators.mjs";
+import { sourcePackageMetadata } from "../../packages/build/dshfast-build-browser-compat/src/package-metadata.mjs";
+import { serverManifestPath, serverPackageName } from "../../packages/build/dshfast-build-server-dependencies/src/resolution.mjs";
 
-const webDir = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(webDir, "../..");
-const dshRoot = path.join(repoRoot, ".submodules/deepseek-harness");
-const webResolveAnchor = path.join(webDir, "src/client/main.tsx");
-const webRequire = createRequire(path.join(webDir, "package.json"));
-const katexDir = path.dirname(webRequire.resolve("katex/package.json"));
-const resolveBrowserWorkspace = createDshSourceResolver(repoRoot, { target: "browser" });
+const appRoot = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(appRoot, "../..");
+const sourceRoot = resolve(repoRoot, ".submodules", "deepseek-harness");
+const packagesRoot = resolve(repoRoot, "packages");
+const generatedRemoteRoot = join(repoRoot, ".artifacts/typecheck/remote");
+const requireFromApp = createRequire(import.meta.url);
+const appManifest = JSON.parse(readFileSync(join(appRoot, "package.json"), "utf8")) as { version?: unknown };
+const sourceLock = JSON.parse(readFileSync(join(repoRoot, "dsh-source.lock.json"), "utf8")) as { tag?: unknown; commit?: unknown; repository?: unknown };
+if (typeof appManifest.version !== "string" || appManifest.version === "") throw new Error("apps/web/package.json must declare a version");
+if (typeof sourceLock.tag !== "string" || !sourceLock.tag.startsWith("dsh-")) throw new Error("dsh-source.lock.json must declare an upstream release tag");
+if (typeof sourceLock.commit !== "string" || sourceLock.commit === "") throw new Error("dsh-source.lock.json must declare the pinned commit");
+if (typeof sourceLock.repository !== "string" || !sourceLock.repository.startsWith("https://")) throw new Error("dsh-source.lock.json must declare an HTTPS upstream repository");
+const upstreamRepository = sourceLock.repository.replace(/\.git$/u, "");
+if (upstreamRepository === sourceLock.repository.replace(/\/$/u, "")) throw new Error("dsh-source.lock.json repository must be the Git clone URL");
+const upstreamRelease = `${upstreamRepository}/releases/tag/${encodeURIComponent(sourceLock.tag)}`;
 
-const VIRTUAL_ID = "virtual:dsh-client-composition";
-const RESOLVED_VIRTUAL_ID = "\0virtual:dsh-client-composition";
+/**
+ * Resolve `@deepseek-ai/*` imports to the pinned submodule source.
+ *
+ * dsh publishes only built artifacts, while the Web UI and its Cordis plugins
+ * are consumed from source. This resolver maps package names and subpaths onto
+ * `.submodules/deepseek-harness/`, so the app composes official dsh plugins
+ * without copying or prebuilding the harness.
+ */
+export function dshSource(): Plugin {
+  const packages = new Map<string, string>();
+  const localPackages = new Map<string, string>();
+  const addLocalPackage = (dir: string) => {
+    const path = join(dir, "package.json");
+    if (!existsSync(path)) return;
+    const { name } = JSON.parse(readFileSync(path, "utf8")) as { name?: string };
+    if (name !== undefined) localPackages.set(name, dir);
+  };
+  if (existsSync(packagesRoot)) {
+    for (const group of readdirSync(packagesRoot)) {
+      const groupDir = join(packagesRoot, group);
+      if (!statSync(groupDir).isDirectory()) continue;
+      for (const name of readdirSync(groupDir)) {
+        const dir = join(groupDir, name);
+        if (statSync(dir).isDirectory()) addLocalPackage(dir);
+      }
+    }
+  }
+  const addPackage = (dir: string) => {
+    const path = join(dir, "package.json");
+    if (!existsSync(path)) return;
+    const { name } = JSON.parse(readFileSync(path, "utf8")) as { name?: string };
+    if (name !== undefined) packages.set(name, dir);
+  };
+  const packageGroups = join(sourceRoot, "packages");
+  if (existsSync(packageGroups)) {
+    for (const group of readdirSync(packageGroups)) {
+      const groupDir = join(packageGroups, group);
+      if (!statSync(groupDir).isDirectory()) continue;
+      for (const name of readdirSync(groupDir)) {
+        const dir = join(groupDir, name);
+        if (statSync(dir).isDirectory()) addPackage(dir);
+      }
+    }
+  }
+  const vendor = join(sourceRoot, "vendor");
+  if (existsSync(vendor)) {
+    for (const name of readdirSync(vendor)) {
+      const dir = join(vendor, name);
+      if (statSync(dir).isDirectory()) addPackage(dir);
+    }
+  }
 
-const VENDOR_PACKAGES: ReadonlySet<string> = new Set([
-  "katex",
-  "shiki",
-  "mdast-util-from-markdown",
-  "mdast-util-gfm",
-  "mdast-util-math",
-  "micromark-core-commonmark",
-  "micromark-extension-gfm",
-  "micromark-extension-math",
-  "micromark-factory-space",
-  "micromark-util-character",
-  "micromark-util-classify-character",
-  "micromark-util-sanitize-uri",
-  "micromark-util-symbol",
-  "micromark-util-types",
-]);
-
-const BOOT_GRAMMAR_FILES: readonly string[] = [
-  "dist/typescript.mjs",
-  "dist/shellscript.mjs",
-  "dist/json.mjs",
-];
-
-const FONT_EXTENSIONS: readonly string[] = [".woff2", ".woff", ".ttf"];
-
-function npmPackageOf(id: string): string | undefined {
-  const parts = id.split("/node_modules/");
-  if (parts.length === 1) return undefined;
-  const [first, second] = parts[parts.length - 1].split("/");
-  if (first.startsWith(".")) return undefined;
-  if (first.startsWith("@")) return second === undefined ? undefined : `${first}/${second}`;
-  return first;
-}
-
-function dshClientCompositionPlugin(): Plugin {
-  const { bootGraph, clientEntries } = discoverClientRoster(dshRoot);
+  const tryFile = (path: string): string | undefined => {
+    const candidates = [path, `${path}.ts`, `${path}.tsx`, `${path}.js`, `${path}.mjs`, `${path}.json`, `${path}.css`];
+    for (const candidate of candidates) {
+      try {
+        if (statSync(candidate).isFile()) return candidate;
+      } catch {}
+    }
+    for (const suffix of ["index.ts", "index.tsx", "index.js"]) {
+      try {
+        if (statSync(join(path, suffix)).isFile()) return join(path, suffix);
+      } catch {}
+    }
+    return undefined;
+  };
 
   return {
-    name: "dshfast-client-composition",
+    name: "dshfast:dsh-source",
     enforce: "pre",
-    async resolveId(id, importer, options) {
-      if (id === VIRTUAL_ID) return RESOLVED_VIRTUAL_ID;
-      if (id === "node:module") {
-        return path.join(webDir, "src/client/node-module-stub.ts");
+    async resolveId(id, importer) {
+      if (serverPackageName(id)) {
+        if (id === "agents/react" || id === "@cloudflare/think/react") throw new Error(`dshfast: server SDK React entrypoint is not part of the official browser runtime: ${id}`);
+        const resolved = await this.resolve(id, serverManifestPath, { skipSelf: true });
+        if (resolved !== null) return resolved;
+        throw new Error(`dshfast: missing isolated server SDK export: ${id}`);
       }
-
-      const cleanId = id.split("?", 1)[0];
-      const workspaceTarget = resolveBrowserWorkspace(cleanId);
-      if (workspaceTarget) {
-        const suffix = id.slice(cleanId.length);
-        return `${workspaceTarget}${suffix}`;
-      }
-
-      // Upstream sources under `.submodules/deepseek-harness` have no local `node_modules`;
-      // anchor bare third-party npm resolutions in `apps/web` so pnpm strict isolation finds them.
+      // Official sources and generated Remote runtimes live outside the app's
+      // node_modules tree. Preserve Vite's browser/import conditions while
+      // resolving their third-party dependencies against the app installation.
       if (
-        importer &&
-        importer.startsWith(dshRoot) &&
+        importer !== undefined &&
+        (importer.startsWith(sourceRoot + sep) || importer.startsWith(packagesRoot + sep) || importer.startsWith(generatedRemoteRoot + sep)) &&
         !id.startsWith(".") &&
         !id.startsWith("/") &&
-        !id.startsWith("\0") &&
-        !id.startsWith("virtual:")
+        !id.startsWith("@deepseek-ai/") &&
+        !id.startsWith("@dshfast/") &&
+        !id.startsWith("\0")
       ) {
-        return this.resolve(id, webResolveAnchor, { ...options, skipSelf: true });
+        // Official util-time consumes rrule's Node/CommonJS default export;
+        // its legacy `module` field instead points to an ESM build without it.
+        if (id === "rrule") return requireFromApp.resolve(id);
+        // Keep Vite's import/browser/Worker conditions. require.resolve would
+        // force CommonJS, mixing Temporal's CJS build with JSBI's ESM facade.
+        const resolved = await this.resolve(id, join(appRoot, "package.json"), { skipSelf: true });
+        if (resolved !== null) return resolved;
       }
-      return null;
-    },
-    load(id) {
-      if (id !== RESOLVED_VIRTUAL_ID) return null;
-      const loaderEntries = clientEntries
-        .filter((row) => row.id !== "@deepseek-ai/dsh-client-modules")
-        .map((row) => `  ${JSON.stringify(row.id)}: () => import(${JSON.stringify(row.sourcePath)}),`)
-        .join("\n");
-      return [
-        `export const bootGraph = ${JSON.stringify(bootGraph, null, 2)};`,
-        `export const clientLoaders = {`,
-        loaderEntries,
-        `};`,
-      ].join("\n");
-    },
-    transform(code, id) {
-      const cleanId = id.split("?", 1)[0];
-      if (!cleanId.endsWith(".ts") && !cleanId.endsWith(".tsx")) return null;
-      if (!code.includes("@Remote")) return null;
-      const out = ts.transpileModule(code, {
-        fileName: cleanId,
-        compilerOptions: {
-          target: ts.ScriptTarget.ES2022,
-          module: ts.ModuleKind.ESNext,
-          jsx: cleanId.endsWith(".tsx") ? ts.JsxEmit.Preserve : ts.JsxEmit.None,
-          experimentalDecorators: false,
-          useDefineForClassFields: true,
-          verbatimModuleSyntax: true,
-          sourceMap: true,
-        },
-      });
-      return { code: out.outputText, map: out.sourceMapText ? JSON.parse(out.sourceMapText) : null };
+      if (id.startsWith("@dshfast/")) {
+        const nameEnd = id.indexOf("/", id.indexOf("/") + 1);
+        const name = nameEnd === -1 ? id : id.slice(0, nameEnd);
+        const subpath = nameEnd === -1 ? "" : id.slice(nameEnd + 1);
+        const dir = localPackages.get(name);
+        if (dir === undefined) return null;
+        const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+        const key = subpath === "" ? "." : `./${subpath}`;
+        let target = manifest.exports?.[key];
+        if (target === undefined) {
+          for (const [pattern, value] of Object.entries(manifest.exports ?? {})) {
+            const star = pattern.indexOf("*");
+            if (star < 0 || typeof value !== "string") continue;
+            const prefix = pattern.slice(0, star), suffix = pattern.slice(star + 1);
+            if (key.startsWith(prefix) && key.endsWith(suffix)) {
+              target = value.replaceAll("*", key.slice(prefix.length, key.length - suffix.length));
+              break;
+            }
+          }
+        }
+        if (typeof target !== "string" || !target.startsWith("./")) {
+          throw new Error(`dshfast: ${id} has no executable local package export`);
+        }
+        // Follow the declared entry (which may wrap an unchanged official fork
+        // with Config), rather than silently loading a conventional index.ts.
+        const resolved = tryFile(join(dir, target));
+        if (resolved === undefined) throw new Error(`dshfast: missing exported file for ${id}`);
+        return resolved;
+      }
+      if (!id.startsWith("@deepseek-ai/")) return null;
+      const nameEnd = id.indexOf("/", id.indexOf("/") + 1);
+      const name = nameEnd === -1 ? id : id.slice(0, nameEnd);
+      const subpath = nameEnd === -1 ? "" : id.slice(nameEnd + 1);
+      const dir = packages.get(name);
+      if (dir === undefined) return null;
+      const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+      if (!isPackageExported(manifest, subpath === "" ? "." : `./${subpath}`)) {
+        throw new Error(`dshfast: ${id} is not exported by the pinned official package`);
+      }
+
+      let resolved: string | undefined;
+      if (subpath === "remote") {
+        // Generated by the pinned official FaceModelEmitter during check:types;
+        // never generate or edit files inside the upstream checkout.
+        const generated = join(generatedRemoteRoot, name.replace("@deepseek-ai/", ""), "remote.js");
+        if (!existsSync(generated)) throw new Error(`dshfast: generated official Remote missing for ${id}; run pnpm check:types`);
+        resolved = generated;
+      } else if (subpath === "") {
+        resolved = tryFile(join(dir, "src", "index"));
+      } else if (subpath === "client") {
+        // Some official packages ship a single `src/client.ts` file instead of
+        // a `src/client/index.ts` directory.
+        resolved = tryFile(join(dir, "src", "client"))
+          ?? tryFile(join(dir, "src", "client", "index"))
+          ?? tryFile(join(dir, "src", "index"));
+      } else if (subpath.startsWith("src/")) {
+        resolved = tryFile(join(dir, subpath));
+      } else {
+        resolved =
+          tryFile(join(dir, "src", subpath)) ??
+          tryFile(join(dir, subpath)) ??
+          tryFile(join(dir, "src", subpath, "index"));
+      }
+      return resolved ?? null;
     },
   };
 }
 
 export default defineConfig({
-  plugins: [dshClientCompositionPlugin(), react()],
+  plugins: [
+    browserCompatibility({ appRoot, sourceRoot }),
+    sourcePackageMetadata({ sourceRoot }),
+    sourceDecorators({ appRoot }), cloudflare({ viteEnvironment: { name: "worker" }, types: { generate: false } }), dshComposition(), dshSource(), react()],
+  define: {
+    // dsh Web UI sources read this build-time title from process.env.
+    // Approved product display name; also prefixes per-session tab titles.
+    "process.env.DSH_CLIENT_TITLE": JSON.stringify(readClientTitle()),
+    "process.env.DSH_CLIENT_VERSION": JSON.stringify(appManifest.version),
+    "process.env.DSH_CLIENT_UPSTREAM_VERSION": JSON.stringify(sourceLock.tag),
+    "process.env.DSH_CLIENT_UPSTREAM_REPOSITORY": JSON.stringify(upstreamRepository),
+    "process.env.DSH_CLIENT_UPSTREAM_RELEASE_URL": JSON.stringify(upstreamRelease),
+    "process.env.DSH_CLIENT_COMMIT_HASH": "undefined",
+    "process.env.DSH_CLIENT_GIT_DIRTY": "undefined",
+  },
+  esbuild: { supported: { decorators: false } },
   resolve: {
-    alias: [
-      { find: /^node:module$/u, replacement: path.join(webDir, "src/client/node-module-stub.ts") },
-      { find: /^katex\//u, replacement: `${katexDir}/` },
-      {
-        find: /^@(deepseek-ai|dshfast)\/.+$/u,
-        replacement: "$&",
-        customResolver(id) {
-          const cleanId = id.split("?", 1)[0];
-          const resolved = resolveBrowserWorkspace(cleanId);
-          if (!resolved) return null;
-          return `${resolved}${id.slice(cleanId.length)}`;
-        },
-      },
-    ],
+    dedupe: ["react", "react-dom"],
+  },
+  server: {
+    fs: {
+      allow: [appRoot, sourceRoot, packagesRoot, generatedRemoteRoot],
+    },
   },
   build: {
     outDir: "dist/client",
     emptyOutDir: true,
-    sourcemap: false,
-    chunkSizeWarningLimit: 1000,
-    rollupOptions: {
-      output: {
-        chunkFileNames(chunk): string {
-          if (chunk.name === "index" || chunk.name === "vendor") return "assets/[name]-[hash].js";
-          const isLangChunk = chunk.moduleIds.some((id) => id.includes("/node_modules/@shikijs/langs/"));
-          return isLangChunk ? "assets/langs/[name]-[hash].js" : "assets/[name]-[hash].js";
-        },
-        assetFileNames(asset): string {
-          const fileName = asset.names?.[0] ?? "";
-          const isFont = FONT_EXTENSIONS.some((ext) => fileName.endsWith(ext));
-          return isFont ? "assets/fonts/[name]-[hash][extname]" : "assets/[name]-[hash][extname]";
-        },
-        manualChunks(id: string): string | undefined {
-          const pkg = npmPackageOf(id);
-          if (pkg === undefined) return undefined;
-          if (pkg === "@shikijs/langs") {
-            return BOOT_GRAMMAR_FILES.some((file) => id.endsWith(`/${file}`)) ? "vendor" : undefined;
-          }
-          return VENDOR_PACKAGES.has(pkg) ? "vendor" : undefined;
-        },
-      },
-    },
-  },
-  server: {
-    fs: {
-      allow: [repoRoot],
-    },
-  },
-  define: {
-    "process.versions.node": '"0.0.0"',
-    "process.execArgv": "[]",
-    "process.env.CORDIS_SHARED": "undefined",
+    // Opt-in source maps for diagnosing live client failures without shipping
+    // maps to the deployed assets.
+    sourcemap: process.env.DSH_BUILD_SOURCEMAP === "1",
   },
 });

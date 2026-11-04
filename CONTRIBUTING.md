@@ -10,14 +10,18 @@ Search [existing issues](https://github.com/dshfast/dshfast/issues) first. For a
 
 ## Work on the code
 
-Use the Node.js and pnpm versions specified in [package.json](package.json). Run these commands from the repository root.
+Read the [development guide](AGENTS.md) for plugin boundaries and Cloudflare Workers constraints. Use the Node.js version in [.node-version](.node-version) and the pnpm version in [package.json](package.json). Run these commands from the repository root.
 
 ```sh
 git submodule update --init --recursive
 pnpm install --frozen-lockfile
+pnpm dsh:init
 pnpm check
-pnpm --dir apps/web build
 ```
+
+Keep the pinned submodules clean. Extend official plugins through DshFast adapters or plugins. To update a dependency pin, explain the reason in the pull request.
+
+Before committing code, run `pnpm --dir apps/web verify:release` for the Web build and browser checks. The [CI workflow](.github/workflows/ci.yml) lists the checks GitHub runs on a push to `main`.
 
 ## Open a pull request
 

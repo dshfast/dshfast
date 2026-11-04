@@ -1,0 +1,26 @@
+{
+  "name": "@dshfast/cloudflare-think-persona",
+  "license": "SEE LICENSE IN ../../../LICENSE.md",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./src/*": "./src/*"
+  },
+  "dshfast": {
+    "agent": {
+      "id": "cloudflare:think:persona",
+      "order": 40,
+      "export": "persona"
+    },
+    "reuse": {
+      "mode": "custom",
+      "official": [],
+      "reason": "Official dsh agent capabilities are Node/Host-bound; these implement the Workers Think agent seam."
+    }
+  },
+  "peerDependencies": {
+    "@dshfast/cloudflare-think-core": "workspace:*"
+  }
+}

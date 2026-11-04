@@ -1,0 +1,27 @@
+{
+  "name": "@dshfast/cloudflare-worker-agents",
+  "license": "SEE LICENSE IN ../../../LICENSE.md",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./src/*": "./src/*"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "agents": "*"
+  },
+  "dshfast": {
+    "worker": {
+      "id": "cloudflare:worker:agents",
+      "origin": "custom",
+      "order": 20
+    },
+    "reuse": {
+      "mode": "custom",
+      "official": [],
+      "reason": "No official dsh package runs on Cloudflare Workers; this is the Worker platform seam."
+    }
+  }
+}

@@ -1,12 +1,15 @@
-/**
- * Cloudflare Workers HTTP dispatch service (`ctx.http`), replacing the
- * `node:http` socket carrier `@deepseek-ai/dsh-host-webserver` while preserving
- * ordered route handlers and `index.html` boot-manifest transform taps.
- */
-import { Context, Service } from "@deepseek-ai/cordis";
+/** Worker HTTP plugin: owns the ordered request-handler composition. */
+import type { Context } from "@deepseek-ai/cordis";
+import { rejectCrossOriginRequest } from "./request-origin.ts";
 
-export type WorkerHandler = (request: Request, env: Record<string, unknown>) => Promise<Response | undefined> | Response | undefined;
-export type IndexTap = (html: string, request: Request, env: Record<string, unknown>) => string;
+/** One worker capability handler; undefined continues to the next plugin. */
+export type WorkerHandler = (request: Request, env: unknown) => Response | undefined | Promise<Response | undefined>;
+
+/** Request dispatch face consumed by the Worker entry. */
+export interface WorkerHttp {
+  use(handler: WorkerHandler): () => void;
+  dispatch(request: Request, env: unknown): Promise<Response>;
+}
 
 declare module "@deepseek-ai/cordis" {
   interface Context {
@@ -14,64 +17,27 @@ declare module "@deepseek-ai/cordis" {
   }
 }
 
-export const name = "cloudflare-worker-http";
-
-export class WorkerHttp extends Service {
-  private readonly handlers: WorkerHandler[] = [];
-  private readonly indexTaps: IndexTap[] = [];
-  private fallback: WorkerHandler | undefined;
-
-  constructor(ctx: Context) {
-    super(ctx, "http");
-  }
-
-  use(handler: WorkerHandler): () => void {
-    this.handlers.push(handler);
-    return () => {
-      const idx = this.handlers.indexOf(handler);
-      if (idx >= 0) this.handlers.splice(idx, 1);
-    };
-  }
-
-  registerFallback(handler: WorkerHandler): () => void {
-    if (this.fallback !== undefined) {
-      throw new Error("worker-http: fallback handler already registered");
-    }
-    this.fallback = handler;
-    return () => {
-      if (this.fallback === handler) this.fallback = undefined;
-    };
-  }
-
-  tapIndex(transform: IndexTap): () => void {
-    this.indexTaps.push(transform);
-    return () => {
-      const idx = this.indexTaps.indexOf(transform);
-      if (idx >= 0) this.indexTaps.splice(idx, 1);
-    };
-  }
-
-  applyIndexTaps(html: string, request: Request, env: Record<string, unknown>): string {
-    let out = html;
-    for (const tap of this.indexTaps) out = tap(out, request, env);
-    return out;
-  }
-
-  async dispatch(request: Request, env: Record<string, unknown>): Promise<Response> {
-    for (const handler of this.handlers) {
-      const response = await handler(request, env);
-      if (response !== undefined) return response;
-    }
-    if (this.fallback !== undefined) {
-      const response = await this.fallback(request, env);
-      if (response !== undefined) return response;
-    }
-    return new Response("not found", { status: 404 });
-  }
-}
+export const name = "@dshfast/cloudflare-worker-http";
+export const Config = undefined;
 
 export function apply(ctx: Context): void {
-  new WorkerHttp(ctx);
+  const handlers: WorkerHandler[] = [];
+  ctx.provide("http", {
+    use(handler) {
+      handlers.push(handler);
+      return () => {
+        const index = handlers.indexOf(handler);
+        if (index !== -1) handlers.splice(index, 1);
+      };
+    },
+    async dispatch(request, env) {
+      const rejected = rejectCrossOriginRequest(request);
+      if (rejected !== undefined) return rejected;
+      for (const handler of [...handlers]) {
+        const response = await handler(request, env);
+        if (response !== undefined) return response;
+      }
+      return new Response("Not found", { status: 404 });
+    },
+  } satisfies WorkerHttp);
 }
-
-export default WorkerHttp;

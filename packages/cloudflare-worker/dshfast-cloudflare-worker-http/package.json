@@ -1,22 +1,26 @@
 {
   "name": "@dshfast/cloudflare-worker-http",
-  "version": "0.1.0",
+  "license": "SEE LICENSE IN ../../../LICENSE.md",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
-  "license": "SEE LICENSE IN ../../../LICENSE.md",
   "exports": {
     ".": "./src/index.ts",
-    "./request-origin": "./src/request-origin.ts",
-    "./package.json": "./package.json"
+    "./src/*": "./src/*"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*"
   },
   "dshfast": {
     "worker": {
-      "id": "cloudflare:worker:http"
+      "id": "cloudflare:worker:http",
+      "origin": "custom",
+      "order": 10
     },
     "reuse": {
-      "decision": "adapter",
-      "candidates": ["@deepseek-ai/dsh-host-webserver"],
-      "reason": "Upstream webserver binds a node:http TCP socket; Cloudflare Workers enters through ExportedHandler.fetch(Request, env), so this adapter provides the Request->Response route and index-tap carrier."
+      "mode": "custom",
+      "official": [],
+      "reason": "No official dsh package runs on Cloudflare Workers; this is the Worker platform seam."
     }
   }
 }

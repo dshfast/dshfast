@@ -10,14 +10,18 @@
 
 ## 开发与验证
 
-请使用 [package.json](../package.json) 指定的 Node.js 和 pnpm 版本，在仓库根目录执行以下命令。
+请先阅读[开发指南](../AGENTS.md)，了解插件职责和 Cloudflare Workers 的运行限制。使用 [.node-version](../.node-version) 指定的 Node.js 版本和 [package.json](../package.json) 指定的 pnpm 版本，在仓库根目录执行以下命令。
 
 ```sh
 git submodule update --init --recursive
 pnpm install --frozen-lockfile
+pnpm dsh:init
 pnpm check
-pnpm --dir apps/web build
 ```
+
+保持子模块工作区干净。通过 DshFast 的适配器或插件扩展官方插件。如果需要更新锁定的依赖版本，请在拉取请求中说明原因。
+
+提交代码前，运行 `pnpm --dir apps/web verify:release`，验证 Web 构建和浏览器行为。向 `main` 推送时，GitHub 会执行 [CI 工作流](../.github/workflows/ci.yml)中列出的检查。
 
 ## 提交拉取请求
 

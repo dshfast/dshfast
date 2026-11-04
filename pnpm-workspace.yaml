@@ -1,16 +1,27 @@
+# One repository-root workspace keeps build discovery inside its ancestor boundary.
+# Official sources remain a pinned, read-only submodule, not workspace members.
+verifyDepsBeforeRun: false
 packages:
   - apps/web
-  - packages/boot/*
-  - packages/cloudflare-worker/*
+  - packages/build/dshfast-build-server-dependencies
+resolvePeersFromWorkspaceRoot: false
+autoInstallPeers: true
+strictPeerDependencies: true
+storeDir: .pnpm-store
+# Reviewed security updates for upstream consumers; preserve their used APIs.
+# uuid 11 retains CommonJS v4 support (12+ is ESM-only).
 overrides:
-  "ws@8": 8.23.0
-  "cross-spawn@^7": 7.1.2
+  "@fortune-sheet/core>uuid": 11.1.1
+  "exceljs>uuid": 11.1.1
   "micromark-extension-math>katex": 0.19.1
-  "undici@^7": ^7.30.5
-  "miniflare>undici": ^7.30.5
-  "miniflare>sharp": ^0.35.5
+  "guarded-fetch>undici": 7.30.1
+patchedDependencies:
+  '@fortune-sheet/core@1.0.4': .submodules/deepseek-harness/patches/@fortune-sheet__core@1.0.4.patch
+  '@fortune-sheet/react@1.0.4': .submodules/deepseek-harness/patches/@fortune-sheet__react@1.0.4.patch
+  'exceljs@4.4.0': .submodules/deepseek-harness/patches/exceljs@4.4.0.patch
 allowBuilds:
-  '@google/genai': false
   esbuild: true
-  protobufjs: false
   workerd: true
+  core-js-pure: false
+  "@mongodb-js/zstd": false
+  node-liblzma: false

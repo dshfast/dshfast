@@ -1,21 +1,26 @@
 {
   "name": "@dshfast/cloudflare-worker-assets",
-  "version": "0.1.0",
+  "license": "SEE LICENSE IN ../../../LICENSE.md",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
-  "license": "SEE LICENSE IN ../../../LICENSE.md",
   "exports": {
     ".": "./src/index.ts",
-    "./package.json": "./package.json"
+    "./src/*": "./src/*"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*"
   },
   "dshfast": {
     "worker": {
-      "id": "cloudflare:worker:assets"
+      "id": "cloudflare:worker:assets",
+      "origin": "custom",
+      "order": 40
     },
     "reuse": {
-      "decision": "adapter",
-      "candidates": ["@deepseek-ai/dsh-host-frontend-static", "@deepseek-ai/dsh-client-modules"],
-      "reason": "Upstream frontend-static reads built SPA files from local disk via node:fs; on Cloudflare Workers static assets live in the ASSETS binding and index.html receives the composed window.__DSH_BOOT__ manifest through http index taps."
+      "mode": "custom",
+      "official": [],
+      "reason": "No official dsh package runs on Cloudflare Workers; this is the Worker platform seam."
     }
   }
 }

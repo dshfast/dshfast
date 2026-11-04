@@ -1,0 +1,59 @@
+{
+  "name": "@dshfast/client-locale-label",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "exports": {
+    ".": "./src/client/index.ts",
+    "./client": "./src/client/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-api-remotes"
+      ],
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "dshfast": {
+    "client": {
+      "id": "client:locale-label",
+      "origin": "fork",
+      "order": 10,
+      "replaces": "@deepseek-ai/dsh-client-locale"
+    },
+    "forkOf": {
+      "package": "@deepseek-ai/dsh-client-locale",
+      "path": "packages/client/locale",
+      "commit": "66491b05e3f05ad35bcdd4f6cd7ed26041d9e3db",
+      "license": "MIT"
+    },
+    "reuse": {
+      "mode": "fork",
+      "official": [
+        "@deepseek-ai/dsh-client-locale"
+      ],
+      "reason": "The upstream browser entry owns a private, hard-coded regional document language mapping with no Host option. Reuse the exported LocaleRuntime and the official dictionaries, language control, preference store and bootstrap contracts. Fork only its activation to let the language writer publish the active locale ID. The disabled original has no fiber.",
+      "sourceReviewCommit": "66491b05e3f05ad35bcdd4f6cd7ed26041d9e3db",
+      "sourceEntries": [
+        "@deepseek-ai/dsh-client-locale/src/client/LanguageRow.tsx",
+        "@deepseek-ai/dsh-client-locale/src/client/bootstrap.ts",
+        "@deepseek-ai/dsh-client-locale/src/client/settings-store.ts",
+        "@deepseek-ai/dsh-client-locale/src/locales/index.ts",
+        "@deepseek-ai/dsh-client-locale/src/locales/settings.ts"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-client-locale": "*",
+    "@deepseek-ai/dsh-client-ui-slots": "*",
+    "zod": "*"
+  }
+}

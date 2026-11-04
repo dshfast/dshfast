@@ -1,18 +1,11 @@
 {
   "name": "@dshfast/plugin-loader-static",
-  "version": "0.1.0",
+  "license": "SEE LICENSE IN ../../../LICENSE.md",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
-  "license": "SEE LICENSE IN ../../../LICENSE.md",
   "exports": {
     ".": "./src/index.ts",
-    "./package.json": "./package.json"
-  },
-  "dshfast": {
-    "reuse": {
-      "decision": "adapter",
-      "candidates": ["@deepseek-ai/cordis-plugin-loader"],
-      "reason": "Cloudflare Workers bundles modules ahead of time without dynamic filesystem loader resolution; this static loader drives Cordis fibers over a statically bundled module map and projects the loader inventory contract."
-    }
+    "./src/*": "./src/*"
   }
 }
