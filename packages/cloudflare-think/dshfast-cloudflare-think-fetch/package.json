@@ -1,0 +1,28 @@
+{
+  "name": "@dshfast/cloudflare-think-fetch",
+  "license": "SEE LICENSE IN ../../../LICENSE.md",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./src/*": "./src/*"
+  },
+  "dshfast": {
+    "agent": {
+      "id": "cloudflare:think:fetch",
+      "order": 20,
+      "export": "fetchTools"
+    },
+    "reuse": {
+      "mode": "custom",
+      "official": [],
+      "reason": "Think exposes its official fetch tool; this package is the deployment allowlist/config seam."
+    }
+  },
+  "peerDependencies": {
+    "@cloudflare/think": "*",
+    "@dshfast/cloudflare-think-core": "workspace:*",
+    "ai": "*"
+  }
+}
