@@ -1,0 +1,34 @@
+{
+  "name": "@dshfast/cloudflare-worker-entitlements",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "SEE LICENSE IN ../../../LICENSE.md",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@dshfast/cloudflare-worker-http": "workspace:*",
+    "@dshfast/cloudflare-worker-auth": "workspace:*",
+    "@dshfast/cloudflare-worker-payment-waffo": "workspace:*"
+  },
+  "dshfast": {
+    "worker": {
+      "id": "cloudflare:worker:entitlements",
+      "origin": "custom",
+      "order": 14
+    },
+    "reuse": {
+      "mode": "custom",
+      "official": [
+        "@deepseek-ai/dsh-deepseek-account",
+        "@deepseek-ai/dsh-api-account-controller"
+      ],
+      "reason": "The pinned official account packages manage DeepSeek Platform identity and wallet balances, not product merchant purchases or feature grants. Neither direct mounting nor a Host-only fork provides SaaS feature authorization. This plugin composes the local auth and Waffo Pancake payment services with a server-configured feature-to-plan declaration and adds no UI or runtime infrastructure.",
+      "gaps": [
+        "Explicit platform_ai operation mappings are checked in Host and before every Think gateway request. Other product routes must call the trusted service before protected work. It does not implement cumulative usage quotas, credits or provider reconciliation."
+      ]
+    }
+  }
+}

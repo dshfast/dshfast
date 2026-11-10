@@ -1,4 +1,6 @@
 /** Installed release version in General Settings for Web and Desktop. */
+import { useSiteName } from '@dshfast/client-site-config/brand-name'
+import type { SiteConfigService } from '@dshfast/client-site-config/client'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import css from './CurrentVersionRow.module.css'
 
@@ -7,8 +9,8 @@ import css from './CurrentVersionRow.module.css'
  * @param props - runtime share and localized copy.
  * @returns the current release label, or nothing when build metadata is absent.
  */
-export function CurrentVersionRow({ t }: PropsRuntime<'settings.general.item'> & PropsLocale<'settings'>) {
-  const brand = process.env.DSH_CLIENT_TITLE
+export function CurrentVersionRow({ t, siteConfig }: PropsRuntime<'settings.general.item'> & PropsLocale<'settings'> & { siteConfig: SiteConfigService }) {
+  const brand = useSiteName(siteConfig)
   const version = process.env.DSH_CLIENT_VERSION
   const upstream = process.env.DSH_CLIENT_UPSTREAM_VERSION
   const repository = process.env.DSH_CLIENT_UPSTREAM_REPOSITORY

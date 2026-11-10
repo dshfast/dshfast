@@ -3,7 +3,9 @@ import { handleWorkerRequest } from "./worker/runtime";
 
 export { DshAgent } from "./agent";
 export { AuthStoreObject } from "@dshfast/cloudflare-worker-auth";
+export { PluginControl } from "@dshfast/cloudflare-worker-control";
 export { SessionHostObject } from "@dshfast/cloudflare-worker-session-host";
+export { DshSubagent } from "@dshfast/cloudflare-think-subagent";
 
 /**
  * Worker entry: export the Durable Object class and delegate every request to

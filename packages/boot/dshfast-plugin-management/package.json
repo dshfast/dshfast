@@ -1,0 +1,11 @@
+{
+  "name": "@dshfast/plugin-management",
+  "license": "SEE LICENSE IN ../../../LICENSE.md",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./src/*": "./src/*"
+  }
+}

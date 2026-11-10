@@ -9,7 +9,8 @@
     "./src/*": "./src/*"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "*"
+    "@deepseek-ai/cordis": "*",
+    "@dshfast/cloudflare-worker-public-pages": "workspace:*"
   },
   "dshfast": {
     "worker": {

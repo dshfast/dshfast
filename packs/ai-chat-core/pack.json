@@ -3,54 +3,20 @@
   "id": "ai-chat-core",
   "planes": {
     "client": [
+      "@dshfast/client-auth-login",
+      "@dshfast/client-wire-bootstrap",
+      "@dshfast/client-session-adapter",
+      "@dshfast/client-commands",
+      "@dshfast/client-model-selection",
+      "@dshfast/client-settings",
+      "@dshfast/client-agent-preset",
       {
-        "name": "@dshfast/client-auth-login",
-        "id": "client:auth-login",
-        "origin": "custom",
-        "order": 5,
-        "documentRoutes": [
-          "/login"
-        ],
-        "module": "@dshfast/client-auth-login"
-      },
-      {
-        "name": "@dshfast/client-wire-bootstrap",
-        "id": "client:wire-bootstrap",
-        "origin": "custom",
-        "order": 30,
-        "disabled": true,
-        "unavailableReason": "Superseded by the unchanged official Gateway connection lifecycle inside the session adapter.",
-        "module": "@dshfast/client-wire-bootstrap"
-      },
-      {
-        "name": "@dshfast/client-session-adapter",
-        "id": "client:session-adapter",
-        "origin": "custom",
-        "order": 45,
-        "module": "@dshfast/client-session-adapter"
-      },
-      {
-        "name": "@dshfast/client-commands",
-        "id": "client:commands",
-        "origin": "custom",
-        "order": 50,
-        "replaces": "@deepseek-ai/dsh-client-ui-commands",
-        "module": "@dshfast/client-commands"
-      },
-      {
-        "name": "@dshfast/client-model-selection",
-        "id": "client:model-selection",
-        "origin": "custom",
-        "order": 51,
-        "replaces": "@deepseek-ai/dsh-client-ui-model-selection",
-        "module": "@dshfast/client-model-selection"
-      },
-      {
-        "name": "@dshfast/client-settings",
-        "id": "client:settings-sections",
-        "origin": "custom",
-        "order": 70,
-        "module": "@dshfast/client-settings"
+        "name": "@dshfast/client-deepseek-provider",
+        "module": "@dshfast/client-deepseek-provider/client",
+        "id": "client:deepseek-provider",
+        "origin": "fork",
+        "order": 106,
+        "replaces": "@deepseek-ai/dsh-client-ui-settings-models"
       }
     ],
     "worker": [
@@ -58,11 +24,14 @@
       "@dshfast/cloudflare-worker-auth",
       "@dshfast/cloudflare-worker-http",
       "@dshfast/cloudflare-worker-session-host",
+      "@dshfast/cloudflare-worker-session-export",
       "@dshfast/cloudflare-worker-wire-rpc"
     ],
     "think": [
       "@dshfast/cloudflare-think-deepseek",
-      "@dshfast/cloudflare-think-persona"
+      "@dshfast/cloudflare-think-persona",
+      "@dshfast/cloudflare-think-attachments",
+      "@dshfast/cloudflare-think-subagent"
     ]
   },
   "requires": [

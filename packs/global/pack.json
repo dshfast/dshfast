@@ -1,0 +1,35 @@
+{
+  "$schema": "../../scripts/composition/pack.schema.json",
+  "id": "global",
+  "planes": {
+    "client": [
+      "@dshfast/client-site-config",
+      "@dshfast/client-global-settings",
+      "@dshfast/client-google-analytics"
+    ],
+    "worker": [
+      "@dshfast/cloudflare-worker-public-pages",
+      "@dshfast/cloudflare-worker-site-config",
+      "@dshfast/cloudflare-worker-seo",
+      "@dshfast/cloudflare-worker-sitemap",
+      "@dshfast/cloudflare-worker-robots",
+      "@dshfast/cloudflare-worker-manifest",
+      "@dshfast/cloudflare-worker-llms",
+      "@dshfast/cloudflare-worker-google-analytics"
+    ]
+  },
+  "requires": [
+    "plugin-management"
+  ],
+  "config": {},
+  "toggleable": "none",
+  "uninstallImpact": "Removing global settings removes site branding, public site configuration and page metadata; not individually toggleable.",
+  "reuse": {
+    "mode": "custom",
+    "official": [
+      "@deepseek-ai/dsh-client-ui-plugin-manager",
+      "@deepseek-ai/dsh-client-ui-settings-general"
+    ],
+    "reason": "Groups independently composed site branding, public configuration, page SEO, sitemap, crawler rules, application manifest, AI reading guide and public-page analytics. Official plugin-detail slots provide their shared administrator editor; no app entry owns these capabilities."
+  }
+}

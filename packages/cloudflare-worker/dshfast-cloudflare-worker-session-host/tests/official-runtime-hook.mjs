@@ -14,6 +14,7 @@ const permissions = new URL('../../dshfast-cloudflare-worker-permissions/', impo
 const permissionsManifest = JSON.parse(readFileSync(new URL('package.json', permissions), 'utf8'));
 const executable = value => typeof value === 'string' ? value : value?.import ? executable(value.import) : value?.default ? executable(value.default) : undefined;
 registerHooks({ resolve(specifier, context, nextResolve) {
+  if (specifier === '@dshfast/cloudflare-worker-entitlements') return { url: new URL('../../dshfast-cloudflare-worker-entitlements/src/index.ts', import.meta.url).href, shortCircuit: true };
   if (serverPackageName(specifier)) return nextResolve(specifier, { ...context, parentURL: pathToFileURL(serverManifestPath).href });
   if (specifier === "@dshfast/session-wire") return { url: new URL("../../../boot/dshfast-session-wire/src/index.ts", import.meta.url).href, shortCircuit: true };
   if (specifier === permissionsManifest.name || specifier.startsWith(permissionsManifest.name + '/')) {
