@@ -1,19 +1,18 @@
 #!/usr/bin/env node
 /** Exact-version staging acceptance for the two independent model providers. */
 import { assertSidebarBrand } from './assert-sidebar-brand.mjs';
-import { readClientTitle } from './deployment-config.mjs';
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import puppeteer from "puppeteer-core";
-import { remoteAcceptanceConfig, chromeExecutable, closeAcceptanceBrowser, waitForHostReadiness, openSavedSession } from "./acceptance-config.mjs";
+import { remoteAcceptanceConfig, chromeExecutable, closeAcceptanceBrowser, waitForHostReadiness } from "./acceptance-config.mjs";
+import { prefixFor } from "../../../packages/boot/dshfast-locale-path/src/index.ts";
 
 const { base, credentials } = remoteAcceptanceConfig();
 const expectedVersion = process.env.DSH_EXPECTED_DEPLOYMENT_VERSION;
 assert.ok(expectedVersion, "DSH_EXPECTED_DEPLOYMENT_VERSION is required");
 const repoRoot = resolve(import.meta.dirname, "../../..");
-const siteName = readClientTitle();
 const appVersion = JSON.parse(readFileSync(join(repoRoot, "apps/web/package.json"), "utf8")).version;
 const lock = JSON.parse(readFileSync(join(repoRoot, "dsh-source.lock.json"), "utf8"));
 const suffix = Date.now().toString(36);
@@ -56,6 +55,10 @@ const readiness = await waitForHostReadiness(
   settingsSession.sessionId,
   { expectedVersion },
 );
+const siteResponse = await fetchRetry(`${base}/api/site-config`);
+assert.equal(siteResponse.status, 200);
+const publicSite = await siteResponse.json();
+assert.ok(typeof publicSite.brand?.name === "string" && publicSite.brand.name.trim());
 const runtime = await hostCall("runtimeInfo");
 assert.equal(runtime.versionId, expectedVersion, "runtimeInfo must report the exact deployment version");
 const testSession = await hostCall("create", { title: `Provider acceptance ${suffix}` });
@@ -105,7 +108,7 @@ const openSettingsPanel = async () => {
 const openSettingsModels = async (locale) => {
   await hostCall("settingsUpdate", { ns: "locale", patch: { preference: locale } });
   await page.bringToFront();
-  await openSavedSession(page, `${base}${locale === "zh" ? "/zh" : ""}`, settingsSession.sessionId, 60_000);
+  await page.goto(`${base}${prefixFor(locale === "zh" ? "zh" : "en")}/app/session/${encodeURIComponent(settingsSession.sessionId)}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.waitForSelector('[contenteditable="true"], textarea, [role="textbox"]', { timeout: 60_000 });
   // The official first-run coordinator can dismiss Settings once while its
   // registrants finish deciding; reopen once, then verify the real section.
@@ -260,7 +263,7 @@ try {
     await page.setViewport({ width: 1440, height: 900 });
     // General: language display, app/upstream version and real links.
     await clickDialogNav(locale === "zh" ? "通用设置" : "General");
-    const versionLine = locale === "zh" ? `当前版本：${siteName} ${appVersion} · 上游 DeepSeek Harness：${lock.tag}` : `Current version: ${siteName} ${appVersion} · Upstream DeepSeek Harness: ${lock.tag}`;
+    const versionLine = locale === "zh" ? `当前版本：${publicSite.brand.name} ${appVersion} · 上游 DeepSeek Harness：${lock.tag}` : `Current version: ${publicSite.brand.name} ${appVersion} · Upstream DeepSeek Harness: ${lock.tag}`;
     await page.waitForFunction(expected => document.querySelector('[role="dialog"]')?.innerText.includes(expected), { timeout: 20_000 }, versionLine);
     const languageButton = await page.evaluate(() => {
       const button = [...document.querySelectorAll('[role="dialog"] button')].find(item => ["中文", "简体中文", "English"].includes((item.textContent ?? "").trim()));
@@ -292,7 +295,7 @@ try {
     await page.waitForFunction(() => !document.querySelector('[role="dialog"] nav'), { timeout: 20_000 });
     // New independent test Session: only two selectable providers, default Gateway,
     // explicit Gateway selection survives reload, then restore the initial Gateway choice.
-    await openSavedSession(page, `${base}${locale === "zh" ? "/zh" : ""}`, testSession.sessionId, 60_000);
+    await page.goto(`${base}${prefixFor(locale === "zh" ? "zh" : "en")}/app/session/${encodeURIComponent(testSession.sessionId)}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
     await page.waitForSelector('[contenteditable="true"], textarea, [role="textbox"]', { timeout: 60_000 });
     const openModelMenu = async () => {
       await page.waitForFunction(() => [...document.querySelectorAll('button[aria-haspopup="menu"]')].some(item => /Select model|选择模型|DeepSeek-V4\.1-Flash/u.test(`${item.getAttribute("aria-label") ?? ""} ${item.textContent ?? ""}`)), { timeout: 60_000 });

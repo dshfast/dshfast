@@ -2,7 +2,7 @@
 
 中文 | [English](typed-remote-mapping.md)
 
-官方客户端通过适配层使用 Host 服务。不同命名空间可能使用官方一元 RPC、逻辑流或专有通道，须逐项核对支持的行为。
+官方客户端通过适配层使用 Host 服务。不同命名空间可能使用官方一元 RPC、逻辑流或专有通道，须逐项核对支持的行为。旧 Phase C 记录见[历史映射](history/2026-11-10-pre-alignment-typed-remote-mapping.zh.md)。
 
 ## 通道
 
@@ -43,7 +43,7 @@
 
 文本增量另走 `/api/agent-live`。导航时关闭通道，持久会话继续执行。官方 RemoteStream 管理物理通道恢复，隔离的原版 Gateway 持有 Connection 代次。业务或协议错误终止；重连重新取基线或从持久游标继续，旧修订不能覆盖新值。
 
-`packages/client/dshfast-client-session-host` 提供会话、工作区、文件及权限网关，适配器用于 prompt、page、fork 和队列等。启用 Connection 后走官方 RPC，启动期间可同源 fetch。只有明确缺少端点（404、405、`gateway/endpoint-unavailable` 或 `gateway/definition-unavailable`）才回退。业务/修订冲突、验证失败、可能已提交的网络错误均直接上报。设置、计划保留官方形状及失败。隔离的 Gateway 负责命名空间的生成、注册和撤销；RemoteAccess 保留访问快照、迭代效果、回滚及 fiber 生命周期。该访问权与工具权限各自独立。一元、逻辑流与旧通道均使用 `{lastUsed, next}`，分别表示已执行的冻结配置及下次选择；实际供应商响应的模型来源单独持久化。
+`packages/boot/dshfast-client-session-host` 提供会话、工作区、文件及权限网关，适配器用于 prompt、page、fork 和队列等。启用 Connection 后走官方 RPC，启动期间可同源 fetch。只有明确缺少端点（404、405、`gateway/endpoint-unavailable` 或 `gateway/definition-unavailable`）才回退。业务/修订冲突、验证失败、可能已提交的网络错误均直接上报。设置、计划保留官方形状及失败。隔离的 Gateway 负责命名空间的生成、注册和撤销；RemoteAccess 保留访问快照、迭代效果、回滚及 fiber 生命周期。该访问权与工具权限各自独立。一元、逻辑流与旧通道均使用 `{lastUsed, next}`，分别表示已执行的冻结配置及下次选择；实际供应商响应的模型来源单独持久化。
 
 ## 专有或受限能力
 
@@ -52,7 +52,7 @@
 - Better Auth/D1 映射到官方账号 UI，退出保留 HTTP 错误；账单显式禁用，余额使用官方可空值。没有 DeepSeek OAuth 或计费服务。
 - 上传凭据与提示接收在事务内提交。Think 通过长度及哈希校验分段读取文本或 base64。未消费文件 24 小时过期，持久 GC 限量重试并保留已接收、分叉引用；浏览器有独立的 PDF/Excel 预览，模型端没有文档解析器。文件写入走 R2/DO 的专有接口。
 - 技能与引用从真实目录、工作区与会话数据适配。会话和消息反馈控件禁用，Remote 及 `/feedback` 明确拒绝；独立测试辅助函数不代表实际日志提交。
-- 插件清单只读投影真实 Loader、来源、fiber 阶段与固定预设。没有可由所有者管理的包，listBundles 为空；安装、更新、物理卸载和注册操作明确报告不可用。官方预设派生包显示真实的 4 个声明和默认 `dshfast-think`；Host 只接受固定组合，不把官方 ID 假作支持。
+- 认证后的插件清单报告真实客户端和 Worker 条目的来源及 fiber 阶段，Think 与官方预设声明单独列出，阶段为空。管理器列出生成的 bundle 目录，L1 策略允许所有者启停 Gateway 提供方、网页获取及记忆，按账号持久化。动态安装、物理卸载、升级和注册操作明确报告部署限制。官方预设派生包显示真实的 4 个声明和默认 `dshfast-think`；Host 只接受固定组合，不把官方 ID 假作支持。
 - `/permission` 只修改当前会话。设置默认值只影响新会话，R2 文件操作实施真实策略。BYOK 与平台模式都不注册 `delegate_task`，历史 facet 可读，但在调用提供商前拒绝执行。终端、动态 Cordis、原生设置编辑器、HMR 重建及其他可选服务保留明确的能力边界。
 
 ## 类型、历史和验收
@@ -61,6 +61,6 @@
 
 `@dshfast/session-wire` 从共享稠密日志生成 page/follow。`throughSeq` 含端点（−1 表示空），`beforeSeq` 不含端点；越界及直接子智能体地址显式失败。Think 负责已接收执行，Host 同步时保留排队输入。一个请求一个 Turn；批准和继续产生同一 Turn 的 Step。工具结果归原调用上下文，文本等待日志起点，等待批准不产生结束。生命周期保留标准请求 ID，独立于旧消息 ID。Step 身份稳定，每次执行持久去重统计，导入的未知结果保持未知。`runtimeInfo` 用来在线上供应商验收前核对目标 DO 版本。
 
-运行 wire、映射、分页、队列/取消、修订冲突、流取消和重放测试，再通过真实浏览器检查来源、fiber 与交互。此版本本地验证 108 个清单条目、76 个对照和集成用例、7 个文档 Worker 和登录策略用例，并独立核对公开登录无私有流量。线上结果见[验收状态](completion-status.zh.md)。
+运行 wire、映射、分页、队列/取消、修订冲突、流取消和重放测试，再通过真实浏览器检查来源、fiber 与交互。2026-11-10 的本地验收验证了 108 个清单条目、76 个对照和集成用例、7 个文档 Worker 和登录策略用例，并独立核对公开登录无私有流量。线上结果见[验收状态](completion-status.zh.md)。
 
 会话投影基线、命令确认和控制变化共享原子修订号，聊天日志另有稠密游标，不用浏览器时钟伪造水位。精确分叉保留前缀和官方补齐事件；当前权限单独继承。见[官方差异](official-differences.zh.md)。

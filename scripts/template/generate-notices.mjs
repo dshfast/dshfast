@@ -1,20 +1,22 @@
+import { productOutputPath } from "../composition/project-context.mjs";
+import { buildContext, cliProductRoot } from "../build/product-paths.mjs";
 /** Retain the complete dependency inventory as a private distribution artifact. */
 import { createRequire, isBuiltin } from "node:module";
-import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { existsSync, readFileSync, readdirSync, realpathSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const app = join(root, "apps/web");
+const { baseRoot: root, productRoot, appRoot: app, appId } = buildContext(cliProductRoot());
 const sections = [];
 const add = (label, path) => { if (existsSync(path)) sections.push(`${label}\n${"=".repeat(72)}\n${readFileSync(path, "utf8")}`); };
 add("DshFast attribution", join(root, "THIRD_PARTY_NOTICES.md"));
 add("DshFast licensing options", join(root, "LICENSE.md"));
 add("GNU Affero General Public License v3.0", join(root, "LICENSES", "AGPL-3.0-only.txt"));
 add("DshFast Commercial License", join(root, "LICENSES", "DshFast-Commercial.md"));
+add("Cloudflare plugin cloudmark (MIT; Cloudflare trademark)", join(root, "packages/client/dshfast-client-session-adapter/src/client/assets/cloudflare.LICENSE"));
 const upstream = join(root, ".submodules/deepseek-harness");
 add("DeepSeek Harness license", join(upstream, "LICENSE"));
 add("DeepSeek Harness third-party notices", join(upstream, "THIRD_PARTY_NOTICES.md"));
+add("Montserrat font used by official UI and generated social image (SIL OFL 1.1)", join(upstream, "packages/client/ui-theme/src/styles/Montserrat-OFL.txt"));
 for (const entry of readdirSync(join(upstream, "vendor"), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
   if (entry.isDirectory()) add(`Upstream vendor ${entry.name}`, join(upstream, "vendor", entry.name, "LICENSE"));
 }
@@ -39,9 +41,10 @@ function collect(name, from, optional = false) {
 }
 const manifest = join(app, "package.json");
 for (const name of Object.keys(JSON.parse(readFileSync(manifest, "utf8")).dependencies).sort()) collect(name, manifest);
-const output = join(root, ".artifacts/distribution/web/third-party-notices.txt");
-for (let path = output; path !== root; path = dirname(path)) {
-  if (lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error("Private license inventory cannot be written through a symlink");
+const relative = join(".artifacts/distribution", appId, "third-party-notices.txt");
+const output = productOutputPath(productRoot, relative);
+if (output !== join(productRoot, relative)) {
+  throw new Error("Private license inventory cannot be written through a symlink");
 }
 mkdirSync(dirname(output), { recursive: true });
 writeFileSync(output, sections.join("\n\n\n") + "\n");

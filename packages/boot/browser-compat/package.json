@@ -1,11 +1,12 @@
 {
-  "name": "@dshfast/browser-compat",
+  "name": "@dshfast/client-browser-compat",
   "license": "SEE LICENSE IN ../../../LICENSE.md",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "exports": { "./src/*": "./src/*" },
   "dshfast": {
+    "boot": { "kind": "browser-support" },
     "reuse": {
       "mode": "seam",
       "official": ["@deepseek-ai/cordis-plugin-loader"],

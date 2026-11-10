@@ -1,9 +1,9 @@
-# 发布验证
+# 版本范围与验收
 
 中文 | [English](completion-status.md)
 
 本文记录更名前的实现。文中的包名和源码路径采用当前拼写；部署版本、测试结果及哈希值对应当时的构建。
 
-客户端 profile 和源码锁定文件记录该构建实际使用的插件与上游版本。对固定检出运行 `pnpm check` 和 `pnpm build`。本地和 Staging 浏览器测试分别说明各自实际执行的交互；验收结论仅适用于产生该证据的构建。
+此版本通过客户端、Worker 和 Think 插件交付自有功能。具体启用的条目见应用 profile 和 pack 元数据。服务供应商及功能开关由部署配置决定。发布前运行 `pnpm check`、`pnpm build:all` 和相应的浏览器验收。每次验收结果均以实际运行时间和构建版本为准。
 
-[源码锁定文件](../dsh-source.lock.json) · [客户端 profile](../apps/web/composition.profile.json) · [运行时边界](runtime-parity.zh.md)
+[官方差异](official-differences.zh.md)
