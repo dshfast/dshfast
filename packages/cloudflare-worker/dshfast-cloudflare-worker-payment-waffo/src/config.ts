@@ -4,6 +4,7 @@ export interface PaymentEnv {
   readonly AUTH_DB?: D1Database;
   readonly AUTH_BASE_URL?: string;
   readonly WAFFO_ENABLED?: string;
+  readonly WAFFO_RECONCILE_WHEN_PAUSED?: string;
   readonly WAFFO_ENVIRONMENT?: string;
   readonly WAFFO_MERCHANT_ID?: string;
   readonly WAFFO_PRIVATE_KEY?: string;
@@ -31,23 +32,29 @@ export function record(value: unknown): value is Record<string, unknown> {
 export function nonempty(value: unknown, max = 256): value is string {
   return typeof value === 'string' && value.trim() === value && value.length > 0 && value.length <= max;
 }
+/** Read only the verified order ledger for this deployment's merchant and store. */
+export function ledgerScope(env: PaymentEnv): Pick<PaymentConfig, 'db' | 'scope'> | undefined {
+  const { AUTH_DB, WAFFO_ENVIRONMENT, WAFFO_MERCHANT_ID, WAFFO_STORE_ID } = env;
+  if (!AUTH_DB || !['test', 'prod'].includes(WAFFO_ENVIRONMENT ?? '')
+    || !nonempty(WAFFO_MERCHANT_ID) || !/^MER_[0-9A-Za-z]{22}$/.test(WAFFO_MERCHANT_ID)
+    || !nonempty(WAFFO_STORE_ID) || !/^STO_[0-9A-Za-z]{22}$/.test(WAFFO_STORE_ID)) return undefined;
+  return { db: AUTH_DB, scope: `${WAFFO_ENVIRONMENT}:${WAFFO_MERCHANT_ID}:${WAFFO_STORE_ID}` };
+}
 /** Misconfiguration never selects a test/prod environment or product implicitly. */
-export function paymentConfig(env: PaymentEnv): PaymentConfig | undefined {
-  if (env.WAFFO_ENABLED !== 'true') return undefined;
+export function paymentConfig(env: PaymentEnv, purpose: 'checkout' | 'webhook' = 'checkout'): PaymentConfig | undefined {
+  const reconcilePaused = purpose === 'webhook' && env.WAFFO_RECONCILE_WHEN_PAUSED === 'true';
+  if (env.WAFFO_ENABLED !== 'true' && !reconcilePaused) return undefined;
   try {
-    if (!env.AUTH_DB || !env.AUTH_BASE_URL || !nonempty(env.WAFFO_MERCHANT_ID)
-      || !/^MER_[0-9A-Za-z]{22}$/.test(env.WAFFO_MERCHANT_ID)
-      || !nonempty(env.WAFFO_STORE_ID) || !/^STO_[0-9A-Za-z]{22}$/.test(env.WAFFO_STORE_ID) || !nonempty(env.WAFFO_PRIVATE_KEY?.trim(), 16000)
-      || !['test', 'prod'].includes(env.WAFFO_ENVIRONMENT ?? '')) return undefined;
+    const ledger = ledgerScope(env);
+    if (!ledger || !env.AUTH_BASE_URL || !nonempty(env.WAFFO_PRIVATE_KEY?.trim(), 16000)) return undefined;
     const base = new URL(env.AUTH_BASE_URL);
     if (base.username || base.password || base.search || base.hash || base.pathname !== '/') return undefined;
     if (base.protocol !== 'https:' && !(base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname))) return undefined;
     const plans=parsePlans(JSON.parse(env.WAFFO_PLANS_JSON??'null'));
     if(!plans?.length)return undefined;
     const environment = env.WAFFO_ENVIRONMENT as 'test' | 'prod';
-    return { db: env.AUTH_DB, origin: base.origin, environment, merchantId: env.WAFFO_MERCHANT_ID,
-      privateKey: env.WAFFO_PRIVATE_KEY!, storeId: env.WAFFO_STORE_ID,
-      scope: `${environment}:${env.WAFFO_MERCHANT_ID}:${env.WAFFO_STORE_ID}`, plans };
+    return { ...ledger, origin: base.origin, environment, merchantId: env.WAFFO_MERCHANT_ID!,
+      privateKey: env.WAFFO_PRIVATE_KEY!, storeId: env.WAFFO_STORE_ID!, plans };
   } catch { return undefined; }
 }
 /** Only a path on the configured application origin can be a checkout return. */

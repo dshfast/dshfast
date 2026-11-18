@@ -4,7 +4,7 @@ import {createEntitlements,createEntitlementHandler,declarations,assertOperation
 const env={ENTITLEMENTS_FEATURES_JSON:'[{"id":"exports","planIds":["pro","lifetime"]}]'};
 test('configured features use only authenticated owner and known paid plan grants',async()=>{
  let observed:unknown;
- const service=createEntitlements({ready:()=>true,async allows(_env,user,plans){observed={user,plans};return user==='alice';}});
+ const service=createEntitlements({async allows(_env,user,plans){observed={user,plans};return user==='alice';}});
  assert.deepEqual(await service.authorize(env,'alice','exports'),{allowed:true,reason:'allowed'});
  assert.deepEqual(observed,{user:'alice',plans:['pro','lifetime']});
  assert.deepEqual(await service.authorize(env,'bob','exports'),{allowed:false,reason:'no_entitlement'});
@@ -17,7 +17,7 @@ test('configured features use only authenticated owner and known paid plan grant
  assert.equal((await anonymous(new Request('https://app.example/api/entitlements'),env))!.status,401);
 });
 test('only explicitly declared paid operations are gated, and malformed policies fail closed',async()=>{
- const service=createEntitlements({ready:()=>true,async allows(_env,user){return user==='alice';}});
+ const service=createEntitlements({async allows(_env,user){return user==='alice';}});
  assert.deepEqual(await service.authorizeOperation({},undefined,'platform_ai'),{allowed:true,reason:'allowed'});
  const configured={...env,ENTITLEMENTS_OPERATIONS_JSON:'{"platform_ai":"exports"}'};
  assert.equal((await service.authorizeOperation(configured,'alice','platform_ai')).allowed,true);
@@ -28,7 +28,7 @@ test('only explicitly declared paid operations are gated, and malformed policies
  await assertOperationAllowed({},undefined,'platform_ai');await assert.rejects(assertOperationAllowed({...env,ENTITLEMENTS_OPERATIONS_JSON:'bad'},'alice','platform_ai'),{code:'entitlements_unavailable',status:503});
 });
 test('missing configuration, malformed declarations and payment failures deny safely',async()=>{
- const service=createEntitlements({ready:()=>true,async allows(){throw new Error('D1 outage');}});
+ const service=createEntitlements({async allows(){throw new Error('D1 outage');}});
  assert.deepEqual(await service.authorize(env,'alice','exports'),{allowed:false,reason:'unavailable'});
  assert.deepEqual(await service.authorize({},'alice','exports'),{allowed:false,reason:'unavailable'});
  for(const raw of ['null','[]','[{"id":"x","planIds":[]}]','[{"id":"x","planIds":["p","p"]}]','[{"id":"x","planIds":["p"]},{"id":"x","planIds":["q"]}]']) assert.equal(declarations({ENTITLEMENTS_FEATURES_JSON:raw}),undefined);

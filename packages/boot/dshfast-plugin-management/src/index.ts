@@ -64,6 +64,7 @@ export const CLIENT_PLUGIN_POLICY = Object.freeze({
     "@dshfast/client-feedback-availability",
     "@dshfast/client-open-in-app-availability",
     "@dshfast/client-permission-availability",
+    "@dshfast/client-brand",
     "@dshfast/client-commands",
     "@dshfast/client-auth-login",
     "@dshfast/client-model-selection",

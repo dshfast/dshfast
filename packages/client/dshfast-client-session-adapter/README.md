@@ -2,8 +2,6 @@
 
 [中文](README.zh.md) | English
 
-Application scope: the default workbench loads after sign-in. Signed-out states described below are component or Host contracts exercised in isolation.
-
 This plugin supplies Workers Host services to official DSH clients. Official plugins own UI layout and interactions; the adaptation copies no official source.
 
 Access mounts the unchanged official `dsh-api-remote-access/client` and Typert registry. An isolated unchanged Gateway inside this seam is the sole generation owner of the real Connection, owning `$events`, reconnect and generated `$mount`; a Cordis facade preserves existing Host namespaces. The official generator emits declarations and `/remote` runtime modules from the pinned checkout into ignored `.artifacts/typecheck`, without editing or copying upstream source. Generated modules resolve third-party dependencies from the app installation with Vite browser/import conditions, without rewriting or externalizing generated code. The Host resolves the authenticated owner's real DO before sending its baseline; the client has no access before that baseline. Shared non-owner Peers/grants are not implemented or invented. The retired wire-bootstrap remains disabled inventory. This access snapshot is separate from agent tool permission policy.
@@ -26,7 +24,7 @@ The access test uses actual Cordis, Connection, Gateway, Typert, RemoteAccess an
 
 Re-audit `dshfast.reuse.sourceEntries` on every pin upgrade. See [REUSE.md](REUSE.md) for the complete reuse decision.
 
-Credential reads and writes preserve Host outcomes. An absent carrier or network failure never becomes an empty configuration or a successful mutation. The unused fake `sessions` implementation was removed; the official api-session-controller owns the real lifecycle. Runtime plugin inventory reads live composition inspection and retains disabled originals, provenance and observed fiber states. The official Settings inventory includes client, Worker and Think components. The Plugins page groups owned components by feature and lists the optional bundles from the pinned upstream catalog.
+The model editor receives owner-managed Host credentials as the official `file` source with a fixed mask. The Host write permission controls removal. An absent carrier or network failure never becomes an empty configuration or a successful mutation. The unused fake `sessions` implementation was removed; the official api-session-controller owns the real lifecycle. Runtime plugin inventory reads live composition inspection and retains disabled originals, provenance and observed fiber states. The official Settings inventory includes client, Worker and Think components. The Plugins page groups owned components by feature and lists the optional bundles from the pinned upstream catalog.
 
 Conversation-log feedback is unavailable. All official feedback controls remain visible and disabled, and Remotes plus `/feedback` reject explicitly. Settings-sidecar helpers retain carrier/business Result and revision/CAS regressions as unmounted protocol tests; they do not establish log-feedback support.
 
@@ -97,10 +95,20 @@ The Global pack groups site branding, public configuration, SEO, discovery resou
 
 Visibility does not read the L1 allowlist; L1 controls mutations only. Required components use `managementPolicy:required`, while Worker components use `deployment`. The existing marked fork shows these through its disabled switches and neutral explanations, with the server authorization boundary unchanged. Client and Worker states come from observations. Think rows declare composition and account intent, with null fibers. Subagent remains explicitly unavailable; read-only, disabled and unsupported are distinct states. Authenticated snapshots missing a declared client or Worker fail rather than silently dropping rows or fabricating state.
 
-In Settings, signed-in users see the observed client and Worker entries in the global group. The session group lists the declared Think components, including the DeepSeek provider. Official originals and presets remain unchanged. Owned metadata adds short bilingual names and purposes plus the existing Cloudflare artwork. Generator tests enforce coverage and drift; regression tests independently enumerate source declarations and verify exactly-once reachability, metadata coverage, disabled states, zero HTTP mutations for readonly operations and honest inventory failures.
+In Settings, signed-in users see the observed client and Worker entries in the global group. The session group lists the declared Think components, including the DeepSeek provider. Official originals and presets remain unchanged. Owned metadata supplies the English and Chinese names, descriptions and artwork. Generator tests enforce coverage and drift; regression tests independently enumerate source declarations and verify exactly-once reachability, metadata coverage, disabled states, zero HTTP mutations for readonly operations and honest inventory failures.
 
-Owned plugin display names use a consistent brand prefix: `DshFast` for platform-neutral owned implementations and official forks, and `Cloudflare` for integrations (Gateway, R2, KV and Cloudflare infrastructure components). The prefix identifies the integration family, not publication by Cloudflare. English and Chinese lists, details and Settings inventory share this metadata. Original official names, package identities, composition IDs, provenance and persisted control state remain unchanged.
+The five Cloudflare cards use the cloudmark and name the technology that provides each capability.
+
+| Plugin card | Integration |
+| --- | --- |
+| Cloudflare AI Gateway | Routes platform model requests through the configured gateway. |
+| Cloudflare Think Web Fetch | Reads allowed URLs using the Think fetch tool. |
+| Cloudflare Durable Objects Session Memory | Stores approved facts in the current session’s Durable Object using SQLite. |
+| Cloudflare Workers KV Cache | Uses Workers KV for public cache entries. |
+| Cloudflare R2 File Storage | Stores private files in R2 and their records in D1. |
+
+Component titles and icons follow the same rule. For example, the public page-view component names Google Analytics 4 and uses site artwork. Ordinary application components such as request routing use site artwork even when they run on Workers. English and Chinese catalog cards, details and the Settings inventory share this display metadata. Package metadata records the origin of each implementation.
 
 `navigationAccess` exposes checked sidebar availability: checking, anonymous, authenticated and failed states remain distinct, without modifying official RemoteAccess. Directory browsing, picking and creation refuse locally before confirmed sign-in; the server continues enforcing ownership.
 
-DshFast-branded bundles and components use the official whale from the same source as the website through the existing metadata and artwork contract. The explicit `meta()` brand determines the icon, not a Worker package prefix or a translated title. Cloudflare artwork stays unchanged. Inventory generation and `--check` also generate or validate this artwork.
+The base supplies the website whale for site-branded bundles and components through the catalog’s artwork metadata. Inventory generation and `--check` generate or validate this artwork.

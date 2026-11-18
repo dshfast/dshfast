@@ -1,8 +1,9 @@
+import { senderMailbox } from "../../../packages/cloudflare-worker/dshfast-cloudflare-worker-email/src/mailbox.ts";
 /** Non-secret deployment settings. Credentials are Worker secrets, never JSON. */
 import {parsePlans,parseFeatures,identifier} from '../../../packages/boot/dshfast-payment-catalog/src/index.ts';
 export const saasDefaults = Object.freeze({
-  waffoEnabled: false, waffoEnvironment: "test", waffoStoreId: "", waffoPlans: [],
-  emailEnabled: false, emailProvider: "cloudflare", emailFrom: "", emailCloudflareAccountId: "", emailVerificationRequired: false,
+  waffoEnabled: false, waffoReconcileWhenPaused: false, waffoEnvironment: "test", waffoStoreId: "", waffoPlans: [],
+  emailEnabled: false, emailFrom: "", emailVerificationRequired: false,
   googleEnabled: false, googleClientId: "", userAdminEnabled: true, apiKeysEnabled: true,
   filesEnabled: true, entitlementFeatures: [], entitlementOperations: {}, platformAiMaxOutputTokens: 0, newsletterEnabled: false, contactEnabled: false, contactSupportEmail: "",
   turnstileSiteKey: "", notificationsEnabled: false, crispEnabled: false, crispWebsiteId: "",
@@ -10,12 +11,16 @@ export const saasDefaults = Object.freeze({
 });
 export function readSaasConfig(value = {}) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("saas must be an object");
-  for (const key of Object.keys(value)) if (!Object.hasOwn(saasDefaults, key)) throw new Error(`Unknown SaaS setting: ${key}; credentials belong in Worker secrets`);
-  const result = { ...saasDefaults, ...value };
+  // Older downstream deployments may still carry the Cloudflare REST fields.
+  const { emailProvider, emailCloudflareAccountId, ...settings } = value;
+  if (emailProvider !== undefined && emailProvider !== "cloudflare") throw new Error("Configure a verified Cloudflare Email sender before migrating this deployment");
+  if (emailCloudflareAccountId !== undefined && typeof emailCloudflareAccountId !== "string") throw new Error("Invalid legacy email account setting");
+  for (const key of Object.keys(settings)) if (!Object.hasOwn(saasDefaults, key)) throw new Error(`Unknown SaaS setting: ${key}; credentials belong in Worker secrets`);
+  const result = { ...saasDefaults, ...settings };
   for (const [key, fallback] of Object.entries(saasDefaults)) if (typeof result[key] !== typeof fallback) throw new Error(`Invalid SaaS setting: ${key}`);
   for (const [key, item] of Object.entries(result)) if (typeof item === "string" && (item.length > 4096 || /[\x00-\x1f\x7f]/u.test(item))) throw new Error(`Invalid SaaS setting: ${key}`);
   if (!["test", "prod"].includes(result.waffoEnvironment)) throw new Error("waffoEnvironment must be test or prod");
-  if (!["cloudflare", "resend"].includes(result.emailProvider)) throw new Error("emailProvider must be cloudflare or resend");
+  if (result.emailEnabled) senderAddress(result.emailFrom);
   if (result.cacheNamespaceId && !/^[a-f\d]{32}$/iu.test(result.cacheNamespaceId)) throw new Error("cacheNamespaceId must be a KV namespace ID");
   if (result.cacheEnabled && !result.cacheNamespaceId) throw new Error("cacheEnabled requires an existing cacheNamespaceId");
   for (const field of ["waffoPlans", "entitlementFeatures"]) if (!Array.isArray(result[field]) || result[field].length > 100) throw new Error(`Invalid SaaS setting: ${field}`);
@@ -28,10 +33,16 @@ export function readSaasConfig(value = {}) {
   if(!Number.isSafeInteger(result.platformAiMaxOutputTokens)||result.platformAiMaxOutputTokens<0||result.platformAiMaxOutputTokens>131072)throw new Error('platformAiMaxOutputTokens must be 0 (unchanged) or 1–131072');
   return structuredClone(result);
 }
+/** The Workers binding restricts the envelope sender to the configured mailbox. */
+export function senderAddress(from) {
+  const address = senderMailbox(from);
+  if (!address) throw new Error("emailEnabled requires a valid emailFrom");
+  return address;
+}
 export function saasTextBindings(config) {
   return {
-    WAFFO_ENABLED: String(config.waffoEnabled), WAFFO_ENVIRONMENT: config.waffoEnvironment, WAFFO_STORE_ID: config.waffoStoreId, WAFFO_PLANS_JSON: JSON.stringify(config.waffoPlans),
-    EMAIL_ENABLED: String(config.emailEnabled), EMAIL_PROVIDER: config.emailProvider, EMAIL_FROM: config.emailFrom, EMAIL_CLOUDFLARE_ACCOUNT_ID: config.emailCloudflareAccountId,
+    WAFFO_ENABLED: String(config.waffoEnabled), WAFFO_RECONCILE_WHEN_PAUSED: String(config.waffoReconcileWhenPaused), WAFFO_ENVIRONMENT: config.waffoEnvironment, WAFFO_STORE_ID: config.waffoStoreId, WAFFO_PLANS_JSON: JSON.stringify(config.waffoPlans),
+    EMAIL_ENABLED: String(config.emailEnabled), EMAIL_FROM: config.emailFrom,
     AUTH_EMAIL_VERIFICATION_REQUIRED: String(config.emailVerificationRequired), AUTH_GOOGLE_ENABLED: String(config.googleEnabled), GOOGLE_CLIENT_ID: config.googleClientId,
     USER_ADMIN_ENABLED: String(config.userAdminEnabled), API_KEYS_ENABLED: String(config.apiKeysEnabled), FILES_ENABLED: String(config.filesEnabled),
     ENTITLEMENTS_FEATURES_JSON: JSON.stringify(config.entitlementFeatures), ENTITLEMENTS_OPERATIONS_JSON: JSON.stringify(config.entitlementOperations),

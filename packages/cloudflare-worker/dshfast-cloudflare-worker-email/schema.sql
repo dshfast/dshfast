@@ -2,7 +2,7 @@
 CREATE TABLE IF NOT EXISTS dsh_email_deliveries (
   delivery_key TEXT PRIMARY KEY,
   payload_hash TEXT NOT NULL,
-  provider TEXT NOT NULL CHECK (provider IN ('cloudflare', 'resend')),
+  provider TEXT NOT NULL CHECK (provider = 'cloudflare'),
   state TEXT NOT NULL CHECK (state IN ('sending', 'accepted', 'rejected', 'unknown')),
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL

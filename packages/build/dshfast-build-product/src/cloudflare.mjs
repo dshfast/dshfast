@@ -4,7 +4,7 @@ import { readApplications } from '../../../../scripts/composition/applications.m
 /** Cloudflare CLI project configuration for the DshFast Worker and its assets. */
 
 import { readDeploymentConfig } from "../../../../apps/web/scripts/deployment-config.mjs";
-import { saasTextBindings } from "../../../../apps/web/scripts/saas-config.mjs";
+import { saasTextBindings, senderAddress } from "../../../../apps/web/scripts/saas-config.mjs";
 
 export const workerCompatibilityDate = "2026-11-06";
 
@@ -48,6 +48,7 @@ return defineConfig({
       AUTH_STORE: bindings.durableObject({ worker: deployment.workerName, exportName: "AuthStoreObject" }),
       DshAgent: bindings.durableObject({ worker: deployment.workerName, exportName: "DshAgent" }),
       FILES: bindings.r2({ name: deployment.filesBucket }),
+      EMAIL: deployment.saas.emailEnabled ? bindings.sendEmail({ allowedSenderAddresses: [senderAddress(deployment.saas.emailFrom)] }) : undefined,
       // Reuse an explicitly selected KV namespace only when this optional plugin is enabled.
       CACHE: deployment.saas.cacheEnabled ? bindings.kv({ id: deployment.saas.cacheNamespaceId }) : undefined,
       ...Object.fromEntries(Object.entries(saasTextBindings(deployment.saas)).map(([key, value]) => [key, bindings.text(value)])),
@@ -70,9 +71,9 @@ return defineConfig({
       SITE_ADMIN_USER_IDS: bindings.text(JSON.stringify(deployment.siteAdminUserIds)),
       SITE_DOCS_URL: bindings.text(deployment.docsUrl),
       AI_GATEWAY_ID: bindings.text(deployment.aiGatewayId),
-      FETCH_ALLOWLIST: bindings.text("https://developers.cloudflare.com/**,https://ai-sdk.dev/**"),
+      FETCH_ALLOWLIST: bindings.text((deployment.fetchAllowlist ?? []).join(",")),
       // Optional site SEO override: one JSON binding keeps the whole structure in
-      // one deployment value.
+      // one deployment value (see docs/dshfast-ADR-0006-seo-plugin.md).
       SITE_SEO_JSON: bindings.text(JSON.stringify(deployment.seo)),
       AUTH_BASE_URL: bindings.text(deployment.authBaseUrl),
     },

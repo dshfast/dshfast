@@ -20,7 +20,7 @@ const TEXT = {
   en: {
     ...GATEWAY_PANEL_COPY.en,
     ...MANAGEMENT_PANEL_COPY.en,
-    fetchHint: "Limit which web addresses the Agent can fetch. Entries must stay within the site’s allowed range; leave blank to use the default.",
+    fetchHint: "Restrict access to addresses allowed by the site. Saving an empty list disables web fetching. Restore defaults to inherit the site or account policy.",
     fetchLabel: "Allowed web addresses",
     save: "Save",
     restore: "Restore default",
@@ -33,7 +33,7 @@ const TEXT = {
   zh: {
     ...GATEWAY_PANEL_COPY.zh,
     ...MANAGEMENT_PANEL_COPY.zh,
-    fetchHint: "设置 Agent 可抓取的网页范围。不能超出站点允许的范围；留空使用默认设置。",
+    fetchHint: "只能填写站点允许的地址。保存空列表会关闭网页抓取。点击恢复默认可继承站点或账号的规则。",
     fetchLabel: "网页访问范围",
     save: "保存",
     restore: "恢复默认",
@@ -46,7 +46,7 @@ const TEXT = {
   ja: {
     ...GATEWAY_PANEL_COPY.ja,
     ...MANAGEMENT_PANEL_COPY.ja,
-    fetchHint: "Agent が取得できるウェブアドレスを制限します。サイトで許可された範囲内で指定してください。空欄の場合は既定の設定を使います。",
+    fetchHint: "サイトが許可したアドレスを指定します。空のリストを保存するとウェブ取得が無効になります。既定値に戻すと上位の設定を継承します。",
     fetchLabel: "許可するウェブアドレス",
     save: "保存",
     restore: "既定に戻す",
@@ -59,7 +59,7 @@ const TEXT = {
   es: {
     ...GATEWAY_PANEL_COPY.es,
     ...MANAGEMENT_PANEL_COPY.es,
-    fetchHint: "Limita las direcciones web que puede consultar el Agent. Deben estar dentro del rango permitido por el sitio; déjalo vacío para usar el valor predeterminado.",
+    fetchHint: "Solo se permiten direcciones autorizadas por el sitio. Guardar una lista vacía desactiva el acceso web. Restablecer los valores predeterminados hereda la política superior.",
     fetchLabel: "Direcciones web permitidas",
     save: "Guardar",
     restore: "Restaurar valor predeterminado",
@@ -72,7 +72,7 @@ const TEXT = {
   fr: {
     ...GATEWAY_PANEL_COPY.fr,
     ...MANAGEMENT_PANEL_COPY.fr,
-    fetchHint: "Limitez les adresses web que l’Agent peut consulter. Elles doivent rester dans le périmètre autorisé par le site. Laissez ce champ vide pour utiliser le réglage par défaut.",
+    fetchHint: "Seules les adresses autorisées par le site sont acceptées. Enregistrer une liste vide désactive la récupération web. Rétablir les valeurs par défaut permet d’hériter des règles.",
     fetchLabel: "Adresses web autorisées",
     save: "Enregistrer",
     restore: "Rétablir le réglage par défaut",
@@ -85,7 +85,7 @@ const TEXT = {
   de: {
     ...GATEWAY_PANEL_COPY.de,
     ...MANAGEMENT_PANEL_COPY.de,
-    fetchHint: "Begrenzt die Webadressen, die der Agent abrufen darf. Die Einträge müssen im erlaubten Bereich der Website liegen. Leer lassen, um die Vorgabe zu verwenden.",
+    fetchHint: "Nur vom Standort erlaubte Adressen sind zulässig. Eine leere Liste deaktiviert den Webabruf. Mit den Standardwerten wird die übergeordnete Regel übernommen.",
     fetchLabel: "Erlaubte Webadressen",
     save: "Speichern",
     restore: "Vorgabe wiederherstellen",
@@ -98,7 +98,7 @@ const TEXT = {
   ru: {
     ...GATEWAY_PANEL_COPY.ru,
     ...MANAGEMENT_PANEL_COPY.ru,
-    fetchHint: "Ограничьте веб-адреса, к которым может обращаться Agent. Они должны входить в разрешённую сайтом область. Оставьте поле пустым, чтобы использовать настройку по умолчанию.",
+    fetchHint: "Доступны только разрешённые сайтом адреса. Сохранение пустого списка отключает получение веб-страниц. Восстановите настройки по умолчанию, чтобы унаследовать правила.",
     fetchLabel: "Разрешённые веб-адреса",
     save: "Сохранить",
     restore: "Восстановить значение по умолчанию",
@@ -111,7 +111,7 @@ const TEXT = {
   pt: {
     ...GATEWAY_PANEL_COPY.pt,
     ...MANAGEMENT_PANEL_COPY.pt,
-    fetchHint: "Limite os endereços web que o Agent pode consultar. As entradas devem estar dentro do âmbito permitido pelo site; deixe em branco para usar a predefinição.",
+    fetchHint: "Apenas endereços permitidos pelo site são aceitos. Salvar uma lista vazia desativa a busca na web. Restaure os padrões para herdar a política.",
     fetchLabel: "Endereços web permitidos",
     save: "Guardar",
     restore: "Restaurar predefinição",

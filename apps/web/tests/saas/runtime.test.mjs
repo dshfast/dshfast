@@ -1,6 +1,7 @@
 /** Real Worker/D1/R2/KV regression; all outbound vendor traffic is a fixture. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { localMessages } from './local-mail.mjs';
 import { createRequire } from 'node:module';
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,26 +33,18 @@ test('SaaS owner boundaries, quota concurrency, consent and provider failures in
       for(const handler of handlers){const response=await handler(request,env);if(response)return response;}return new Response('',{status:404});
     }};`}, bundle:true, write:false, format:'esm', platform:'neutral', target:'es2022', logLevel:'silent', nodePaths:[join(app,'node_modules')]});
   writeFileSync(bundle, buildResult.outputFiles[0].text);
-  const messages=[], contacts=new Map(); let contactWrites=0;
   const outboundService=async request=>{
     const url=new URL(request.url);
     if(url.origin==='https://challenges.cloudflare.com'){
       const body=await request.json(); return Response.json({success:body.response!=='bad',hostname:body.response==='wrong-host'?'attacker.test':'localhost',action:body.response.startsWith('contact')?'contact':'newsletter'});
     }
-    if(url.origin==='https://api.resend.com'&&url.pathname==='/emails'){const body=await request.json();messages.push(body);return Response.json({id:crypto.randomUUID()});}
-    if(url.origin==='https://api.resend.com'&&url.pathname.startsWith('/contacts')){
-      const email=decodeURIComponent(url.pathname.slice('/contacts/'.length));
-      if(request.method==='GET')return contacts.has(email)?Response.json({unsubscribed:!contacts.get(email)}):new Response('',{status:404});
-      if(request.method==='PATCH'){if(!contacts.has(email))return new Response('',{status:404});const body=await request.json();contactWrites++;contacts.set(email,!body.unsubscribed);return Response.json({id:'contact'});}
-      if(request.method==='POST'){const body=await request.json();contactWrites++;contacts.set(body.email,!body.unsubscribed);return Response.json({id:'contact'});}
-    }
     throw new Error(`Unexpected fixture outbound host ${url.hostname}`);
   };
   const bindings={AUTH_BASE_URL:'https://localhost',FILES_ENABLED:'true',CACHE_ENABLED:'true',SITE_ADMIN_USER_IDS:'["admin"]',
-    EMAIL_ENABLED:'true',EMAIL_PROVIDER:'resend',EMAIL_FROM:'hello@example.test',RESEND_API_KEY:'fixture-only-secret',
+    EMAIL_ENABLED:'true',EMAIL_FROM:'hello@example.test',
     NEWSLETTER_ENABLED:'true',CONTACT_ENABLED:'true',CONTACT_SUPPORT_EMAIL:'support@example.test',TURNSTILE_SITE_KEY:'fixture-public-key',TURNSTILE_SECRET_KEY:'fixture-only-secret'};
-  const mf=new Miniflare(convertV4MiniflareOptions({resourcePersistencePath:join(directory,'resources'), workers:['a','b'].map(name=>({name,modulesRoot:directory,modules:[{type:'ESModule',path:bundle}],compatibilityDate:'2026-10-30',bindings,
-    d1Databases:{AUTH_DB:'shared'},r2Buckets:{FILES:'shared-files'},kvNamespaces:{CACHE:'shared-cache'},outboundService}))}));
+  const mf=new Miniflare({...convertV4MiniflareOptions({host:'127.0.0.1',resourcePersistencePath:join(directory,'resources'), workers:['a','b'].map(name=>({name,modulesRoot:directory,modules:[{type:'ESModule',path:bundle}],compatibilityDate:'2026-10-30',bindings,
+    email:{send_email:[{name:'EMAIL',allowed_sender_addresses:['hello@example.test']}]},d1Databases:{AUTH_DB:'shared'},r2Buckets:{FILES:'shared-files'},kvNamespaces:{CACHE:'shared-cache'},outboundService}))}),unsafeLocalExplorer:true});
   try {
     const db=await mf.getD1Database('AUTH_DB','a');
     for(const file of ['0001_better_auth.sql','0002_username_password.sql'])for(const statement of readFileSync(join(app,'migrations',file),'utf8').replace(/--[^\n]*/g,'').split(';').filter(s=>s.trim()))await db.prepare(statement).run();
@@ -99,13 +92,13 @@ test('SaaS owner boundaries, quota concurrency, consent and provider failures in
       const invalid=await call('/api/saas/contact','POST',body);assert.equal(invalid.status,400,await invalid.text());
       assert.equal((await call('/api/saas/contact','POST',{...body,turnstileToken:'wrong-host'})).status,400);
       const outcomes=await Promise.all([call('/api/saas/contact','POST',{...body,turnstileToken:'contact-unique'}),call('/api/saas/contact','POST',{...body,turnstileToken:'contact-unique'})]);
-      assert.deepEqual(outcomes.map(r=>r.status).sort(),[202,400]);assert.equal(messages.length,1);assert.equal(messages[0].to,'support@example.test');assert.doesNotMatch(messages[0].html,/<img|<sender>/);assert.match(messages[0].html,/&lt;img/);
+      assert.deepEqual(outcomes.map(r=>r.status).sort(),[202,400]);assert.equal((await localMessages(mf)).length,1);assert.equal((await localMessages(mf))[0].to[0],'support@example.test');assert.doesNotMatch((await localMessages(mf))[0].html,/<img|<sender>/);assert.match((await localMessages(mf))[0].html,/&lt;img/);
     });
     await t.test('newsletter requires consent and email proof; tokens are hashed, one-use and owner-only status',async()=>{
       assert.equal((await call('/api/saas/newsletter/subscribe','POST',{email:'alice@example.test',consent:false,turnstileToken:'newsletter-a'})).status,400);
       const subscribed=await call('/api/saas/newsletter/subscribe','POST',{email:'alice@example.test',consent:true,turnstileToken:'newsletter-a'});assert.equal(subscribed.status,202,await subscribed.text());
-      assert.equal(contactWrites,0,'contact is not subscribed before email confirmation');
-      const token=/newsletterToken=([a-f0-9]{64})/u.exec(messages.at(-1).text)[1];
+      assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM dsh_newsletter_members").first()).n,0,'contact is not subscribed before email confirmation');
+      const token=/newsletterToken=([a-f0-9]{64})/u.exec((await localMessages(mf)).find(message=>message.to.includes('alice@example.test')).text)[1];
       const rows=await db.prepare('SELECT * FROM dsh_newsletter_consent').all();assert.doesNotMatch(JSON.stringify(rows),new RegExp(token));
       const confirmations = await Promise.all([
         call('/api/saas/newsletter/confirm', 'POST', {token}),
@@ -115,16 +108,16 @@ test('SaaS owner boundaries, quota concurrency, consent and provider failures in
       const diagnostic = `Concurrent confirmation statuses: ${statuses.join(', ')}`;
       assert.ok(statuses.includes(200), diagnostic);
       assert.ok(statuses.every(status => status === 200 || status === 409), diagnostic);
-      assert.equal(contactWrites, 1);
+      assert.equal((await db.prepare("SELECT revision FROM dsh_newsletter_consent WHERE email=?").bind("alice@example.test").first()).revision, 2);
       assert.equal((await (await call('/api/saas/newsletter','GET',undefined,'alice')).json()).subscribed,true);
       assert.equal((await (await call('/api/saas/newsletter','GET',undefined,'bob')).json()).subscribed,false);
       assert.equal((await call('/api/saas/newsletter','DELETE',undefined,'alice')).status,200);
-      assert.equal((await call('/api/saas/newsletter/confirm','POST',{token})).status,400);assert.equal(contacts.get('alice@example.test'),false);
+      assert.equal((await call('/api/saas/newsletter/confirm','POST',{token})).status,400);assert.equal((await db.prepare("SELECT state FROM dsh_newsletter_members WHERE email=?").bind("alice@example.test").first()).state,"revoked");
     });
     await t.test('unconfigured support returns no third-party identifier',async()=>{assert.deepEqual(await (await call('/fixture/crisp')).json(),{enabled:false,websiteId:null});});
-    await t.test('missing D1 schema fails before sending mail or creating provider contacts',async()=>{
-      await db.prepare('DROP TABLE dsh_email_deliveries').run();const count=messages.length;
-      assert.equal((await call('/api/saas/newsletter/subscribe','POST',{email:'fresh@example.test',consent:true,turnstileToken:'newsletter-fresh'})).status,503);assert.equal(messages.length,count);
+    await t.test('missing D1 schema fails before sending mail or confirming a subscription',async()=>{
+      await db.prepare('DROP TABLE dsh_email_deliveries').run();const count=(await localMessages(mf)).length;
+      assert.equal((await call('/api/saas/newsletter/subscribe','POST',{email:'fresh@example.test',consent:true,turnstileToken:'newsletter-fresh'})).status,503);assert.equal((await localMessages(mf)).length,count);
     });
   } finally {await mf.dispose();rmSync(directory,{recursive:true,force:true});}
 });

@@ -1,14 +1,14 @@
 import { renderNotice } from "./notices.ts";
 import { emailConfig, validateIntent } from "./config.ts";
 import { renderEmail } from "./templates.ts";
-import { sendProvider, type EmailFetch, type ProviderOutcome } from "./providers.ts";
+import { sendProvider, type ProviderOutcome } from "./providers.ts";
 import { EmailError, type EmailConfig, type EmailMessage, type EmailEnv, type EmailResult, type EmailService, type TransactionalEmail } from "./types.ts";
 
 const digest = async (value: string): Promise<string> => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))), byte => byte.toString(16).padStart(2, "0")).join("");
 interface DeliveryRow { payload_hash: string; provider: string; state: string }
 
 /** D1 is the concurrency boundary across isolates; an in-memory dedupe is insufficient. */
-export function createEmailService(send: EmailFetch = (input, init) => fetch(input, init)): EmailService {
+export function createEmailService(): EmailService {
   async function deliver(config: EmailConfig, kind: string, idempotencyKey: string, message: EmailMessage): Promise<EmailResult> {
       const key = await digest(JSON.stringify(["dsh-email-v1", kind, idempotencyKey]));
       const payload = await digest(JSON.stringify([config.provider, config.origin, message]));
@@ -27,11 +27,11 @@ export function createEmailService(send: EmailFetch = (input, init) => fetch(inp
           if (prior.state === "accepted") return { status: "duplicate", provider: config.provider };
           throw new EmailError(prior.state === "rejected" ? "email_send_failed" : "email_delivery_uncertain");
         }
-        const outcome: ProviderOutcome = await sendProvider(config, message, key, send);
+        const outcome: ProviderOutcome = await sendProvider(config, message);
         const saved = await db.prepare("UPDATE dsh_email_deliveries SET state = ?, updated_at = ? WHERE delivery_key = ? AND state = 'sending'")
           .bind(outcome, Date.now(), key).run();
         if (saved.meta.changes !== 1) throw new EmailError("email_delivery_uncertain");
-        if (outcome !== "accepted") throw new EmailError(outcome === "rejected" ? "email_send_failed" : "email_delivery_uncertain");
+        if (outcome !== "accepted") throw new EmailError("email_delivery_uncertain");
         return { status: "accepted", provider: config.provider };
       } catch (error) {
         if (error instanceof EmailError) throw error;
@@ -43,7 +43,7 @@ export function createEmailService(send: EmailFetch = (input, init) => fetch(inp
     status(env) {
       const typed = (env ?? {}) as EmailEnv;
       return { enabled: typed.EMAIL_ENABLED === "true", ready: emailConfig(env) !== undefined,
-        provider: typed.EMAIL_PROVIDER === "cloudflare" || typed.EMAIL_PROVIDER === "resend" ? typed.EMAIL_PROVIDER : null };
+        provider: typed.EMAIL_ENABLED === "true" ? "cloudflare" : null };
     },
     ready: env => emailConfig(env) !== undefined,
     async sendNotice(env, input) {

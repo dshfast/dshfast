@@ -1,11 +1,11 @@
 /** Independent product contract over the unchanged official bundle/row DOM. */
 import assert from 'node:assert/strict';
-import { assertOwnedBundleCards } from './owned-plugin-inventory-oracle.mjs';
+import { assertComponentTitle, assertOwnedBundleCards } from './owned-plugin-inventory-oracle.mjs';
 
 export const GATEWAY_BUNDLE = '@dshfast/client-gateway-provider';
 export const GATEWAY_COMPONENTS = [
-  { id: 'client:gateway-provider', module: GATEWAY_BUNDLE, en: 'Cloudflare Model settings', zh: 'Cloudflare 模型设置' },
-  { id: 'cloudflare:think:ai-gateway', module: '@dshfast/cloudflare-think-ai-gateway', en: 'Cloudflare Platform model service', zh: 'Cloudflare 平台模型服务' },
+  { id: 'client:gateway-provider', module: GATEWAY_BUNDLE },
+  { id: 'cloudflare:think:ai-gateway', module: '@dshfast/cloudflare-think-ai-gateway' },
 ];
 
 export async function assertGatewayBundleCard(page) {
@@ -37,7 +37,7 @@ export async function assertGatewayBundleDetail(page, locale, enabled = true, { 
   assert.equal(detail.switches[0].checked, enabled);
   for (const [index, row] of detail.rows.entries()) {
     const expected = GATEWAY_COMPONENTS[index];
-    assert.equal(row.title, expected[locale]);
+    assertComponentTitle(row.title, expected.module, locale);
     assert.ok(row.text.includes(expected.module), 'technical module identity stays inspectable');
     assert.deepEqual(row.switches.map(({ title, ...state }) => state), enabled ? [{ disabled: true, checked: true }] : [], 'official component switches are readonly, and hidden by the official page while the bundle is off');
     if (enabled && managedExplanation) assert.equal(row.switches[0].title, locale === 'zh' ? '由 Cloudflare AI Gateway 开关统一管理' : 'Managed by the Cloudflare AI Gateway switch', 'the disabled control explains its bundle owner rather than claiming it is required core');

@@ -20,8 +20,8 @@ test('email verification, reset, revocation and OAuth use real auth with no exte
     import { createPublicPages } from ${JSON.stringify(resolve(root, 'packages/cloudflare-worker/dshfast-cloudflare-worker-public-pages/src/index.ts'))};
     const ctx = { publicPages: createPublicPages(), inject(names, setup) { if (names.every(name => this[name])) setup(this); }, http: { use(value) { handler = value; return () => {}; } }, effect(fn) { fn(); }, provide(name, value) { this[name] = value; }, get(name) { return this[name]; },
       siteAnalytics: { async recordConversion(env, input) { await env.AUTH_DB.prepare('INSERT INTO fixture_mail (kind, input) VALUES (?, ?)').bind('analytics-signup', JSON.stringify(input)).run(); return {status:'recorded'}; } },
-      email: { ready(env) { return env.EMAIL_ENABLED === 'true'; }, status(env) { return { enabled: env.EMAIL_ENABLED === 'true', ready: env.EMAIL_ENABLED === 'true', provider: 'resend' }; },
-        async sendTransactional(env, input) { await env.AUTH_DB.prepare('INSERT INTO fixture_mail (kind, input) VALUES (?, ?)').bind(input.kind, JSON.stringify(input)).run(); return { status: 'accepted', provider: 'resend' }; } } };
+      email: { ready(env) { return env.EMAIL_ENABLED === 'true'; }, status(env) { return { enabled: env.EMAIL_ENABLED === 'true', ready: env.EMAIL_ENABLED === 'true', provider: 'cloudflare' }; },
+        async sendTransactional(env, input) { await env.AUTH_DB.prepare('INSERT INTO fixture_mail (kind, input) VALUES (?, ?)').bind(input.kind, JSON.stringify(input)).run(); return { status: 'accepted', provider: 'cloudflare' }; } } };
     apply(ctx); google(ctx);
     export default { async fetch(request, env) { if (request.headers.has('x-fixture-disabled-email')) env = { ...env, EMAIL_ENABLED: 'false' };
       return await handler(request, env) ?? new Response('not found', { status: 404 }); } };`, loader: 'ts', resolveDir: app },

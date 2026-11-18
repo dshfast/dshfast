@@ -1,10 +1,10 @@
 /** Public configuration readiness, never a claim that a message was delivered. */
-export interface EmailStatus { readonly enabled: boolean; readonly ready: boolean; readonly provider: 'resend' | 'cloudflare' | null }
+export interface EmailStatus { readonly enabled: boolean; readonly ready: boolean; readonly provider: 'cloudflare' | null }
 export interface EmailState { readonly status: 'idle' | 'loading' | 'ready' | 'error'; readonly email?: EmailStatus }
 export function readEmailStatus(value: unknown): EmailStatus | undefined {
   const email = value !== null && typeof value === 'object' && 'email' in value ? value.email : undefined;
   if (email === null || typeof email !== 'object' || !('enabled' in email) || typeof email.enabled !== 'boolean' || !('ready' in email) || typeof email.ready !== 'boolean'
-    || !('provider' in email) || ![null, 'resend', 'cloudflare'].includes(email.provider as string | null) || (email.ready && (!email.enabled || email.provider === null))) return;
+    || !('provider' in email) || ![null, 'cloudflare'].includes(email.provider as string | null) || (email.ready && (!email.enabled || email.provider === null))) return;
   return { enabled: email.enabled, ready: email.ready, provider: email.provider as EmailStatus['provider'] };
 }
 export class EmailStatusStore {

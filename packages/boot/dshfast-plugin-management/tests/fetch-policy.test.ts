@@ -6,10 +6,12 @@ import { validatePluginConfig } from "../src/index.ts";
 const deployment = "https://developers.cloudflare.com/docs/**,https://ai-sdk.dev/reference/**";
 const resolve = (allowlist: unknown, policy = deployment) => resolveFetchAllowlist(policy, { allowlist });
 
-test("only absent or empty owner policies inherit the deployment list", () => {
+test("absent owner policy inherits and explicit empty policy disables fetching", () => {
   const expected = deployment.split(",");
-  for (const config of [undefined, {}, { allowlist: [] }]) assert.deepEqual(resolveFetchAllowlist(deployment, config), expected);
-  assert.deepEqual(resolveFetchAllowlist(undefined), ["https://developers.cloudflare.com/**", "https://ai-sdk.dev/**"]);
+  for (const config of [undefined, {}]) assert.deepEqual(resolveFetchAllowlist(deployment, config), expected);
+  assert.deepEqual(resolveFetchAllowlist(undefined), []);
+  assert.deepEqual(resolveFetchAllowlist("", {}), []);
+  assert.deepEqual(resolveFetchAllowlist(deployment, { allowlist: [] }), []);
   for (const config of [null, [], "bad", { allowlist: null }, { allowlist: "bad" }, { unknown: true }]) {
     assert.throws(() => resolveFetchAllowlist(deployment, config), /fetch\/allowlist-invalid/u);
   }

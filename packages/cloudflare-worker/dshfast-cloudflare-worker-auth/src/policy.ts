@@ -5,7 +5,7 @@ export interface AuthPolicyEnv {
   readonly AUTH_EMAIL_VERIFICATION_REQUIRED?: string;
 }
 export interface AuthCapabilities {
-  readonly email: { readonly enabled: boolean; readonly ready: boolean; readonly provider: "cloudflare" | "resend" | null };
+  readonly email: { readonly enabled: boolean; readonly ready: boolean; readonly provider: "cloudflare" | null };
   readonly extensions?: Record<string, boolean>;
 }
 const DISABLED_CAPABILITIES: AuthCapabilities = { email: { enabled: false, ready: false, provider: null } };

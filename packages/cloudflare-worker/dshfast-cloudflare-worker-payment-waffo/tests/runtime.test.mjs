@@ -13,7 +13,7 @@ const {Miniflare,convertV4MiniflareOptions}=createRequire(realpathSync(app+'/nod
 const packageRoot=fileURLToPath(new URL('../',import.meta.url));
 const sdk=require.resolve('@waffo/pancake-ts').replace(/\.cjs$/,'.js');
 const code=`import {createPaymentHandler} from ${JSON.stringify(packageRoot+'src/index.ts')};
-import {PaymentStore} from ${JSON.stringify(packageRoot+'src/store.ts')};
+import {allowsVerifiedPlan,PaymentStore} from ${JSON.stringify(packageRoot+'src/store.ts')};
 import {paymentConfig,PaymentError} from ${JSON.stringify(packageRoot+'src/config.ts')};
 import {createNotifications,createNotificationsHandler} from ${JSON.stringify(root+'packages/cloudflare-worker/dshfast-cloudflare-worker-notifications/src/index.ts')};
 import {createConversionAnalytics} from ${JSON.stringify(root+'packages/cloudflare-worker/dshfast-cloudflare-worker-google-analytics/src/conversions.ts')};
@@ -23,7 +23,10 @@ export default {async fetch(request,env){
  if(path==='/sdk'){let signed=false;const sdk=new WaffoPancake({merchantId:env.WAFFO_MERCHANT_ID,privateKey:env.WAFFO_PRIVATE_KEY,
  fetch:async(url,init)=>{signed=Boolean(init.headers['X-Signature']);return Response.json({data:{ok:true}})}});
  await sdk.graphql.query({query:'{ __typename }'});return Response.json({signed});}
- if(path==='/allows') {const store=new PaymentStore(paymentConfig(env));return Response.json({allowed:await store.allows(request.headers.get('x-user'),['pro','lifetime']),summary:await store.summary()});}
+ if(path==='/allows') {const user=request.headers.get('x-user');const plans=['pro','lifetime'];
+ const keyless={...env,WAFFO_PRIVATE_KEY:undefined,WAFFO_ENABLED:'false'};
+ const allowed=await allowsVerifiedPlan(keyless,user,plans);
+ const store=new PaymentStore(paymentConfig(env));if(allowed!==await store.allows(user,plans))throw Error('Ledger ownership, refund and expiry must survive key rotation');return Response.json({allowed,summary:await store.summary()});}
  if(path==='/cas') { const store=new PaymentStore(paymentConfig(env));const value=await request.json();try{await store.commit(value.event,value.hash,value.row,value.previous);return new Response('ok');}catch{return new Response('retry',{status:503});}}
  const snapshots=JSON.parse(request.headers.get('x-fixture-snapshot')||'{}');
  const auth={async session(){const id=request.headers.get('x-user');return id?{id,email:id+'@example.test',username:id}:undefined;}};
@@ -34,7 +37,7 @@ export default {async fetch(request,env){
  verify(raw,sig){try{return verifyWebhook(raw,sig,{environment:config.environment,publicKeys:{test:env.FIXTURE_PUBLIC_KEY},toleranceMs:2700000,futureToleranceMs:60000});}catch{throw new PaymentError(400,'invalid_webhook_signature');}},
  async checkout(input){return {id:input.reference,url:'https://pancake.waffo.ai/store/test/checkout/'+input.reference+'#token=fixture'};},
  async portal(user){return {url:'https://pancake.waffo.ai/consumer/portal/store/'+config.storeId+'#token='+user};},
- async snapshot(id){if(snapshots.fail) throw new Error('fixture outage');return snapshots[id];}
+ async snapshot(id){if(id==='ORD_paused_lifetime')await env.AUTH_DB.prepare('INSERT INTO fixture_snapshot_calls DEFAULT VALUES').run();if(snapshots.fail) throw new Error('fixture outage');return snapshots[id];}
  }),()=>notifier,()=>request.headers.get('x-conversions-unavailable')?{async recordConversion(){return {status:'unavailable'};}}:metrics);return await handler(request,env)||new Response('not found',{status:404});}};`;
 
 test('Waffo raw signatures, authenticated checkout, persistent receipts and order races in workerd', {timeout:60000},async t=>{
@@ -45,7 +48,7 @@ test('Waffo raw signatures, authenticated checkout, persistent receipts and orde
  WAFFO_PLANS_JSON:JSON.stringify([{id:'pro',productId:'PROD_'+suffix,type:'subscription',currency:'USD'},{id:'lifetime',productId:'PROD_abcdefghijkl1234567890',type:'one_time',currency:'USD'}])};
  const result=await build({stdin:{contents:code,resolveDir:app,loader:'ts'},bundle:true,write:false,format:'esm',platform:'neutral',target:'es2022',nodePaths:[app+'/node_modules'],external:['crypto','node:*'],
   logLevel:'silent'});
- const mf=new Miniflare(convertV4MiniflareOptions({workers:['payments-a','payments-b'].map(name=>({name,script:result.outputFiles[0].text,modules:true,compatibilityDate:'2026-10-30',compatibilityFlags:['nodejs_compat'],d1Databases:{AUTH_DB:'waffo-shared'},bindings}))}));
+ const mf=new Miniflare(convertV4MiniflareOptions({workers:['payments-a','payments-b','paused','offline'].map(name=>({name,script:result.outputFiles[0].text,modules:true,compatibilityDate:'2026-10-30',compatibilityFlags:['nodejs_compat'],d1Databases:{AUTH_DB:'waffo-shared'},bindings:name==='paused'||name==='offline'?{...bindings,WAFFO_ENABLED:'false',WAFFO_RECONCILE_WHEN_PAUSED:String(name==='paused')}:bindings}))}));
  try {
   const db=await mf.getD1Database('AUTH_DB','payments-a');
   for(const sql of readFileSync(packageRoot+'schema.sql','utf8').split(';').map(s=>s.trim()).filter(Boolean))await db.prepare(sql).run();
@@ -217,6 +220,44 @@ test('Waffo raw signatures, authenticated checkout, persistent receipts and orde
    const final=await db.prepare('SELECT state,attempts FROM dsh_notification_outbox WHERE id=?').bind(delivery.id).first();assert.deepEqual(final,{state:'accepted',attempts:2});
    assert.equal((await retry({id:delivery.id,expectedAttempts:2,reviewedUncertain:true})).status,409);
    const list=await(await a.fetch(request('/api/saas/notifications',{user:'admin'}))).json();assert.ok(!JSON.stringify(list).includes('fixture_token'));assert.ok(!JSON.stringify(list).includes('destination_hash'));
+  });
+  await t.test('paused checkout reconciles a signed refund only by explicit opt-in',async()=>{
+   const paused=await mf.getWorker('paused'),offline=await mf.getWorker('offline');
+   const owner='paused-subscriber',id='ORD_paused_lifetime';
+   const sale=await checkout(owner,'lifetime');
+   assert.equal(sale.status,200);
+   const checkoutId=(await sale.json()).id;
+   const metadata={orderId:id,orderMerchantExternalId:checkoutId,merchantProvidedBuyerIdentity:owner};
+   const snapshot={...active,id,checkoutId,buyerIdentity:owner,productId:'PROD_abcdefghijkl1234567890',
+    kind:'one_time',status:'completed',periodStart:null,periodEnd:null};
+   const signedRequest=(eventType,order,options)=>{
+    const signed=webhook(event(eventType,metadata),order,options);
+    signed.headers.set('x-fixture-snapshot',JSON.stringify({[id]:order}));
+    return signed;
+   };
+   await db.prepare('CREATE TABLE fixture_snapshot_calls(id INTEGER PRIMARY KEY)').run();
+   const calls=async()=>(await db.prepare('SELECT COUNT(*) AS count FROM fixture_snapshot_calls').first()).count;
+   const allowed=async()=>(await(await a.fetch(request('/allows',{user:owner}))).json()).allowed;
+   assert.equal((await a.fetch(signedRequest('order.completed',snapshot))).status,200);
+   assert.equal(await allowed(),true);
+   assert.equal(await calls(),1);
+   const refund={...snapshot,payments:snapshot.payments.map(payment=>({...payment,refundStatus:'refunded'}))};
+   for(const worker of [offline,paused]){
+    assert.equal((await(await worker.fetch(request('/api/payments'))).json()).ready,false);
+    assert.equal((await worker.fetch(request('/api/payments/checkout',{body:{planId:'lifetime'}}))).status,503);
+    assert.equal((await worker.fetch(request('/api/payments/portal',{body:{}}))).status,503);
+   }
+   assert.equal((await offline.fetch(signedRequest('refund.succeeded',refund))).status,503);
+   assert.equal((await paused.fetch(signedRequest('refund.succeeded',refund,{signatureBody:'invalid'}))).status,400);
+   assert.equal(await calls(),1);
+   assert.equal(await allowed(),true);
+   const signed=signedRequest('refund.succeeded',refund);
+   const replay=signed.clone();
+   assert.equal((await paused.fetch(signed)).status,200);
+   assert.equal(await calls(),2);
+   assert.equal(await allowed(),false);
+   assert.equal((await paused.fetch(replay)).status,200);
+   assert.equal(await calls(),2);
   });
   await t.test('an enabled missing outbox schema rolls back the financial transaction and receipt for retry',async()=>{
    await db.prepare('DROP TABLE dsh_notification_outbox').run();

@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 /** Exact-version staging acceptance for the two independent model providers. */
-import { assertSidebarBrand } from './assert-sidebar-brand.mjs';
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -281,9 +280,11 @@ try {
     const links = await page.$$eval('[role="dialog"] a[href]', elements => elements.map(element => ({ href: element.getAttribute('href'), text: element.textContent?.trim() })));
     const repoLink = links.find(link => link.text === "DeepSeek Harness");
     const tagLink = links.find(link => link.text === lock.tag);
-    assert.ok(repoLink?.href.includes("github.com/deepseek-ai/deepseek-harness"));
-    assert.ok(tagLink?.href.endsWith(`/releases/tag/${lock.tag}`));
-    const brand = await assertSidebarBrand(page);
+    const upstreamRepository = lock.repository.replace(/\.git$/u, "");
+    assert.equal(repoLink?.href, upstreamRepository);
+    assert.equal(tagLink?.href, `${upstreamRepository}/releases/tag/${encodeURIComponent(lock.tag)}`);
+    const brand = await page.$eval('[class*="brandIdentity"]', element => element.textContent?.trim() ?? "");
+    assert.equal(brand, publicSite.brand.name, `${locale}: sidebar brand has no version suffix`);
     await page.evaluate(text => {
       const row = [...document.querySelectorAll('[role="dialog"] div')].find(element => element.textContent?.trim() === text);
       row?.scrollIntoView({ block: "center" });

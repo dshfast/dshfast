@@ -43,3 +43,4 @@ test-results/
 
 # Complete owned display inventory, generated from production metadata and pack grouping.
 /packages/client/dshfast-client-session-adapter/src/client/owned-plugin-inventory.generated.ts
+/packages/client/dshfast-client-plugin-manager/src/client/brand-artwork.generated.ts

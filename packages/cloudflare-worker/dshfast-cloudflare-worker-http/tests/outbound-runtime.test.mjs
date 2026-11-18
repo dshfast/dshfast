@@ -11,18 +11,13 @@ const {Miniflare,convertV4MiniflareOptions}=createRequire(realpathSync(app+'/nod
 const source=(name,file='index.ts')=>JSON.stringify(root+'packages/cloudflare-worker/dshfast-cloudflare-worker-'+name+'/src/'+file);
 test('native Worker fetch supports all provider paths and never follows credential-bearing redirects',{timeout:60000},async t=>{
  const keys=generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{type:'pkcs8',format:'pem'},publicKeyEncoding:{type:'spki',format:'pem'}});
- const code=`import {NewsletterProvider} from ${source('newsletter','provider.ts')};
- import {verifyPublicForm} from ${source('http','public-form.ts')};
- import {sendProvider} from ${source('email','providers.ts')};
+ const code=`import {verifyPublicForm} from ${source('http','public-form.ts')};
  import {createNotificationTransport} from ${source('notifications','provider.ts')};
  import {providerFor} from ${source('payment-waffo','provider.ts')};
  import {createConversionAnalytics} from ${source('google-analytics')};
  import {resolveDeploymentSiteSettings} from ${JSON.stringify(root+'packages/boot/dshfast-site-config/src/settings.ts')};
  export default {async fetch(request,env){const path=new URL(request.url).pathname;try{
-  if(path==='/newsletter'){await new NewsletterProvider('fixture-secret',fetch).set('alice@example.test',true);return Response.json({ok:true});}
-  if(path==='/newsletter-status')return Response.json({subscribed:await new NewsletterProvider('fixture-secret',fetch).status('alice@example.test')});
   if(path==='/turnstile'){await verifyPublicForm(request,env,'contact',crypto.randomUUID());return Response.json({ok:true});}
-  if(path==='/email')return Response.json({outcome:await sendProvider({provider:'resend',endpoint:'https://api.resend.com/emails',secret:'fixture'}, {to:'alice@example.test',from:'sender@example.test',subject:'Fixture',text:'Fixture',html:'Fixture'},'fixture',(input,init)=>fetch(input,init))});
   if(path==='/discord')return Response.json({outcome:await createNotificationTransport()({channel:'discord',url:'https://discord.com/api/webhooks/123/token'},{eventType:'order.completed',orderId:'ORD_test',planId:'pro',status:'completed',refunded:false})});
   if(path.startsWith('/waffo')){const provider=providerFor({merchantId:'MER_1234567890abcdefghijkl',storeId:'STO_1234567890abcdefghijkl',privateKey:env.PRIVATE_KEY,environment:'test'});
    if(path==='/waffo-portal')return Response.json(await provider.portal('alice'));
@@ -41,12 +36,6 @@ test('native Worker fetch supports all provider paths and never follows credenti
   if(url.hostname==='evil.example'){unexpected++;return Response.json({id:'stolen'});}
   if(redirect)return new Response(null,{status:307,headers:{location:'https://evil.example/steal'}});
   if(url.hostname==='challenges.cloudflare.com')return Response.json({success:true,hostname:'localhost',action:'contact'});
-  if(url.hostname==='api.resend.com'){
-   if(url.pathname==='/emails')return Response.json({id:'email-accepted'});
-   if(url.pathname.startsWith('/contacts/')&&request.method==='PATCH')return new Response(null,{status:404});
-   if(url.pathname==='/contacts'&&request.method==='POST')return Response.json({id:'contact-created'},{status:201});
-   if(url.pathname.startsWith('/contacts/')&&request.method==='GET')return Response.json({email:'alice@example.test',unsubscribed:false});
-  }
   if(url.hostname==='discord.com')return Response.json({id:'123456'});
   if(url.hostname==='www.google-analytics.com')return new Response(null,{status:204});
   if(url.hostname==='api.waffo.ai'){
@@ -65,9 +54,8 @@ test('native Worker fetch supports all provider paths and never follows credenti
   }
   const call=path=>mf.dispatchFetch('https://localhost'+path,{method:'POST',headers:{origin:'https://localhost'}});
   await t.test('actual signed/provider/challenge fetches succeed through the native runtime',async()=>{
-   for(const path of ['/newsletter','/newsletter-status','/turnstile','/email','/discord','/waffo','/waffo-checkout','/waffo-portal']){const response=await call(path);assert.equal(response.status,200,path+': '+await response.clone().text());}
+   for(const path of ['/turnstile','/discord','/waffo','/waffo-checkout','/waffo-portal']){const response=await call(path);assert.equal(response.status,200,path+': '+await response.clone().text());}
    assert.deepEqual(await (await call('/ga')).json(),{status:'accepted'});
-   assert.ok(requests.includes('api.resend.com/contacts'),'PATCH 404 legitimately creates a new contact');
   });
   await t.test('Waffo rejects non-2xx responses even when their data envelopes look successful',async()=>{
    for(const status of [301,307,400,403,429,500,503]){
@@ -78,8 +66,7 @@ test('native Worker fetch supports all provider paths and never follows credenti
   });
   await t.test('redirect responses cannot forward API secrets or challenge credentials',async()=>{
    redirect=true;
-   for(const path of ['/newsletter','/newsletter-status','/turnstile','/waffo'])assert.equal((await call(path)).status,503,path);
-   assert.deepEqual(await(await call('/email')).json(),{outcome:'unknown'});
+   for(const path of ['/turnstile','/waffo'])assert.equal((await call(path)).status,503,path);
    assert.deepEqual(await(await call('/discord')).json(),{outcome:'uncertain'});
    assert.deepEqual(await (await call('/ga')).json(),{status:'failed'});assert.equal(unexpected,0);
   });

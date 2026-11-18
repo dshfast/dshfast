@@ -9,10 +9,14 @@ limit, 24,000-character model limit, and redirect handling. Pinned DSH's
 neither provides deployment-versus-owner allowlist subset validation. The reuse
 decision is recorded in `package.json`.
 
-`FETCH_ALLOWLIST` is the comma-separated deployment policy. An absent or blank
-binding defaults to `https://developers.cloudflare.com/**` and
-`https://ai-sdk.dev/**`. Owner/session `{ "allowlist": [...] }` configuration
-can only narrow that policy:
+This plugin provides `fetch_url` for reading a known URL. DSH rc.5 selects a
+registered `web_search` provider using the model route that requested the search.
+The Workers composition registers no search provider, so both DeepSeek BYOK and
+Cloudflare AI Gateway expose only the enabled URL-fetching capability for web
+access. Official DeepSeek Messages search consumes model tokens for an additional
+model turn on each search.
+
+Set `fetchAllowlist` in the application's deployment JSON (an array of HTTPS origin/path patterns). The Worker receives this list as `FETCH_ALLOWLIST`. An absent or empty list keeps the external fetch tool disabled. Owner/session configuration can only narrow that policy:
 
 - Accept absolute HTTPS origin/path patterns, including path `*` or `**`.
   Reject userinfo, authority wildcards, query, fragment, whitespace/control
@@ -24,8 +28,7 @@ can only narrow that policy:
 - Origins must match. Deployment `/docs/**` permits paths or patterns under
   `/docs/`, never `/docs-other/**`. Exact or complex deployment globs accept
   only the identical canonical pattern; containment is never guessed.
-- Missing configuration, a missing `allowlist`, or an empty array inherits the
-  deployment policy. Any invalid, out-of-policy, or unprovable member of a
+- Missing configuration or a missing `allowlist` inherits the deployment policy. An explicit empty array disables fetching. Any invalid, out-of-policy, or unprovable member of a
   nonempty list rejects the entire configuration, never restoring broader access.
 
 The control plane validates owner/session configuration before persistence;

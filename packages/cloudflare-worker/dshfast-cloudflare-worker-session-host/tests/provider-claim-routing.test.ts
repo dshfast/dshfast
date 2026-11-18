@@ -30,8 +30,7 @@ let runs = 0;
 const agent = {
   async ensureHistory(_seed: unknown[]) {},
   async setModel() {},
-  async setUserCredential(value: string | null) { credentialsSeen.push(value) },
-  async setDeepSeekBaseURL(value: string | null) { baseURLsSeen.push(value) },
+  async setUserCredential(value: string | null, baseURL?: string) { credentialsSeen.push(value); baseURLsSeen.push(baseURL ?? null) },
   async setThinkPlugins(input: { disabled?: readonly string[] }) { pluginSelections.push([...(input.disabled ?? [])]); return { disabled: [...(input.disabled ?? [])] }; },
   async freezeExecutionModel(requestId: string, model: string) { return { model: ledger.freezeModel(requestId, model)?.model ?? model } },
   async uploadAttachment() { return { id: "a" } },
@@ -135,9 +134,11 @@ assert.deepEqual(credentialsSeen.slice(-1), [null]);
 // custom catalog model reach the direct provider and owner credential.
 owner = new SessionHostObject(state, { DshAgent: {} as never, CREDENTIALS_KEY: secret } as never);
 assert.equal((await call("settingsUpdate", { ns: "llm-deepseek", patch: { baseURL: "https://owner.example/v1", models: [{ id: "owner-model", name: "Owner Model", contextWindow: 123 }] } })).status, 200);
+assert.equal((await (await call("modelAccess", {})).json()).result.ownerKeyConfigured, false, "the previous origin's credential is unavailable");
+assert.equal((await call("credentialsSet", { ref: "DEEPSEEK_OFFICIAL_API_KEY", value: "new-origin-key", baseURL: "https://owner.example/v1" })).status, 200);
 const ownerSubmission = await submit("owner", "deepseek-official/owner-model");
 assert.equal((await claim("owner", ownerSubmission)).status, 200);
-assert.equal(credentialsSeen.at(-1), "owner-private-value");
+assert.equal(credentialsSeen.at(-1), "new-origin-key");
 assert.equal(baseURLsSeen.at(-1), "https://owner.example/v1");
 // Explicitly empty owner directory: no valid default, no claim execution.
 owner = new SessionHostObject(state, { DshAgent: {} as never, CREDENTIALS_KEY: secret } as never);
@@ -177,7 +178,7 @@ const PluginControl = { idFromName: (name: string) => name, get: () => ({ async 
   return Response.json({ revision: 1, overrides: selection.overrides, session: selection.sessions[sessionId] ?? {} });
 } }) };
 const controlledEnv = { DshAgent: {} as never, PluginControl, PLATFORM_AI_ENABLED: "true", AI_GATEWAY_ID: "explicit-gateway", CREDENTIALS_KEY: secret };
-await credentials.set("DEEPSEEK_OFFICIAL_API_KEY", "owner-private-value");
+await credentials.set("DEEPSEEK_OFFICIAL_API_KEY", "owner-private-value", "https://owner.example/v1");
 owner = new SessionHostObject(state, controlledEnv);
 const disabledClaim = await submit("disabled-gateway", "cloudflare-ai-gateway/deepseek-flash");
 const beforeDisabled = runs;

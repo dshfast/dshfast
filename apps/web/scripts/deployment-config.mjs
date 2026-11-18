@@ -1,6 +1,7 @@
 /** Public DshFast defaults plus explicit local/operator deployment configuration. */
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { isFetchAllowlist } from "../../../packages/boot/dshfast-plugin-management/src/fetch-policy.ts";
 import { readSaasConfig } from "./saas-config.mjs";
 
 export const localDeploymentPath = fileURLToPath(new URL("../deployment.local.json", import.meta.url));
@@ -9,7 +10,7 @@ export const deploymentDefaults = Object.freeze({
   filesBucket: "dshfast-files", aiGatewayId: "", authBaseUrl: "http://localhost:5173",
   environmentLabel: "Local", brandName: "DshFast", docsUrl: "",
   signupEnabled: false, platformAiEnabled: false, seo: Object.freeze({}),
-  siteAdminUserIds: Object.freeze([]),
+  siteAdminUserIds: Object.freeze([]), fetchAllowlist: Object.freeze([]),
   saas: Object.freeze({}),
   indexing: Object.freeze({ environment: "staging", enabled: false }),
 });
@@ -42,6 +43,7 @@ export function readDeploymentConfig(env = process.env, path = env.DSH_DEPLOYMEN
   if (!Array.isArray(config.siteAdminUserIds) || config.siteAdminUserIds.length > 100
     || config.siteAdminUserIds.some(id => typeof id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/u.test(id))
     || new Set(config.siteAdminUserIds).size !== config.siteAdminUserIds.length) throw new Error("Invalid deployment value: siteAdminUserIds; use unique verified account IDs");
+  if (!isFetchAllowlist(config.fetchAllowlist)) throw new Error("Invalid fetchAllowlist: expected an array of HTTPS origin/path patterns");
   config.siteAdminUserIds = [...config.siteAdminUserIds];
   config.saas = readSaasConfig(config.saas);
   for (const key of ["workerName", "authDatabaseName", "filesBucket"]) if (!/^[a-z0-9][a-z0-9-]{0,62}$/u.test(config[key])) throw new Error(`Invalid resource name: ${key}`);

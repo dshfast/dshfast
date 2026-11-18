@@ -194,8 +194,9 @@ export function composeAgent<Env extends Cloudflare.Env>(plugins: readonly DshPl
 
     /** Host claim injects the owner's credential before the turn starts. */
     @callable()
-    setUserCredential(value: string | null): { configured: boolean } {
+    setUserCredential(value: string | null, baseURL?: string): { configured: boolean } {
       this.userCredentialValue = typeof value === "string" && value !== "" ? value : undefined;
+      this.deepSeekBaseURLValue = this.userCredentialValue ? baseURL : undefined;
       return { configured: this.userCredentialValue !== undefined };
     }
 
@@ -206,13 +207,6 @@ export function composeAgent<Env extends Cloudflare.Env>(plugins: readonly DshPl
       if (config === undefined) throw new Error('input_configuration_unavailable');
       if (this.activeExecutionConfig?.model !== model) this.activeExecutionConfig = { ...(this.activeExecutionConfig ?? config), model };
       return { model: config.model };
-    }
-
-    /** Host claim injects the owner's selected DeepSeek endpoint only for direct routes. */
-    @callable()
-    setDeepSeekBaseURL(value: string | null): { configured: boolean } {
-      this.deepSeekBaseURLValue = typeof value === "string" && value.trim() !== "" ? value : undefined;
-      return { configured: this.deepSeekBaseURLValue !== undefined };
     }
 
     /** Runtime seam consumed by the DeepSeek BYOK provider. */

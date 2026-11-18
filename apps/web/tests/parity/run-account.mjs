@@ -29,7 +29,35 @@ try{
     const guarded=await adapted.page.evaluate(()=>{const a=document.querySelector("#root a");return ["click","auxclick","contextmenu"].map(type=>!a.dispatchEvent(new MouseEvent(type,{bubbles:true,cancelable:true,button:type==="click"?0:type==="auxclick"?1:2})));});
     assert.deepEqual(guarded,[true,true,true]);assert.equal(adapted.page.url(),before);assert.equal(adapted.popups.length,0);assert.deepEqual(await adapted.page.evaluate(()=>window.__ACCOUNT_PARITY__.calls),[]);assert.deepEqual(reference.errors,[]);assert.deepEqual(adapted.errors,[]);
     cases.push({locale,state:"unavailable-billing",visibleLinks:data.links.length,blockedPointerKeyboardAuxAndContext:true,billingCalls:0,screenshotSha256:createHash("sha256").update(a).digest("hex")});await reference.page.close();await adapted.page.close();
+    for (const ready of [false, true]) {
+      const feedback = await open(locale, "menu", "adapted");
+      const requested = [];
+      await feedback.page.setRequestInterception(true);
+      feedback.page.on("request", async request => {
+        requested.push(request.url());
+        if (request.url() === origin + "/api/saas/contact/status") {
+          await request.respond({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: true, ready }) });
+        } else {
+          await request.abort();
+        }
+      });
+      await Promise.all([
+        feedback.page.waitForResponse(response => response.url() === origin + "/api/saas/contact/status"),
+        feedback.page.click("#root button"),
+      ]);
+      await feedback.page.waitForFunction(expected => {
+        const entry = [...document.querySelectorAll('[role="menuitem"]')].find(node => node.textContent.trim() === window.__ACCOUNT_PARITY__.copy.contactUs);
+        return entry && (!entry.disabled) === expected;
+      }, {}, ready);
+      await feedback.page.evaluate(() => [...document.querySelectorAll('[role="menuitem"]')].find(node => node.textContent.trim() === window.__ACCOUNT_PARITY__.copy.contactUs).click());
+      assert.deepEqual(await feedback.page.evaluate(() => window.__ACCOUNT_PARITY__.calls), ready ? ["contact"] : []);
+      assert.deepEqual(requested, [origin + "/api/saas/contact/status"]);
+      assert.deepEqual(feedback.errors, []);
+      cases.push({ locale, state: ready ? "same-origin-support" : "support-unavailable" });
+      await feedback.page.close();
+    }
     const menu=await open(locale,"menu","adapted");
+    assert.equal(await menu.page.evaluate(() => window.__ACCOUNT_PARITY__.notificationActive), true, "signed-in menu renders the official notification extension");
     await menu.page.click("#root button");await menu.page.waitForSelector('[role="menuitem"]');
     await menu.page.evaluate(()=>[...document.querySelectorAll('[role="menuitem"]')].find(item=>item.textContent.trim()===window.__ACCOUNT_PARITY__.copy.signOut).click());
     await menu.page.waitForSelector('[role="dialog"]');

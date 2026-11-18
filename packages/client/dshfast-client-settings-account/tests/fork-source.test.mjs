@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import test from 'node:test';
@@ -36,12 +37,20 @@ test('the complete runtime, resources and dictionaries reproduce the pin after r
   const adaptations = json(resolve(fork, 'host-adaptations.json'));
   const pin = json(resolve(root, 'dsh-source.lock.json'));
   assert.equal(adaptations.upstreamCommit, pin.commit);
-  assert.deepEqual(adaptations.additions, ['src/client/entry.ts', 'src/client/AccountAvailability.module.css']);
-  assert.deepEqual(adaptations.files.map(file => file.path), ['src/client/AccountSection.tsx', 'src/client/AccountOnboarding.tsx']);
+  assert.deepEqual(adaptations.additions, ['src/client/entry.ts', 'src/client/AccountAvailability.module.css', 'src/client/support.ts']);
+  assert.deepEqual(adaptations.files.map(file => file.path).sort(), [
+    'src/client/AccountMenu.tsx', 'src/client/AccountOnboarding.tsx', 'src/client/AccountSection.tsx', 'src/client/index.ts', 'src/index.ts',
+  ]);
   const originals = runtimeFiles(upstream);
-  assert.deepEqual(runtimeFiles(fork), [...originals, ...adaptations.additions].sort(), 'full source/resource inventory');
+  assert.deepEqual(adaptations.removals.map(file => file.path), ['src/client/contact-url.ts', 'src/contact-config.ts']);
+  for (const { path, reason, sha256 } of adaptations.removals) {
+    assert.ok(reason.length > 0);
+    assert.equal(createHash('sha256').update(readFileSync(resolve(upstream, path))).digest('hex'), sha256, path);
+  }
+  const retained = originals.filter(path => !adaptations.removals.some(file => file.path === path));
+  assert.deepEqual(runtimeFiles(fork), [...retained, ...adaptations.additions].sort(), 'full source/resource inventory');
   const changes = new Map(adaptations.files.map(file => [file.path, file.changes]));
-  for (const path of originals) {
+  for (const path of retained) {
     let actual = readFileSync(resolve(fork, path));
     const replacements = changes.get(path);
     if (replacements !== undefined) {

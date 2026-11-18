@@ -30,8 +30,28 @@ assert.equal((await call("selectModel", { sessionId: "s", model: "deepseek-flash
 assert.equal((await call("selectModel", { sessionId: "s", model: "cloudflare-ai-gateway/deepseek-flash" })).status, 200);
 const secret = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64");
 const credentials = new CredentialStore(sql, secret);
-await credentials.set("DEEPSEEK_OFFICIAL_API_KEY", "test-owner-credential");
+await credentials.set("DEEPSEEK_OFFICIAL_API_KEY", "test-owner-credential", "https://owner.example/v1");
 owner = new SessionHostObject(state, { CREDENTIALS_KEY: secret });
+const nativeFetch = globalThis.fetch;
+const endpoints: URL[] = [];
+try {
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    endpoints.push(url);
+    assert.equal(url.origin, "https://owner.example");
+    assert.equal(init?.redirect, "error");
+    assert.equal(new Headers(init?.headers).get("authorization"), "Bearer test-owner-credential");
+    return Response.json({ data: [{ id: "fixture-model" }] });
+  };
+  const discovery = { settingsNs: "llm-deepseek" };
+  assert.notEqual((await call("llmDiscoverModels", { ...discovery, baseURL: "https://second.example/v1" })).status, 200);
+  assert.notEqual((await call("llmDiscoverModels", { ...discovery, baseURL: "http://owner.example/v1" })).status, 200);
+  assert.equal(endpoints.length, 0);
+  const list = await call("llmDiscoverModels", discovery);
+  assert.equal(list.status, 200);
+  assert.deepEqual((await list.json()).result.models, [{ id: "fixture-model" }]);
+  assert.equal(endpoints[0]?.pathname, "/v1/models");
+} finally { globalThis.fetch = nativeFetch; }
 assert.equal((await (await call("models")).json()).result.length, 2, "BYOK enables the DeepSeek catalog independently of platform spending");
 access = (await (await call("modelAccess")).json()).result;
 assert.deepEqual({ gateway: access.providers["cloudflare-ai-gateway"].available, deepseek: access.providers["deepseek-official"].available }, { gateway: false, deepseek: true }, "owner key only enables DeepSeek");

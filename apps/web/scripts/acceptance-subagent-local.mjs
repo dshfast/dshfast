@@ -14,6 +14,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
+import { assertComponentTitle } from "../tests/parity/owned-plugin-inventory-oracle.mjs";
+import { localizePath } from "../../../packages/boot/dshfast-locale-path/src/index.ts";
 import { acceptanceLaunchOptions, closeAcceptanceBrowser } from "./acceptance-config.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -98,26 +100,28 @@ try {
     assert.equal(clicked, true, `missing control: ${pattern}`);
   };
   const openInventory = async locale => {
-    await page.goto(`${base}/`, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await page.goto(base + localizePath("/app", locale), { waitUntil: "domcontentloaded", timeout: 120_000 });
     await page.waitForSelector('[contenteditable="true"]', { timeout: 120_000 });
     await clickText(locale === "zh" ? "账号菜单|account menu" : "account menu|账号菜单");
     await clickText(locale === "zh" ? "^设置" : "^settings\\b");
-    await clickText(locale === "zh" ? "内置插件" : "built-in plugins");
+    await clickText(locale === "zh" ? "^内置插件$" : "^built-in plugins$");
     await page.waitForSelector('[data-plugin-scope="preset"]', { timeout: 30_000 });
   };
-  const subagentCard = async () => page.evaluate(() => {
-    const row = [...document.querySelectorAll('[data-plugin-scope="preset"] [data-plugin-module]')]
-      .find(element => element.dataset.pluginModule === "@dshfast/cloudflare-think-subagent");
-    if (row === undefined) return null;
-    return { text: (row.closest("[class*=card]") ?? row.parentElement)?.innerText ?? "", ariaLabel: row.getAttribute("aria-label") ?? "" };
-  });
+  const subagentModule = "@dshfast/cloudflare-think-subagent";
+  const subagentCard = async () => {
+    const selector = `[data-plugin-scope="preset"] [data-plugin-module="${subagentModule}"]`;
+    await page.waitForSelector(selector);
+    return page.$eval(selector, row => ({
+      title: row.querySelector('[class*="cardTitle"]')?.textContent.trim(),
+      description: row.querySelector('[class*="cardDescription"]')?.textContent.trim(),
+      text: row.innerText,
+    }));
+  };
 
-  // English: the official card names the unavailable state and explains the empty storage.
   await openInventory("en");
   const enCard = await subagentCard();
-  assert.notEqual(enCard, null, "the restored subagent row must stay visible in Session plugins");
-  assert.match(enCard.text, /Subagent \(unavailable\)/u, "the card title declares unavailability");
-  assert.match(enCard.text, /no history to verify/u, "the card explains the empty storage instead of claiming history");
+  assertComponentTitle(enCard.title, subagentModule, "en");
+  assert.equal(enCard.description, "This deployment does not support delegating tasks to subagents.");
   assert.doesNotMatch(enCard.text, /Runtime/u, "the row must not claim a live fiber phase");
   await page.screenshot({ path: join(artifacts, "subagent-inventory-en.png") });
 
@@ -125,9 +129,8 @@ try {
   await call("settingsUpdate", { ns: "locale", patch: { preference: "zh" } });
   await openInventory("zh");
   const zhCard = await subagentCard();
-  assert.notEqual(zhCard, null, "中文界面同样保留子代理条目");
-  assert.match(zhCard.text, /子代理（不可用）/u, "中文卡片标题声明不可用");
-  assert.match(zhCard.text, /无历史可验/u, "中文卡片写明无历史可验");
+  assertComponentTitle(zhCard.title, subagentModule, "zh");
+  assert.equal(zhCard.description, "当前部署不支持将任务交给子智能体。");
   await page.screenshot({ path: join(artifacts, "subagent-inventory-zh.png") });
 
   // Restored class/export: sqlite Durable Object + binding, no tombstone left.
@@ -142,9 +145,10 @@ try {
   const report = {
     ok: true,
     base,
-    titleEn: "Subagent (unavailable)",
-    titleZh: "子代理（不可用）",
-    storageEmptyWording: "no history to verify / 无历史可验",
+    titleEn: enCard.title,
+    titleZh: zhCard.title,
+    descriptionEn: enCard.description,
+    descriptionZh: zhCard.description,
     durableObject: config.exports.DshSubagent,
     binding: config.env.DshSubagent,
     delegateToolComposed: false,

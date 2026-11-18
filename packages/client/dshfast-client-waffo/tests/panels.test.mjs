@@ -64,7 +64,7 @@ test('disabled configuration, failures and refunded orders are represented hones
   const order = { id: 'o1', planId: 'pro', type: 'subscription', status: 'active', periodEnd: null, refunded: true, entitled: false };
   const html = renderPayment({ status: 'ready', auth: 'signed-in', catalog, account: { orders: [order], portalAvailable: true } });
   assert.match(html, /Refunded/); assert.match(html, /No current access/);
-  const email = renderEmail({ status: 'ready', email: { enabled: true, ready: true, provider: 'resend' } });
+  const email = renderEmail({ status: 'ready', email: { enabled: true, ready: true, provider: 'cloudflare' } });
   assert.match(email, /configuration is ready/); assert.match(email, /does not confirm delivery/); assert.doesNotMatch(email, /<input|<form|type="submit"/);
 });
 test('all eight locales supply matching keys and readable summary text', () => {

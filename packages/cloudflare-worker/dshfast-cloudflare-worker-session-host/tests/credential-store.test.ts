@@ -33,6 +33,19 @@ const row = sql.raw("SELECT iv, ciphertext FROM dsh_session_host_credentials WHE
 assert.ok(row !== undefined);
 assert.ok(!String(row.ciphertext).includes("very-secret"));
 // A second store with the same secret decrypts; a different secret cannot.
+assert.equal(await store.get("DEEPSEEK_OFFICIAL_API_KEY", "https://another.example/v1"), undefined);
+assert.equal(store.describe(["DEEPSEEK_OFFICIAL_API_KEY"], "https://another.example").DEEPSEEK_OFFICIAL_API_KEY.configured, false);
+assert.equal(await store.get("DEEPSEEK_OFFICIAL_API_KEY", "https://api.deepseek.com/other"), "sk-very-secret-value");
+await assert.rejects(store.set("CUSTOM", "fixture", "http://test.invalid"), /HTTPS/u);
+await assert.rejects(store.set("CUSTOM", "fixture", "https://user@test.invalid"), /HTTPS/u);
+const legacy = new NodeSqlStorage();
+legacy.exec("CREATE TABLE dsh_session_host_credentials(ref TEXT PRIMARY KEY, iv TEXT NOT NULL, ciphertext TEXT NOT NULL, updated_at INTEGER NOT NULL)");
+legacy.exec("INSERT INTO dsh_session_host_credentials VALUES ('LEGACY','iv','unbound',0)");
+const migrated = new CredentialStore(legacy, secret);
+assert.equal(await migrated.get("LEGACY"), undefined);
+await migrated.set("LEGACY", "confirmed-for-site", "https://another.example/v1");
+assert.equal(await migrated.get("LEGACY"), undefined);
+assert.equal(await migrated.get("LEGACY", "https://another.example/v1"), "confirmed-for-site");
 const reopened = new CredentialStore(sql, secret);
 assert.equal(await reopened.get("DEEPSEEK_OFFICIAL_API_KEY"), "sk-very-secret-value");
 const wrongKey = new CredentialStore(sql, Buffer.alloc(32, 9).toString("base64"));

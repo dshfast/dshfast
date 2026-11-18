@@ -12,7 +12,7 @@ export interface Env {
   AI_GATEWAY_ID?: string;
   /** Explicit operator opt-in for the platform Gateway route; defaults to false. */
   PLATFORM_AI_ENABLED?: string;
-  /** Comma-separated fetch allowlist; defaults to public HTTPS. */
+  /** Comma-separated HTTPS fetch patterns; absent or empty disables web fetching. */
   FETCH_ALLOWLIST?: string;
   /** Static-assets binding for the built React client. */
   ASSETS: Fetcher;

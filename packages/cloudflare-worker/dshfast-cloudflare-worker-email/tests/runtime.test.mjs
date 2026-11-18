@@ -19,13 +19,14 @@ test('D1 serializes transactional email across isolates and survives restarts wi
     import { createEmailService } from ${JSON.stringify(resolve(root, 'packages/cloudflare-worker/dshfast-cloudflare-worker-email/src/service.ts'))};
     export default { async fetch(request, env) {
       const body = await request.json();
-      const service = createEmailService(async (url, init) => {
+      const service = createEmailService();
+      const EMAIL = { async send() {
         await env.AUTH_DB.prepare('INSERT INTO fixture_calls (id) VALUES (?)').bind(crypto.randomUUID()).run();
         if (body.mode === 'throw') throw new Error('private provider error');
-        if (body.mode === 'reject') return new Response('private provider error', { status: 403 });
-        return Response.json({ id: 'fixture-accepted-id' });
-      });
-      const runtime = body.disabled ? { ...env, EMAIL_ENABLED: 'false' } : env;
+        if (body.mode === 'no-receipt') return {messageId:''};
+        return { messageId: 'fixture-accepted-id' };
+      } };
+      const runtime = { ...env, EMAIL, EMAIL_ENABLED: body.disabled ? 'false' : 'true' };
       try { return Response.json(await service.sendTransactional(runtime, body.input)); }
       catch (error) { return Response.json({ error: error.message }, { status: 503 }); }
     } };`, resolveDir: app, loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'neutral', target: 'es2022', logLevel: 'silent' });
@@ -33,8 +34,8 @@ test('D1 serializes transactional email across isolates and survives restarts wi
   const options = () => convertV4MiniflareOptions({ resourcePersistencePath: join(directory, 'resources'),
     workers: ['email-a', 'email-b'].map(name => ({ name, modulesRoot: directory, modules: [{ type: 'ESModule', path: bundle }],
       compatibilityDate: '2026-10-30', d1Databases: { AUTH_DB: 'shared-email-database' },
-      bindings: { AUTH_BASE_URL: 'https://app.example.test', EMAIL_ENABLED: 'true', EMAIL_PROVIDER: 'resend',
-        EMAIL_FROM: 'account@example.test', RESEND_API_KEY: 'fixture-only-key' } })) });
+      bindings: { AUTH_BASE_URL: 'https://app.example.test', EMAIL_ENABLED: 'true',
+        EMAIL_FROM: 'account@example.test' } })) });
   let mf = new Miniflare(options());
   const input = key => ({ kind: 'verify-email', to: 'person@example.test', actionUrl: `https://app.example.test/api/auth/verify-email?token=${key}`, idempotencyKey: key, locale: 'zh' });
   const send = async (worker, payload) => {
@@ -57,7 +58,7 @@ test('D1 serializes transactional email across isolates and survives restarts wi
     assert.equal((await send(b, { input: input('same-auth-token') })).status, 'duplicate');
     assert.equal((await send(a, { input: { ...input('same-auth-token'), to: 'other@example.test' } })).error, 'email_idempotency_conflict');
     assert.equal(await calls(), 1);
-    for (const [mode, key, error] of [['throw', 'unknown-token', 'email_delivery_uncertain'], ['reject', 'rejected-token', 'email_send_failed']]) {
+    for (const [mode, key, error] of [['throw', 'unknown-token', 'email_delivery_uncertain'], ['no-receipt', 'missing-receipt-token', 'email_delivery_uncertain']]) {
       assert.equal((await send(a, { input: input(key), mode })).error, error);
       const count = await calls();
       assert.equal((await send(b, { input: input(key) })).error, error);

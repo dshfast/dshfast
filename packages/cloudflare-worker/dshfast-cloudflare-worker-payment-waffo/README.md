@@ -12,7 +12,8 @@ Apply this package's `schema.sql` to `AUTH_DB`, then configure server bindings. 
 
 | Binding | Meaning |
 | --- | --- |
-| `WAFFO_ENABLED` | Explicit `true` opt-in; all other values disable payments |
+| `WAFFO_ENABLED` | Set to `true` to open checkout and process signed webhooks. Defaults to `false`. |
+| `WAFFO_RECONCILE_WHEN_PAUSED` | Set `saas.waffoReconcileWhenPaused` to `true` to keep processing signed payment webhooks while checkout and portal access are paused. Defaults to `false`. |
 | `WAFFO_ENVIRONMENT` | Required `test` or `prod`; must match the merchant key |
 | `WAFFO_MERCHANT_ID` | Merchant ID, `MER_` plus 22 alphanumeric characters |
 | `WAFFO_PRIVATE_KEY` | Secret merchant RSA private key |
@@ -26,6 +27,8 @@ Apply this package's `schema.sql` to `AUTH_DB`, then configure server bindings. 
 ```
 
 Replace the example product ID with the actual product. `type` is `subscription` or `one_time`; `name` and `description` are optional. Configure the actual price in Waffo Pancake. An optional `price:{amount:"19.00",interval:"month",intervalCount:1}` declares the public display price in major currency units; this is deployment data, not a live provider quote. Subscription display prices require an explicit day/week/month/year interval and a count from 1–120; one-time prices must omit both. Currency precision is validated to prevent silent display rounding. Missing price stays unknown. `ENTITLEMENTS_FEATURES_JSON` supplies `{id,label?,planIds}` declarations; public included features come only from those mappings. The client cannot submit prices, product IDs, user identities, arbitrary metadata or a return origin. Readiness means configuration is present and valid; it does not verify the remote merchant, published product or D1 schema.
+
+To keep refunds and renewals current during a checkout pause, keep the merchant credentials, store and plan configuration in place and enable webhook reconciliation. If credentials or reconciliation are unavailable, entitlement checks use the last verified D1 state and still enforce recorded subscription expiry. Refunds and other later changes take effect after successful reconciliation.
 
 Configure Waffo Pancake's **Raw** webhook channel at `/api/webhooks/waffo`. Subscribe to order completion, subscription activation/payment/renewal/recovery/plan-change/cancellation/past-due, and refund success/failure events. The SDK verifies the exact raw UTF-8 payload with the explicitly selected environment's public key, a 45-minute past and 1-minute future signature window. These windows retain Waffo Pancake retries; receipt uniqueness prevents replay. No application webhook secret or custom production key override is required.
 

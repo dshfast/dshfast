@@ -2,17 +2,15 @@
 
 中文 | [English](README.md)
 
-组合范围：默认应用只在登录后加载工作台。以下未登录分支属于组件或 Host 的独立契约，仅在隔离测试中使用。
-
 `@dshfast/client-settings-account` 是官方账号设置插件的完整运行时 fork，保留账号身份、余额、赠金、用量和充值界面。它新增一个由 Host 明确选择的不可用展示状态；DshFast 本地登录仍由独立的账号入口插件提供。
 
 ## 官方来源与复用决定
 
 - 官方包：`@deepseek-ai/dsh-client-ui-settings-account`。
-- 唯一来源：`.submodules/deepseek-harness/packages/client/ui-settings-account`，固定版本 `dsh-v0.2.2-rc.1`，提交 `66491b05e3f05ad35bcdd4f6cd7ed26041d9e3db`，MIT 许可证。
+- 唯一来源：`.submodules/deepseek-harness/packages/client/ui-settings-account`，固定版本 `dsh-v0.2.2-rc.5`，提交 `9c2670d3bce5275e0d1610272958121af87787bb`，MIT 许可证。
 - 完整保留 `src/`、`locale/`、源目录内的图片资源及上游许可证。上游 checkout 不做修改。
 
-直接挂载官方插件或复用它导出的 `AccountSection`，都会在真实未登录且没有进行中的授权时显示居中的登录提示。官方没有提供让这个状态显示完整账号卡片的展示参数。本包保留完整官方运行时并提供可选展示参数。默认应用登录后才挂载账号设置。默认分支、原注册逻辑、字典和原 CSS 保持不变；没有新建另一套账号界面。
+直接挂载官方插件或复用它导出的 `AccountSection`，都会在真实未登录且没有进行中的授权时显示居中的登录提示。官方没有提供让这个状态显示完整账号卡片的展示参数。用户明确要求保留完整账号内容，并仅将不可用操作置灰，所以本包完整 fork 官方运行时，新增最小展示参数。默认分支、原注册逻辑、字典和原 CSS 保持不变；没有新建另一套账号界面。
 
 ## 展示与权限
 
@@ -35,3 +33,5 @@
 所有差分列在 [host-adaptations.json](host-adaptations.json)：修改 `AccountSection.tsx`，新增稳定入口和禁用样式文件；`AccountOnboarding.tsx` 的一个纯类型导入指向已部署的模型提供方 fork，避免与停用原件重复声明 `settings.models` 类型命名空间，不改变运行时界面或行为。升级上游固定版本时，重新审查这些差分和源文件导出契约。
 
 运行 `node --test packages/client/dshfast-client-settings-account/tests/*.test.mjs` 验证来源、许可证、完整文件清单及逆向差分；测试按二进制比较图片、原 CSS 和语言文件。账号状态、禁用交互和默认分支的渲染对照由应用的账号验收覆盖。本包不实现平台登录、计费或匿名私有数据访问。
+
+登录后的用户打开账号菜单时，意见反馈入口检查同源的联系支持状态。可用时打开本站联系支持插件；不可用时在菜单说明原因。

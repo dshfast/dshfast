@@ -7,11 +7,11 @@ const output=resolve(repo,'.artifacts/saas-ui-browser'),configFile=resolve(app,'
 const keys=['waffo','email','google-auth','account-profile','user-admin','api-keys','entitlements','files','newsletter','contact','notifications','crisp','cache','dashboard'];
 const key={id:'key-1',name:'Fixture key',start:'fixture_',enabled:true,expiresAt:null,createdAt:'2026-11-17T00:00:00.000Z',permissions:{profile:['read']}};
 const fixtures={
-  '/api/auth/get-session':{user:{id:'fixture-user'}},'/api/auth-policy':{email:{enabled:true,ready:true,provider:'resend'},googleEnabled:true},
+  '/api/auth/get-session':{user:{id:'fixture-user',emailVerified:true}},'/api/auth-policy':{email:{enabled:true,ready:true,provider:'cloudflare'},googleEnabled:true},
   '/api/payments':{provider:'waffo',ready:true,plans:[{id:'pro',name:'Fixture plan',productId:'prod-1',type:'subscription',currency:'USD'}]},'/api/payments/account':{orders:[{id:'order-1',planId:'pro',type:'subscription',status:'active',periodEnd:'2026-12-01T00:00:00Z',refunded:false,entitled:true}],portalAvailable:true},
   '/api/saas/account-profile':{user:{id:'fixture-user',name:'Fixture user',username:'fixture',email:'fixture@example.invalid',emailVerified:true,image:null,avatarFileId:null},canChangePassword:true},
   '/api/saas/files/status':{enabled:true,ready:true,maxBytes:10485760},'/api/saas/files':{items:[{id:'file-1',name:'Fixture.png',contentType:'image/png',size:128,createdAt:'2026-11-17',url:'/api/saas/files/file-1'}],nextCursor:null},
-  '/api/saas/newsletter/status':{enabled:true,ready:true,provider:'resend',turnstileSiteKey:'fixture-key'},'/api/saas/newsletter':{subscribed:false},'/api/saas/newsletter/reconcile':{items:[]},'/api/saas/contact/status':{enabled:true,ready:true,turnstileSiteKey:'fixture-key'},
+  '/api/saas/newsletter/status':{enabled:true,ready:true,provider:'Cloudflare D1',turnstileSiteKey:'fixture-key'},'/api/saas/newsletter':{subscribed:false},'/api/saas/newsletter/reconcile':{items:[]},'/api/saas/contact/status':{enabled:true,ready:true,turnstileSiteKey:'fixture-key'},
   '/api/saas/crisp':{enabled:true,websiteId:'00000000-0000-4000-8000-000000000001'},'/api/saas/cache/status':{enabled:true,ready:true},'/api/saas/cache':{enabled:true,ready:true},
   '/api/entitlements':{features:[{id:'pro-feature',planIds:['pro']}]},'/api/operations-dashboard':{users:{available:true,total:3},payments:{available:true,orders:2,activeSubscriptions:1,refundedOrders:0},email:{available:true,sending:0,accepted:4,rejected:1,unknown:0}},
   '/api/user-admin/status':{enabled:true,canManage:true},'/api/user-admin/users':{users:[{id:'fixture-user',name:'Fixture user',email:'fixture@example.invalid',role:'user',emailVerified:true,banned:false}],total:1,limit:20,offset:0},
@@ -28,7 +28,6 @@ try{
     const page=await browser.newPage();page.setDefaultTimeout(15000);page.on('pageerror',error=>errors.push(error.message));await page.setViewport({width,height:1100,deviceScaleFactor:1});await page.setRequestInterception(true);
     page.on('request',async request=>{const url=new URL(request.url());if(url.origin===origin&&!url.pathname.startsWith('/api/'))return request.continue();requests.push({path:url.pathname,host:url.hostname,method:request.method()});
       if(url.hostname==='challenges.cloudflare.com')return request.respond({status:200,contentType:'application/javascript',body:'window.__CHALLENGE_OPTIONS__=[];window.__CHALLENGE_ACTIVE__={};window.turnstile={render:(node,options)=>{const id="fixture-"+window.__CHALLENGE_OPTIONS__.length;window.__CHALLENGE_OPTIONS__.push({sitekey:options.sitekey,action:options.action});window.__CHALLENGE_ACTIVE__[id]=options;node.textContent="Fixture verification";options.callback("fixture-token");return id;},remove:(id)=>{delete window.__CHALLENGE_ACTIVE__[id];window.__CHALLENGE_REMOVED__=(window.__CHALLENGE_REMOVED__||0)+1;}};'});
-      if(url.hostname==='client.crisp.chat')return request.respond({status:200,contentType:'application/javascript',body:'window.__CRISP_FIXTURE_LOADED__=true;'});
       if(url.origin!==origin)return request.abort();
       if(request.method()==='GET'&&fixtures[url.pathname])return request.respond({status:200,contentType:'application/json',body:JSON.stringify(fixtures[url.pathname])});
       if(request.method()==='POST'&&['/api/saas/contact','/api/saas/newsletter/subscribe'].includes(url.pathname))return request.respond({status:202,contentType:'application/json',body:JSON.stringify({accepted:true})});
@@ -66,7 +65,14 @@ try{
         await page.waitForFunction(count=>window.__CHALLENGE_OPTIONS__.length>count,{},rendered);
         assert.equal(await page.evaluate(()=>window.__CHALLENGE_OPTIONS__.at(-1).action),key,'retry mounts a fresh challenge with the same action');
       }
-      if(key==='crisp'){assert.equal(await page.evaluate(()=>!!window.__CRISP_FIXTURE_LOADED__),false);await page.click('[data-crisp-panel] > div:last-child button');await page.waitForFunction(()=>window.__CRISP_FIXTURE_LOADED__===true);}
+      if (key === 'crisp') {
+        await page.evaluate(() => { window.open = (...args) => { window.__supportWindow = args; return null; }; });
+        await page.click('[data-crisp-panel] > div:last-child button');
+        assert.deepEqual(await page.evaluate(() => window.__supportWindow), [
+          'https://go.crisp.chat/chat/embed/?website_id=00000000-0000-4000-8000-000000000001', '_blank', 'noopener,noreferrer'
+        ]);
+        assert.equal(await page.evaluate(() => document.querySelector('script[src*="crisp.chat"]') !== null), false);
+      }
       if(key==='notifications'){assert.equal(await page.$eval('[data-saas-action="retry:delivery-1"] button[type="submit"]',node=>node.disabled),true);}
       cases.push({locale,theme,width,key,officialButtonPixels:true});
     }
