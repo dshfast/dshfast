@@ -10,22 +10,51 @@ export const READONLY_OWNED_BUNDLES = ['dshfast:base', 'dshfast:ai-chat-core', '
   'dshfast:notifications', 'dshfast:crisp', 'dshfast:cache', 'dshfast:dashboard'];
 export const EDITABLE_OWNED_BUNDLES = ['@dshfast/client-gateway-provider', '@dshfast/cloudflare-think-fetch', '@dshfast/cloudflare-think-memory'];
 export const ALL_OWNED_BUNDLES = [...READONLY_OWNED_BUNDLES, ...EDITABLE_OWNED_BUNDLES];
-/** Runtime package prefixes do not imply product authorship. The SaaS business
- * integrations are DshFast; R2 Files and KV Cache identify Cloudflare products
- * in both planes. Keep this independent, explicit oracle separate from metadata. */
-const DSHFAST_BUSINESS_COMPONENTS = new Set([
-  '@dshfast/cloudflare-worker-payment-waffo', '@dshfast/cloudflare-worker-email',
-  '@dshfast/cloudflare-worker-google-auth', '@dshfast/cloudflare-worker-account-profile',
-  '@dshfast/cloudflare-worker-user-admin', '@dshfast/cloudflare-worker-api-keys',
-  '@dshfast/cloudflare-worker-entitlements', '@dshfast/cloudflare-worker-newsletter',
-  '@dshfast/cloudflare-worker-contact', '@dshfast/cloudflare-worker-notifications',
-  '@dshfast/cloudflare-worker-crisp', '@dshfast/cloudflare-worker-operations-dashboard',
-]);
-const CLOUDFLARE_PRODUCT_CLIENTS = new Set(['@dshfast/client-files', '@dshfast/client-cache']);
-const isCloudflareComponent = moduleName => moduleName === '@dshfast/client-gateway-provider'
-  || CLOUDFLARE_PRODUCT_CLIENTS.has(moduleName)
-  || (!DSHFAST_BUSINESS_COMPONENTS.has(moduleName) && /^@dshfast\/cloudflare-(?:worker|think)-/.test(moduleName));
+// These names describe the actual service each integration uses. Keep the
+// expectations independent of the app metadata and the runtime package prefix.
+const CLOUDFLARE_BUNDLE_TITLES = {
+  '@dshfast/client-gateway-provider': { en: 'Cloudflare AI Gateway', zh: 'Cloudflare AI Gateway' },
+  '@dshfast/cloudflare-think-fetch': { en: 'Cloudflare Think Web Fetch', zh: 'Cloudflare Think 网页抓取' },
+  '@dshfast/cloudflare-think-memory': { en: 'Cloudflare Durable Objects Session Memory', zh: 'Cloudflare Durable Objects 会话记忆' },
+  'dshfast:cache': { en: 'Cloudflare Workers KV Cache', zh: 'Cloudflare Workers KV 缓存' },
+  'dshfast:files': { en: 'Cloudflare R2 File Storage', zh: 'Cloudflare R2 文件存储' },
+};
+const CLOUDFLARE_COMPONENT_TITLES = {
+  '@dshfast/client-gateway-provider': { en: 'Cloudflare AI Gateway Status and Models', zh: 'Cloudflare AI Gateway 状态与模型' },
+  '@dshfast/cloudflare-think-ai-gateway': { en: 'Cloudflare AI Gateway Model Requests', zh: 'Cloudflare AI Gateway 模型调用' },
+  '@dshfast/client-cache': { en: 'Cloudflare Workers KV Cache Management', zh: 'Cloudflare Workers KV 缓存管理' },
+  '@dshfast/cloudflare-worker-cache': { en: 'Cloudflare Workers KV Cache Service', zh: 'Cloudflare Workers KV 缓存服务' },
+  '@dshfast/client-files': { en: 'Cloudflare R2 File Management', zh: 'Cloudflare R2 文件管理' },
+  '@dshfast/cloudflare-worker-files': CLOUDFLARE_BUNDLE_TITLES['dshfast:files'],
+  '@dshfast/cloudflare-think-fetch': CLOUDFLARE_BUNDLE_TITLES['@dshfast/cloudflare-think-fetch'],
+  '@dshfast/cloudflare-think-memory': CLOUDFLARE_BUNDLE_TITLES['@dshfast/cloudflare-think-memory'],
+  '@dshfast/cloudflare-worker-assets': { en: 'Cloudflare Workers Static Assets', zh: 'Cloudflare Workers 静态资源' },
+};
+const FUNCTIONAL_COMPONENT_TITLES = {
+  '@dshfast/cloudflare-worker-http': { en: 'Request Routing', zh: '请求路由' },
+  '@dshfast/cloudflare-worker-auth': { en: 'Account Authentication', zh: '账号认证' },
+  '@dshfast/cloudflare-worker-agents': { en: 'Agent Connections', zh: '智能体连接' },
+  '@dshfast/cloudflare-worker-session-host': { en: 'Session Service', zh: '会话服务' },
+  '@dshfast/cloudflare-worker-session-export': { en: 'Session Export', zh: '会话导出' },
+  '@dshfast/cloudflare-worker-wire-rpc': { en: 'Real-Time Communication', zh: '实时通信' },
+  '@dshfast/cloudflare-think-deepseek': { en: 'DeepSeek Models (Your API Key)', zh: 'DeepSeek 模型（自有 API 密钥）' },
+  '@dshfast/cloudflare-think-attachments': { en: 'Attachment Reader', zh: '附件读取' },
+  '@dshfast/cloudflare-think-subagent': { en: 'Subagent (Unavailable)', zh: '子智能体（不可用）' },
+  '@dshfast/cloudflare-think-persona': { en: 'Agent Role', zh: '智能体角色' },
+  '@dshfast/cloudflare-worker-open-in-app-availability': { en: 'Local App Availability', zh: '本地应用可用性' },
+  '@dshfast/cloudflare-worker-permissions': { en: 'Permission Policies', zh: '权限策略' },
+  '@dshfast/cloudflare-worker-site-config': { en: 'Site Information', zh: '站点信息' },
+  '@dshfast/cloudflare-worker-public-pages': { en: 'Public Page Registry', zh: '公开页面目录' },
+  '@dshfast/cloudflare-worker-sitemap': { en: 'Sitemap', zh: '网站地图' },
+  '@dshfast/cloudflare-worker-robots': { en: 'Search Engine Crawler Rules', zh: '搜索引擎抓取规则' },
+  '@dshfast/cloudflare-worker-manifest': { en: 'Web App Manifest', zh: 'Web 应用清单' },
+  '@dshfast/cloudflare-worker-llms': { en: 'AI Reading Guide (llms.txt)', zh: 'AI 阅读指南（llms.txt）' },
+  '@dshfast/cloudflare-worker-seo': { en: 'Page Metadata', zh: '页面元数据' },
+  '@dshfast/cloudflare-worker-google-analytics': { en: 'Google Analytics 4 Page Views', zh: 'Google Analytics 4 页面浏览统计' },
+  '@dshfast/cloudflare-worker-control': { en: 'Plugin Enablement Settings', zh: '插件启停设置' },
+};
 export const OWNED_BUNDLE_TITLES = {
+  ...CLOUDFLARE_BUNDLE_TITLES,
   'dshfast:waffo': { en: 'DshFast Waffo Pancake payments', zh: 'DshFast Waffo Pancake 支付' },
   'dshfast:email': { en: 'DshFast Email', zh: 'DshFast 邮件' },
   'dshfast:google-auth': { en: 'DshFast Google sign-in', zh: 'DshFast Google 登录' },
@@ -33,40 +62,44 @@ export const OWNED_BUNDLE_TITLES = {
   'dshfast:user-admin': { en: 'DshFast User management', zh: 'DshFast 用户管理' },
   'dshfast:api-keys': { en: 'DshFast API keys', zh: 'DshFast API 密钥' },
   'dshfast:entitlements': { en: 'DshFast Plan access', zh: 'DshFast 套餐权限' },
-  'dshfast:files': { en: 'Cloudflare Files', zh: 'Cloudflare 文件' },
   'dshfast:newsletter': { en: 'DshFast Newsletter', zh: 'DshFast 邮件订阅' },
   'dshfast:contact': { en: 'DshFast Contact', zh: 'DshFast 联系支持' },
   'dshfast:notifications': { en: 'DshFast Notifications', zh: 'DshFast 业务通知' },
   'dshfast:crisp': { en: 'DshFast Crisp support', zh: 'DshFast Crisp 客服' },
-  'dshfast:cache': { en: 'Cloudflare KV cache', zh: 'Cloudflare KV 缓存' },
   'dshfast:dashboard': { en: 'DshFast Operations', zh: 'DshFast 运营概览' },
   'dshfast:base': { en: 'DshFast Core features', zh: 'DshFast 基础功能' },
   'dshfast:ai-chat-core': { en: 'DshFast AI chat', zh: 'DshFast AI 对话' },
   'dshfast:global': { en: 'DshFast Global', zh: 'DshFast 全局' },
   'dshfast:plugin-management': { en: 'DshFast Plugin management', zh: 'DshFast 插件管理' },
-  '@dshfast/client-gateway-provider': { en: 'Cloudflare AI Gateway', zh: 'Cloudflare AI Gateway' },
-  '@dshfast/cloudflare-think-fetch': { en: 'Cloudflare Web fetch', zh: 'Cloudflare 网页抓取' },
-  '@dshfast/cloudflare-think-memory': { en: 'Cloudflare Memory', zh: 'Cloudflare 记忆' },
 };
-export function assertComponentPrefix(title, moduleName) {
-  const prefix = isCloudflareComponent(moduleName) ? 'Cloudflare' : 'DshFast';
-  assert.ok(title?.startsWith(`${prefix} `), `${moduleName}: expected exact ${prefix} ownership prefix, got ${title}`);
-  assert.doesNotMatch(title, /^(Cloudflare |DshFast ){2}/u, 'a title contains its ownership prefix once');
+export function bundleArtworkBrand(name) {
+  return Object.hasOwn(CLOUDFLARE_BUNDLE_TITLES, name) ? 'Cloudflare' : 'DshFast';
 }
-export function assertOwnedComponentNames(rows, expected) {
+export function componentArtworkBrand(name) {
+  return Object.hasOwn(CLOUDFLARE_COMPONENT_TITLES, name) ? 'Cloudflare' : 'DshFast';
+}
+export function assertComponentTitle(title, moduleName, locale) {
+  const expected = CLOUDFLARE_COMPONENT_TITLES[moduleName] ?? FUNCTIONAL_COMPONENT_TITLES[moduleName];
+  if (expected) {
+    assert.equal(title, expected[locale], `${moduleName}: expected the reviewed ${locale} display name`);
+  } else {
+    assert.match(title, /^DshFast (?!Cloudflare |DshFast )\S/u, `${moduleName}: expected a single site brand prefix`);
+  }
+}
+export function assertOwnedComponentNames(rows, expected, locale) {
   assert.deepEqual(rows.map(row => row.id).sort(), expected.rows.map(row => row.entryId).sort(), 'every owned component has one displayed title');
-  for (const row of rows) assertComponentPrefix(row.title, expected.rows.find(source => source.entryId === row.id).moduleName);
+  for (const row of rows) assertComponentTitle(row.title, expected.rows.find(source => source.entryId === row.id).moduleName, locale);
   return Object.fromEntries(rows.map(row => [row.id, row.title]).sort(([a], [b]) => a.localeCompare(b)));
 }
 export async function readOwnedDetailNames(page, name, locale, expected) {
   const detail = await page.$eval(`[data-plugin-detail="${name}"]`, element => ({ title: element.querySelector('h3')?.textContent.trim(), rows: [...element.querySelectorAll('[data-plugin-row]')].map(row => ({ id: row.getAttribute('data-plugin-row'), title: row.querySelector('[class*="rowId"]')?.textContent.trim() })) }));
   assert.equal(detail.title, OWNED_BUNDLE_TITLES[name][locale], 'bundle detail and main card use the same exact product name');
-  assertOwnedComponentNames(detail.rows, expected);
+  assertOwnedComponentNames(detail.rows, expected, locale);
   return detail.rows;
 }
-export async function assertInventoryNames(page, expectedTitles, expected) {
+export async function assertInventoryNames(page, expectedTitles, expected, locale) {
   const rows = await page.$$eval('[data-plugin-scope] [data-plugin-module]', elements => elements.filter(element => element.getAttribute('data-plugin-module')?.startsWith('@dshfast/')).map(element => ({ id: element.getAttribute('data-plugin-entry'), title: element.querySelector('[class*="cardTitle"]')?.textContent.trim() })));
-  const titles = assertOwnedComponentNames(rows, expected);
+  const titles = assertOwnedComponentNames(rows, expected, locale);
   assert.deepEqual(titles, expectedTitles, 'all owned names match between component details and the full Settings inventory');
   return titles;
 }
@@ -111,7 +144,7 @@ export async function assertOwnedBundleCards(page) {
   }));
   assert.deepEqual(cards.map(card => card.name).sort(), [...ALL_OWNED_BUNDLES].sort(), 'all owned function bundles are visible, independently of management permission');
   for (const card of cards) {
-    assert.equal(card.title, OWNED_BUNDLE_TITLES[card.name][locale], 'all installed cards use their exact localized owner-prefixed names');
+    assert.equal(card.title, OWNED_BUNDLE_TITLES[card.name][locale], 'all installed cards use their reviewed localized names');
     assert.equal(card.disabled, READONLY_OWNED_BUNDLES.includes(card.name));
     assert.equal(card.unavailable, false, 'being required does not make a plugin unavailable');
   }
@@ -142,7 +175,7 @@ export async function assertReadonlyOwnedDetail(page, name, locale, expected, { 
   }
   for (const row of detail.rows) {
     const source = expected.rows.find(candidate => candidate.entryId === row.id);
-    assertComponentPrefix(row.title, source.moduleName);
+    assertComponentTitle(row.title, source.moduleName, locale);
     assert.ok(row.text.includes(source.moduleName), 'real technical identity remains in official details');
     if (policyExplanation) for (const toggle of row.toggles) assert.equal(toggle.title, ownershipLabel(locale, source.plane === 'worker' ? 'deployment' : 'required'));
   }

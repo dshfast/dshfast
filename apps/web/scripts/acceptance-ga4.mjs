@@ -17,10 +17,12 @@ const site = 'https://analytics-product.example.test';
 const staging = 'https://analytics-staging.example.test';
 const stagingId = 'G-STAGETEST01';
 const docs = 'https://analytics-documents.example.test';
+const offline = process.argv.includes('--offline');
 const liveId = process.env.DSH_ACCEPTANCE_LIVE_GA4_ID;
 const propertyId = process.env.DSH_ACCEPTANCE_GA4_ID;
 const id = liveId ?? propertyId ?? 'G-TEST123456';
 const loopbackCollector = !liveId && !propertyId;
+if (offline && !loopbackCollector) throw new Error('Offline acceptance requires a synthetic measurement ID');
 assert.match(id, /^G-[A-Z0-9]{4,20}$/u);
 if (process.env.CI && (liveId || process.env.DSH_ACCEPTANCE_GA4_ID)) throw new Error('CI uses its synthetic measurement ID and always intercepts collection');
 const registrationToken = randomBytes(32).toString('hex');
@@ -30,7 +32,7 @@ const bindings = {
 };
 const output = process.env.DSH_ACCEPTANCE_OUT ?? join(root, '.artifacts/acceptance/google-analytics');
 const report = {
-  passed: false, transport: liveId ? 'Google SDK; one live POST, remaining collection intercepted'
+  passed: false, transport: offline ? 'Offline browser fixture; local HTTPS collection' : liveId ? 'Google SDK; one live POST, remaining collection intercepted'
     : loopbackCollector ? 'Google SDK; one delayed loopback HTTPS POST, remaining collection intercepted' : 'Google property SDK; all collection intercepted',
   pageViews: [], checks: [],
 };
@@ -123,6 +125,11 @@ try {
     if (googleSdk) {
       assert.equal(url.searchParams.get('id'), expectedId);
       if (sdkGate) await sdkGate;
+      if (offline) return request.respond({
+        status: 200, contentType: 'application/javascript',
+        headers: { 'access-control-allow-origin': '*' },
+        body: readFileSync(new URL('../tests/analytics/tag-fixture.js', import.meta.url), 'utf8'),
+      });
       return request.continue();
     }
     // A batched GA request contains one event per data line in addition to common query fields.
@@ -238,7 +245,7 @@ try {
   await sleep(450);
   assert.deepEqual(events.slice(rapidFrom).sort(), [site + localizePath('/', 'fr'), site + localizePath('/', 'ja')].sort());
   report.pageViews.push(...events.slice(rapidFrom));
-  report.checks.push('rapid public to public to private navigation with the real SDK held in flight');
+  report.checks.push('rapid public to public to private navigation with the tag held in flight');
   await oneView(docs + '/guide', () => go(docs + '/guide?token=PRIVATE_KEY#PRIVATE_FRAGMENT'));
   assert.equal(await page.$eval('main h1', h => h.textContent), 'Published fixture guide');
   assert.equal(await page.$('script[type="module"][src]'), null, 'SSR article has no private application bundle');

@@ -69,6 +69,7 @@ test('Cloudflare configuration uses explicit product deployment identity', t => 
   assert.equal(config.worker.name, 'consumer-app');
   assert.equal(config.worker.env.SITE_BRAND_NAME.value, 'Consumer');
   assert.equal(config.worker.entrypoint, 'src/server.ts');
+  assert.equal(config.worker.env.EMAIL, undefined);
 });
 
 function addApplications(write) {
@@ -103,13 +104,16 @@ test('Cloudflare configuration selects the registered application deployment and
   const { root, write } = fixture(t);
   addApplications(write);
   write('apps/web/deployment.local.json', { workerName: 'web-app', authDatabaseName: 'web-auth', filesBucket: 'web-files', brandName: 'Web', authBaseUrl: 'https://web.example.com' });
-  write('apps/admin/deployment.example.json', { workerName: 'admin-app', authDatabaseName: 'admin-auth', filesBucket: 'admin-files', brandName: 'Admin', authBaseUrl: 'https://admin.example.com' });
+  write('apps/admin/deployment.example.json', { workerName: 'admin-app', authDatabaseName: 'admin-auth', filesBucket: 'admin-files', brandName: 'Admin', authBaseUrl: 'https://admin.example.com',
+    saas: { emailEnabled: true, emailFrom: 'Support <support@admin.example.com>' },
+  });
   const bindings = new Proxy({}, { get: (_, type) => value => ({ type, value }) });
   const config = createDshCloudflareConfig({ bindings, exports: bindings, defineConfig: value => value }, { productRoot: root, app: 'admin' });
   assert.equal(config.worker.name, 'admin-app');
   assert.equal(config.worker.env.SITE_BRAND_NAME.value, 'Admin');
   assert.equal(config.worker.env.AUTH_DB.value.name, 'admin-auth');
   assert.equal(config.worker.env.FILES.value.name, 'admin-files');
+  assert.deepEqual(config.worker.env.EMAIL, { type: 'sendEmail', value: { allowedSenderAddresses: ['support@admin.example.com'] } });
 });
 
 test('the original web Cloudflare entry validates sibling resource isolation when a second app is registered', t => {

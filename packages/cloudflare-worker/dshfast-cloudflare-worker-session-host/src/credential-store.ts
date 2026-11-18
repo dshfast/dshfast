@@ -6,6 +6,7 @@
  * read path returns a plaintext value; the Agent claim uses the internal
  * `get` path to hand a key to the model runtime.
  */
+import { deepseekEndpoint } from "../../../boot/dshfast-model-declarations/src/index.ts";
 import type { SqlStorage } from "./sqlite-storage.ts";
 
 /** One redacted credential state for a reference. */
@@ -73,8 +74,13 @@ export class CredentialStore {
       ref TEXT PRIMARY KEY,
       iv TEXT NOT NULL,
       ciphertext TEXT NOT NULL,
-      updated_at INTEGER NOT NULL
+      updated_at INTEGER NOT NULL,
+      origin TEXT
     )`);
+    // Unbound historical rows have no proof of the owner's chosen recipient.
+    if (!this.sql.exec(`PRAGMA table_info(${TABLE})`).toArray().some(column => column.name === "origin")) {
+      this.sql.exec(`ALTER TABLE ${TABLE} ADD COLUMN origin TEXT`);
+    }
   }
 
   /** Whether the encryption key is configured. */
@@ -93,12 +99,13 @@ export class CredentialStore {
    * @param refs - reference names.
    * @returns one redacted state per reference.
    */
-  describe(refs: readonly string[]): Record<string, CredentialInfo> {
+  describe(refs: readonly string[], baseURL?: unknown): Record<string, CredentialInfo> {
     const entries: Record<string, CredentialInfo> = {};
     const writable = this.writable;
+    const origin = deepseekEndpoint(baseURL).origin;
     for (const ref of refs) {
       if (!REF_PATTERN.test(ref)) throw new CredentialError(`invalid credential reference: ${ref}`);
-      const row = this.sql.exec(`SELECT 1 AS present FROM ${TABLE} WHERE ref = ?`, ref).toArray().at(0);
+      const row = this.sql.exec(`SELECT 1 AS present FROM ${TABLE} WHERE ref = ? AND origin = ?`, ref, origin).toArray().at(0);
       entries[ref] = {
         configured: row !== undefined,
         writable,
@@ -114,20 +121,22 @@ export class CredentialStore {
    * @param value - non-empty secret value.
    * @throws CredentialError when storage is disabled or input is invalid.
    */
-  async set(ref: string, value: string): Promise<void> {
+  async set(ref: string, value: string, baseURL?: unknown): Promise<void> {
     if (!REF_PATTERN.test(ref)) throw new CredentialError(`invalid credential reference: ${ref}`);
     if (typeof value !== "string" || value.trim() === "") throw new CredentialError("credential value must be non-empty");
     if (new TextEncoder().encode(value).byteLength > MAX_VALUE_BYTES) throw new CredentialError("credential value is too large");
+    const origin = deepseekEndpoint(baseURL).origin;
     const key = await this.key();
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value)));
+    const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(origin) }, key, new TextEncoder().encode(value)));
     this.sql.exec(
-      `INSERT INTO ${TABLE} (ref, iv, ciphertext, updated_at) VALUES (?, ?, ?, ?)
-       ON CONFLICT(ref) DO UPDATE SET iv = excluded.iv, ciphertext = excluded.ciphertext, updated_at = excluded.updated_at`,
+      `INSERT INTO ${TABLE} (ref, iv, ciphertext, updated_at, origin) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(ref) DO UPDATE SET iv = excluded.iv, ciphertext = excluded.ciphertext, updated_at = excluded.updated_at, origin = excluded.origin`,
       ref,
       bytesToBase64(iv),
       bytesToBase64(ciphertext),
       Date.now(),
+      origin,
     );
   }
 
@@ -146,14 +155,15 @@ export class CredentialStore {
    * @returns the plaintext value or undefined when unset.
    * @throws CredentialError when the stored value cannot be decrypted.
    */
-  async get(ref: string): Promise<string | undefined> {
+  async get(ref: string, baseURL?: unknown): Promise<string | undefined> {
     if (!REF_PATTERN.test(ref)) throw new CredentialError(`invalid credential reference: ${ref}`);
-    const row = this.sql.exec(`SELECT iv, ciphertext FROM ${TABLE} WHERE ref = ?`, ref).toArray().at(0);
+    const origin = deepseekEndpoint(baseURL).origin;
+    const row = this.sql.exec(`SELECT iv, ciphertext FROM ${TABLE} WHERE ref = ? AND origin = ?`, ref, origin).toArray().at(0);
     if (row === undefined) return undefined;
     const key = await this.key();
     try {
       const plaintext = await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: base64ToBytes(String(row.iv)) },
+        { name: "AES-GCM", iv: base64ToBytes(String(row.iv)), additionalData: new TextEncoder().encode(origin) },
         key,
         base64ToBytes(String(row.ciphertext)),
       );

@@ -3,8 +3,7 @@ import type {WorkerHandler} from '@dshfast/cloudflare-worker-http';
 import type {AuthFace} from '@dshfast/cloudflare-worker-auth';
 import type {PaymentService} from '@dshfast/cloudflare-worker-payment-waffo';
 import {identifier,parseFeatures,type FeatureDeclaration} from '../../dshfast-cloudflare-worker-payment-waffo/src/catalog.ts';
-import {paymentConfig} from '../../dshfast-cloudflare-worker-payment-waffo/src/config.ts';
-import {PaymentStore} from '../../dshfast-cloudflare-worker-payment-waffo/src/store.ts';
+import {allowsVerifiedPlan} from '../../dshfast-cloudflare-worker-payment-waffo/src/store.ts';
 export const name='@dshfast/cloudflare-worker-entitlements';
 export const inject=['http','auth','payments'];
 export const Config=undefined;
@@ -29,10 +28,10 @@ export function operationDeclarations(env:unknown):Readonly<Record<string,string
     return value as Record<string,string>;
   }catch{return undefined;}
 }
-export function createEntitlements(payments:Pick<PaymentService,'ready'|'allows'>):EntitlementService {
+export function createEntitlements(payments:Pick<PaymentService,'allows'>):EntitlementService {
   const authorize=async(env:unknown,userId:string,feature:string):Promise<EntitlementDecision>=>{
     const configured=declarations(env);
-    if(!configured||!payments.ready(env))return {allowed:false,reason:'unavailable'};
+    if(!configured)return {allowed:false,reason:'unavailable'};
     const declaration=configured.find(row=>row.id===feature);
     if(!declaration)return {allowed:false,reason:'unknown_feature'};
     if(typeof userId!=='string'||userId.length===0)return {allowed:false,reason:'no_entitlement'};
@@ -54,8 +53,7 @@ export class EntitlementError extends Error {
 }
 /** Trusted server callers must derive owner identity themselves. Undeclared operations preserve the deployment's free behavior. */
 export async function assertOperationAllowed(env:unknown,userId:string|undefined,operation:string):Promise<void> {
-  const service=createEntitlements({ready:environment=>paymentConfig(environment as Parameters<typeof paymentConfig>[0])!==undefined,
-    allows:async(environment,user,plans)=>{const config=paymentConfig(environment as Parameters<typeof paymentConfig>[0]);if(!config)throw new Error('payments unavailable');return new PaymentStore(config).allows(user,plans);}});
+  const service=createEntitlements({allows:allowsVerifiedPlan});
   const decision=await service.authorizeOperation(env,userId,operation);
   if(!decision.allowed)throw new EntitlementError(decision.reason==='unavailable'||decision.reason==='unknown_feature');
 }

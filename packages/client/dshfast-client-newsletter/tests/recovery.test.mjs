@@ -15,13 +15,13 @@ const {NewsletterPanel}=await import('../src/client/NewsletterPanel.tsx');
 const {recoveryLocales}=await import('../src/client/recovery-locales.ts');
 const {descriptions}=await import('../src/client/copy.ts');
 const React=await import('react'),{renderToStaticMarkup}=await import('react-dom/server'),{Button,Switch}=await import('@deepseek-ai/dsh-client-ui-primitives');
-const status={enabled:false,ready:false,provider:'resend',turnstileSiteKey:null};
+const status={enabled:false,ready:false,provider:'Cloudflare D1',turnstileSiteKey:null};
 const row={email:'fixture@example.invalid',state:'confirming',revision:7,operationAt:1794873600000,reconcilable:true};
 const noop=()=>{};
-const load=(authenticated,request)=>definition.load({authenticated,request});
+const load=(authenticated,request,emailVerified=authenticated)=>definition.load({authenticated,request,emailVerified});
 test('administrator recovery remains reachable when public subscriptions are disabled',async()=>{
-  const calls=[];const data=await load(true,async path=>{calls.push(path);return path.endsWith('/status')?status:{items:[row]};});
-  assert.deepEqual(calls,['/api/saas/newsletter/status','/api/saas/newsletter/reconcile']);assert.equal(data.canReconcile,true);assert.equal(definition.view(data,key=>key).available,true);
+  const calls=[];const data=await load(true,async path=>{calls.push(path);return path.endsWith('/status')?status:path.endsWith('/reconcile')?{items:[row]}:{subscribed:false};});
+  assert.deepEqual(calls,['/api/saas/newsletter/status','/api/saas/newsletter/reconcile','/api/saas/newsletter']);assert.equal(data.canReconcile,true);assert.equal(definition.view(data,key=>key).available,true);
   assert.ok(definition.actions(data).every(action=>action.disabled));assert.equal(definition.view(data,key=>key).rows[0].actions[0].disabled,false);
 });
 test('guests never request recovery, and normal users cannot see administrator records',async()=>{
@@ -29,12 +29,40 @@ test('guests never request recovery, and normal users cannot see administrator r
   const user=await load(true,async path=>{if(path.endsWith('/status'))return {...status,enabled:true,ready:true};if(path.endsWith('/reconcile'))throw new RequestFailure(403);return {subscribed:true};});
   assert.equal(user.subscribed,true);assert.equal(user.canReconcile,false);assert.deepEqual(definition.view(user,key=>key).rows,[]);
 });
+test('a confirmed owner can opt out while public subscriptions and mail are paused',async()=>{
+  const user=await load(true,async path=>{if(path.endsWith('/status'))return status;if(path.endsWith('/reconcile'))throw new RequestFailure(403);return {subscribed:true};});
+  assert.equal(definition.view(user,key=>key).available,true);
+  const [subscribe,unsubscribe]=definition.actions(user);assert.equal(subscribe.disabled,true);assert.equal(unsubscribe.disabled,false);assert.equal(unsubscribe.method,'DELETE');
+});
+test('the account session gates owner reads and withdrawals independently of paused signup and administrator recovery',async()=>{
+  for(const verified of [false,undefined,true]){
+    const reads=[];
+    const store=new PanelStore(definition,async path=>{
+      reads.push(path);
+      if(path==='/api/auth/get-session')return Response.json({user:{id:'admin',emailVerified:verified}});
+      if(path.endsWith('/status'))return Response.json(status);
+      if(path.endsWith('/reconcile'))return Response.json({items:[row]});
+      if(path==='/api/saas/newsletter'&&verified===true)return Response.json({subscribed:true});
+      assert.fail('Unexpected request '+path);
+    },()=>assert.fail('already signed in'));
+    await store.reload();
+    const state=store.getSnapshot();
+    assert.equal(state.status,'ready');
+    assert.equal(state.data.canReconcile,true);
+    assert.equal(reads.includes('/api/saas/newsletter'),verified===true);
+    assert.equal(state.data.ownerVerificationRequired===true,verified!==true);
+    assert.equal(definition.view(state.data,key=>key).facts.some(f=>f.value==='ownerVerificationRequired'),verified!==true);
+    const [signup,withdraw]=definition.actions(state.data);
+    assert.equal(signup.disabled,true);assert.equal(withdraw.disabled,verified!==true);
+    store.dispose();
+  }
+});
 test('administrator recovery is independent of owner email verification and handles unavailable reads',async()=>{
   const data=await load(true,async path=>{if(path.endsWith('/status'))return {...status,enabled:true,ready:true};if(path.endsWith('/reconcile'))return {items:[row]};throw new RequestFailure(403);});assert.equal(data.canReconcile,true);assert.equal(data.ownerUnavailable,true);
   const failed=await load(true,async path=>{if(path.endsWith('/status'))return status;throw new RequestFailure(503);});assert.equal(failed.recoveryUnavailable,true);assert.equal(failed.canReconcile,false);assert.deepEqual(failed.recoveries,[]);
   await assert.rejects(load(true,async path=>{if(path.endsWith('/status'))return status;throw new RequestFailure(401);}),error=>error.status===401);
 });
-test('recovery requires explicit review and validates exact provider-confirmed results',()=>{
+test('recovery requires explicit review and validates exact membership results',()=>{
   const action=recoveryAction(row);assert.throws(()=>action.body({reviewedProvider:'false'},{}));assert.throws(()=>action.body({},{}));
   assert.deepEqual(action.body({reviewedProvider:'true'},{}),{email:row.email,expectedRevision:7,reviewedProvider:true});
   assert.deepEqual(action.parse({email:row.email,subscribed:true,state:'confirmed',revision:8}),{email:row.email,subscribed:true});

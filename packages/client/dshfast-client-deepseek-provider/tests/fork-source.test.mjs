@@ -31,7 +31,7 @@ test('reversing public Host additions and separately recorded existing changes r
   assert.equal(adaptations.upstreamCommit, json(resolve(root, 'dsh-source.lock.json')).commit);
   assert.deepEqual(adaptations.additions, []);
   assert.deepEqual(adaptations.files.map(file => file.path).sort(), [
-    'src/client/ModelsSection.tsx', 'src/client/index.ts', 'src/client/locales.ts',
+    'src/client/ModelsSection.tsx', 'src/client/ProviderEditor.tsx', 'src/client/RetryPolicyEditor.tsx', 'src/client/index.ts', 'src/client/locales.ts', 'src/client/operations.ts',
   ]);
   assert.deepEqual(runtimeFiles(fork), runtimeFiles(upstream), 'the full runtime and dictionary inventory remains intact');
   const byPath = new Map(adaptations.files.map(file => [file.path, file]));
@@ -62,8 +62,8 @@ test('reversing public Host additions and separately recorded existing changes r
   }
 });
 
-test('the original Models editor components, all CSS and locale resources remain byte-identical', () => {
+test('the unaffected original Models editor components, all CSS and locale resources remain byte-identical', () => {
   const paths = runtimeFiles(upstream).filter(path => path.endsWith('.css') || path.startsWith('locale/'));
-  paths.push('src/client/ProviderEditor.tsx', 'src/client/CustomProviderCard.tsx', 'src/client/DeepSeekModelsEditor.tsx');
+  paths.push('src/client/CustomProviderCard.tsx', 'src/client/DeepSeekModelsEditor.tsx');
   for (const path of paths) assert.deepEqual(readFileSync(resolve(fork, path)), readFileSync(resolve(upstream, path)), path);
 });

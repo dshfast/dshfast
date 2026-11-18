@@ -24,10 +24,10 @@ test('email and OAuth capabilities require explicit safe policy values', async (
   const read = (body: unknown) => readAuthPolicy((async () => Response.json(body)) as typeof fetch);
   assert.equal((await read({ signUpEnabled: false })).passwordResetEnabled, false);
   assert.equal((await read({ signUpEnabled: true, googleEnabled: 'true' })).googleEnabled, false);
-  const good = { signUpEnabled: true, email: { enabled: true, ready: true, provider: 'resend' }, passwordResetEnabled: true, emailVerificationEnabled: true, emailVerificationRequired: true, googleEnabled: true };
+  const good = { signUpEnabled: true, email: { enabled: true, ready: true, provider: 'cloudflare' }, passwordResetEnabled: true, emailVerificationEnabled: true, emailVerificationRequired: true, googleEnabled: true };
   const policy = await read(good);
   assert.equal(policy.registration, 'enabled'); assert.equal(policy.passwordResetEnabled, true); assert.equal(policy.googleEnabled, true);
-  for (const email of [undefined, { enabled: true, ready: 'true', provider: 'resend' }, { enabled: false, ready: true, provider: 'resend' }, { enabled: true, ready: true, provider: 'unknown' }]) {
+  for (const email of [undefined, { enabled: true, ready: 'true', provider: 'cloudflare' }, { enabled: false, ready: true, provider: 'cloudflare' }, { enabled: true, ready: true, provider: 'unknown' }]) {
     const denied = await read({ ...good, email });
     assert.equal(denied.passwordResetEnabled, false); assert.equal(denied.emailVerificationEnabled, false);
   }

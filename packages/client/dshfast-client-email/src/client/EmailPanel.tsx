@@ -19,7 +19,7 @@ export function EmailPanel(props: EmailProps) {
       {state.status === 'error' ? <p className={fieldCss.invalid} role="alert">{t('failed')}</p> : null}
       <p className={fieldCss.hint}>{t('scope')}</p>
     </div>
-    <div className={fieldCss.field}><span className={fieldCss.label}>{t('provider')}</span><p className={fieldCss.hint}>{state.email?.provider === 'resend' ? 'Resend' : state.email?.provider === 'cloudflare' ? 'Cloudflare Email Service' : t('none')}</p></div>
+    <div className={fieldCss.field}><span className={fieldCss.label}>{t('provider')}</span><p className={fieldCss.hint}>{state.email?.provider === 'cloudflare' ? 'Cloudflare Email Service' : t('none')}</p></div>
     <div className={fieldCss.field}><p className={fieldCss.hint}>{t('setup')}</p><p className={fieldCss.hint}>{t('actions')}</p></div>
   </div>;
 }

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EmailStatusStore, readEmailStatus } from '../src/client/status-store.ts';
 test('public readiness accepts only valid configured state and projects no secrets', () => {
-  assert.deepEqual(readEmailStatus({ email: { enabled: true, ready: true, provider: 'resend', secret: 'must-not-project' } }), { enabled: true, ready: true, provider: 'resend' });
-  for (const email of [null, {}, { enabled: false, ready: true, provider: 'resend' }, { enabled: true, ready: true, provider: null }, { enabled: true, ready: true, provider: 'unknown' }]) assert.equal(readEmailStatus({ email }), undefined);
+  assert.deepEqual(readEmailStatus({ email: { enabled: true, ready: true, provider: 'cloudflare', secret: 'must-not-project' } }), { enabled: true, ready: true, provider: 'cloudflare' });
+  for (const email of [null, {}, { enabled: false, ready: true, provider: 'cloudflare' }, { enabled: true, ready: true, provider: null }, { enabled: true, ready: true, provider: 'unknown' }]) assert.equal(readEmailStatus({ email }), undefined);
 });
 test('email status only performs the public readonly request', async () => {
   const calls: [string, RequestInit | undefined][] = [];

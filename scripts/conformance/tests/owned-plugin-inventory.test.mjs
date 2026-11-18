@@ -70,8 +70,7 @@ test('production inventory reports every recorded fork as a fork, preserving cus
     assert.equal(row.origin, manifest.dshfast.forkOf === undefined ? 'custom' : 'fork', row.name);
   }
   assert.equal(rows.filter(row => row.origin === 'fork').length, 16);
-  assert.equal(rows.filter(row => row.origin === 'custom').length, 70);
-  assert.ok(!rows.some(row => row.name === '@dshfast/client-brand'));
+  assert.equal(rows.filter(row => row.origin === 'custom').length, 71);
 });
 
 test('inventory refuses provenance drift in either the package or effective roster for all planes', () => {
@@ -100,7 +99,7 @@ test('site-wide settings and AI capabilities have distinct groups without changi
   const global = bundles.find(bundle => bundle.name === 'dshfast:global');
   assert.equal(global.management, 'required', 'site editing permission does not grant permission to disable the group');
   assert.deepEqual(global.members.slice().sort(), [
-    '@dshfast/client-global-settings', '@dshfast/client-site-config',
+    '@dshfast/client-brand', '@dshfast/client-global-settings', '@dshfast/client-site-config',
     '@dshfast/client-google-analytics',
     '@dshfast/cloudflare-worker-seo', '@dshfast/cloudflare-worker-public-pages', '@dshfast/cloudflare-worker-site-config', '@dshfast/cloudflare-worker-google-analytics',
     '@dshfast/cloudflare-worker-sitemap', '@dshfast/cloudflare-worker-robots', '@dshfast/cloudflare-worker-manifest', '@dshfast/cloudflare-worker-llms',
@@ -113,7 +112,7 @@ test('site-wide settings and AI capabilities have distinct groups without changi
   for (const name of ['@dshfast/client-public-navigation', '@dshfast/client-sidebar', '@dshfast/client-workspace', '@dshfast/client-entry-customization', '@dshfast/client-locale-label', '@dshfast/client-locale-url', '@dshfast/client-route-address', '@dshfast/cloudflare-worker-assets', '@dshfast/cloudflare-worker-permissions', '@dshfast/client-open-in-app-availability', '@dshfast/cloudflare-worker-open-in-app-availability']) {
     assert.ok(base.members.includes(name), `${name}: infrastructure remains in core features`);
   }
-  assert.equal(rows.find(row => row.entryId === 'client:site-config')?.declaredEnabled, true, 'the public site settings service is active');
+  assert.equal(rows.find(row => row.entryId === 'client:site-config')?.declaredEnabled, true, 'the public site snapshot has an active brand consumer');
   const retiredMenu = rows.find(row => row.entryId === 'client:shell-extras');
   assert.equal(retiredMenu?.packId, 'base');
   assert.equal(retiredMenu?.declaredEnabled, false, 'global settings do not restore removed sidebar links');
@@ -121,11 +120,11 @@ test('site-wide settings and AI capabilities have distinct groups without changi
   assert.equal(subagent?.declaredEnabled, true);
   assert.equal(subagent?.sourceAvailability, 'unavailable', 'regrouping does not claim a working subagent');
   assert.deepEqual(Object.fromEntries(bundles.map(bundle => [bundle.name, bundle.members.length])), {
-    'dshfast:ai-chat-core': 18, 'dshfast:base': 21, 'dshfast:global': 11, 'dshfast:plugin-management': 4,
+    'dshfast:ai-chat-core': 18, 'dshfast:base': 21, 'dshfast:global': 12, 'dshfast:plugin-management': 4,
     '@dshfast/client-gateway-provider': 2, '@dshfast/cloudflare-think-fetch': 1, '@dshfast/cloudflare-think-memory': 1,
     ...Object.fromEntries(['waffo','email','google-auth','account-profile','user-admin','api-keys','entitlements','files','newsletter','contact','notifications','crisp','cache','dashboard'].map(id => [`dshfast:${id}`, 2])),
   });
-  assert.deepEqual(Object.fromEntries(['client', 'worker', 'think'].map(plane => [plane, rows.filter(row => row.plane === plane).length])), { client: 47, worker: 32, think: 7 });
+  assert.deepEqual(Object.fromEntries(['client', 'worker', 'think'].map(plane => [plane, rows.filter(row => row.plane === plane).length])), { client: 48, worker: 32, think: 7 });
   for (const id of ['waffo','email','google-auth','account-profile','user-admin','api-keys','entitlements','files','newsletter','contact','notifications','crisp','cache','dashboard']) {
     const bundle = bundles.find(item => item.name === `dshfast:${id}`);
     assert.equal(bundle.management, 'required', `${id}: client visibility never enables deployment management`);

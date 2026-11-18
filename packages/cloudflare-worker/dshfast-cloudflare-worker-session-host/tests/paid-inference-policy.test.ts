@@ -30,7 +30,7 @@ try {
   assert.equal((await authorize(alice,{operation:'platform_ai',ownerId:'bob'})).status,400,'owner identities are never accepted in the payload');
   assert.equal((await authorize(alice,{operation:'unprotected-alias'})).status,400,'the platform provider cannot be bypassed with another operation');
   assert.equal((await authorize(alice)).status,402,'unpaid owner is denied');
-  const calls:string[]=[];const agent={async setUserCredential(){calls.push('credential');},async setDeepSeekBaseURL(){calls.push('endpoint');}};
+  const calls:string[]=[];const agent={async setUserCredential(value:unknown,baseURL?:string){assert.equal(value,null);assert.equal(baseURL,undefined);calls.push('credential');}};
   const configure=(alice as unknown as {configureAgentForModel(agent:unknown,model:string,disabled:string[]):Promise<string>}).configureAgentForModel.bind(alice);
   await assert.rejects(configure(agent,'cloudflare-ai-gateway/deepseek-flash',[]),error=>error instanceof Error&&error.name==='AgentExecutionFailed'&&error.message==='entitlement_required');
   assert.deepEqual(calls,[],'Host denial happens before gateway execution or credential configuration');
@@ -38,7 +38,7 @@ try {
     VALUES(?,?,?,?,?,'subscription','active',?,0,1,1,'fixture',?)`).run(scope,'order','alice','checkout','pro',new Date(Date.now()+3600000).toISOString(),Date.now());
   assert.equal((await authorize(alice)).status,200);
   assert.equal((await authorize(bob)).status,402,'another owner cannot reuse the grant');
-  await configure(agent,'cloudflare-ai-gateway/deepseek-flash',[]);assert.deepEqual(calls,['credential','endpoint']);
+  await configure(agent,'cloudflare-ai-gateway/deepseek-flash',[]);assert.deepEqual(calls,['credential']);
   payments.prepare("UPDATE dsh_waffo_orders SET eligible=0,refunded=1 WHERE id='order'").run();
   assert.equal((await authorize(alice)).status,402,'refund revokes the next call');
   payments.prepare("UPDATE dsh_waffo_orders SET eligible=1,refunded=0,period_end=? WHERE id='order'").run(new Date(Date.now()-1000).toISOString());

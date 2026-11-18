@@ -24,7 +24,7 @@ test('actual Cordis composition activates optional email and disposes auth exten
     export default { async fetch(request, env) {
       const ctx = new Context(), handlers = new Set();
       const http = { name: '@dshfast/fixture-http', apply(ctx) { ctx.provide('http', { use(fn) { handlers.add(fn); return () => handlers.delete(fn); }, useResponse() { return () => {}; } }); } };
-      const email = { name: '@dshfast/fixture-email', apply(ctx) { ctx.provide('email', { ready() { return true; }, status() { return { enabled: true, ready: true, provider: 'resend' }; }, async sendTransactional() { throw new Error('external mail forbidden'); } }); } };
+      const email = { name: '@dshfast/fixture-email', apply(ctx) { ctx.provide('email', { ready() { return true; }, status() { return { enabled: true, ready: true, provider: 'cloudflare' }; }, async sendTransactional() { throw new Error('external mail forbidden'); } }); } };
       const modules = [http, publicPages, ...(new URL(request.url).searchParams.has('email') ? [email] : []), auth, google, admin, keys];
       try {
         const loader = await bootStaticPlugins(ctx, { entries: modules.map(module => ({ id: module.name, name: module.name, disabled: false, origin: 'custom' })),

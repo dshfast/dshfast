@@ -1,4 +1,4 @@
-export type EmailProvider = "cloudflare" | "resend";
+export type EmailProvider = "cloudflare";
 export type EmailKind = "verify-email" | "reset-password";
 
 /** Credentials are Worker-only bindings, never plugin configuration or RPC data. */
@@ -6,11 +6,8 @@ export interface EmailEnv {
   readonly AUTH_DB?: D1Database;
   readonly AUTH_BASE_URL?: string;
   readonly EMAIL_ENABLED?: string;
-  readonly EMAIL_PROVIDER?: string;
+  readonly EMAIL?: SendEmail;
   readonly EMAIL_FROM?: string;
-  readonly EMAIL_CLOUDFLARE_ACCOUNT_ID?: string;
-  readonly EMAIL_CLOUDFLARE_API_TOKEN?: string;
-  readonly RESEND_API_KEY?: string;
   readonly CONTACT_SUPPORT_EMAIL?: string;
 }
 
@@ -40,7 +37,7 @@ export interface EmailService {
   sendNotice(env: unknown, input: NoticeEmail): Promise<EmailResult>;
 }
 export interface EmailMessage { readonly to: string; readonly from: string; readonly subject: string; readonly html: string; readonly text: string }
-export interface EmailConfig { readonly database: D1Database; readonly origin: string; readonly provider: EmailProvider; readonly from: string; readonly endpoint: string; readonly secret: string }
+export interface EmailConfig { readonly database: D1Database; readonly origin: string; readonly provider: EmailProvider; readonly from: string; readonly sender: SendEmail }
 
 /** Safe error codes contain no recipients, links, provider bodies or credentials. */
 export class EmailError extends Error {

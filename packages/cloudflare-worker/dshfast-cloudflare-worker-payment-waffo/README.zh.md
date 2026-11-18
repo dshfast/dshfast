@@ -12,7 +12,8 @@
 
 | 绑定 | 含义 |
 | --- | --- |
-| `WAFFO_ENABLED` | 必须明确设为 `true`，其他值均关闭支付 |
+| `WAFFO_ENABLED` | 设为 `true` 后开放收银台并处理已验签的 webhook，默认关闭。 |
+| `WAFFO_RECONCILE_WHEN_PAUSED` | 将 `saas.waffoReconcileWhenPaused` 设为 `true`，可在暂停收银台和客户门户时继续处理已验签的支付 webhook，默认关闭。 |
 | `WAFFO_ENVIRONMENT` | 必填 `test` 或 `prod`，须与商户密钥环境一致 |
 | `WAFFO_MERCHANT_ID` | `MER_` 加 22 位字母数字商户 ID |
 | `WAFFO_PRIVATE_KEY` | 商户 RSA 私钥 secret |
@@ -26,6 +27,8 @@
 ```
 
 示例产品 ID 必须替换为真实值。`type` 为 `subscription` 或 `one_time`，`name` 与 `description` 可选。实际价格在 Waffo Pancake 配置；可选 `price:{amount:"19.00",interval:"month",intervalCount:1}` 声明主货币单位展示价格。这是部署声明，并非供应商实时报价。订阅展示价必须明确 day/week/month/year 周期及 1–120 的周期数量，单次价格不得包含周期。解析器校验币种小数精度，避免显示时静默舍入；缺少价格保持未知。`ENTITLEMENTS_FEATURES_JSON` 的 `{id,label?,planIds}` 映射是公开权益说明的唯一来源。客户端不可指定价格、产品 ID、用户身份、任意 metadata 或返回站点。`ready` 仅表示本地配置有效，不代表已验证商户、发布产品或 D1 schema。
+
+暂停收银台期间，如需及时更新退款和续费，应保留商户凭据、商店和套餐配置，并启用 webhook 对账。缺少凭据或关闭对账时，权限检查以最近一次验证的 D1 记录为准，并继续检查已记录的订阅到期时间。后续退款等变更在成功对账后生效。
 
 在 Waffo Pancake 为 `/api/webhooks/waffo` 配置 **Raw** webhook，订阅订单完成、订阅激活/支付/续费/恢复/变更/取消/逾期及退款成功/失败事件。SDK 使用明确环境的公钥验证原始 UTF-8 正文，允许过去 45 分钟、未来 1 分钟的签名时间偏差，以兼容 Waffo Pancake 重试；持久化回执负责防重放。无需另设 webhook secret，本版不提供生产公钥覆盖配置。
 

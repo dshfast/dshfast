@@ -53,27 +53,24 @@ async function withNetwork(
 
 const docs = "https://developers.cloudflare.com/docs/**";
 
-test("unconfigured owner and empty owner allowlist inherit only the deployment", async () => {
+test("unconfigured owner inherits only the explicit deployment", async () => {
   await withNetwork(async requests => {
-    for (const owner of [undefined, {}, { allowlist: [] }]) {
+    for (const owner of [undefined, {}]) {
       const fetch = configure(docs, owner);
       assert.equal((await fetch("https://developers.cloudflare.com/docs/start")).ok, true);
       const before = requests.length;
       assert.equal((await fetch("https://developers.cloudflare.com/outside")).code, "disallowed_url");
       assert.equal(requests.length, before);
     }
-    assert.equal(requests.length, 3);
+    assert.equal(requests.length, 2);
   });
 });
 
-test("default deployment allows the documented origins and no lookalike domain", async () => {
-  await withNetwork(async requests => {
-    const fetch = configure(undefined, { allowlist: [] });
-    assert.equal((await fetch("https://developers.cloudflare.com/workers/")).ok, true);
-    assert.equal((await fetch("https://ai-sdk.dev/docs/")).ok, true);
-    assert.equal((await fetch("https://ai-sdk.dev.evil.example/docs/")).code, "disallowed_url");
-    assert.equal(requests.length, 2);
-  });
+test("an empty deployment or owner policy does not register an external fetch tool", async () => {
+  for (const [deployment, owner] of [[undefined, undefined], ["", {}], [docs, { allowlist: [] }]] as const) {
+    const tools = fetchTools.tools!({ FETCH_ALLOWLIST: deployment }, { pluginConfig: () => owner } as never);
+    assert.deepEqual(tools, {});
+  }
 });
 
 for (const entry of [

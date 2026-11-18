@@ -6,7 +6,7 @@ import type { AuthFace } from '@dshfast/cloudflare-worker-auth';
 import { digest, nonempty, paymentConfig, paymentReturnUrl, PaymentError, readBody, record, type PaymentConfig, type PaymentEnv } from './config.ts';
 import { providerFor, type PaymentProvider } from './provider.ts';
 import { reconcile, validateEvent } from './reconcile.ts';
-import { PaymentStore, type AccountOrder } from './store.ts';
+import { allowsVerifiedPlan, PaymentStore, type AccountOrder } from './store.ts';
 import {publicCatalog} from './catalog.ts';
 import {PaymentConversions,type PaymentAnalytics} from './analytics.ts';
 
@@ -30,7 +30,7 @@ export function createPaymentHandler(auth: AuthFace, provider: (config: PaymentC
     if (!['/api/payments', '/api/payments/account', '/api/payments/checkout', '/api/payments/portal', '/api/webhooks/waffo'].includes(path)) return undefined;
     const method = ['/api/payments', '/api/payments/account'].includes(path) ? 'GET' : 'POST';
     if (request.method !== method) return json({error: 'method_not_allowed'}, 405, {allow: method});
-    const config = paymentConfig((environment ?? {}) as PaymentEnv);
+    const config = paymentConfig((environment ?? {}) as PaymentEnv, path === '/api/webhooks/waffo' ? 'webhook' : 'checkout');
     if (path === '/api/payments') return json(publicCatalog(environment,config!==undefined));
     try {
       if (!config) throw new PaymentError(503, 'payments_unavailable');
@@ -98,7 +98,7 @@ export function apply(ctx: Context): void {
     return new PaymentStore(config);
   };
   ctx.provide('payments', {ready: env => paymentConfig((env ?? {}) as PaymentEnv) !== undefined,
-    allows: (env, userId, planIds) => storeFor(env).allows(userId, planIds),
+    allows: allowsVerifiedPlan,
     summary: env => storeFor(env).summary(),
     async account(env, userId) {
       const config = paymentConfig((env ?? {}) as PaymentEnv);

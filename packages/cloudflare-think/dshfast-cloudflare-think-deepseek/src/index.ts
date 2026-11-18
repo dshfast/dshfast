@@ -2,8 +2,7 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import type { DshAgentRuntime, DshPlugin } from "@dshfast/cloudflare-think-core";
 
-/** Deployment default endpoint; the Host freezes the owner's configured base URL per turn. */
-const DEFAULT_BASE_URL = "https://api.deepseek.com/v1";
+import { deepseekEndpoint } from "../../../boot/dshfast-model-declarations/src/index.ts";
 
 /** Deployment model ids; the Host may address them bare or with the official provider prefix. */
 const MODELS = new Set(["deepseek-flash", "deepseek-v4-pro"]);
@@ -26,8 +25,8 @@ export const deepSeek: DshPlugin = {
     if (typeof apiKey !== "string" || apiKey === "") {
       throw new Error("DeepSeek requires an owner API key; configure one in Settings → Models");
     }
-    const baseURL = runtime?.deepSeekBaseURL?.() ?? DEFAULT_BASE_URL;
-    const provider = createOpenAICompatible({ name: "deepseek-official", baseURL, apiKey });
+    const baseURL = deepseekEndpoint(runtime?.deepSeekBaseURL?.()).href;
+    const provider = createOpenAICompatible({ name: "deepseek-official", baseURL, apiKey, fetch: (input, init) => fetch(input, { ...init, redirect: "error" }) });
     // The AI SDK model is structurally a ThinkModel; the SDK majors in this
     // workspace are pinned by apps/web.
     return provider.chatModel(bareModelId(modelId)) as unknown as NonNullable<ReturnType<NonNullable<DshPlugin["model"]>>>;

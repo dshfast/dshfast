@@ -1,5 +1,4 @@
 /** Fetch configuration policy shared by the control plane and Think adapter. */
-const DEFAULT_ALLOWLIST = ["https://developers.cloudflare.com/**", "https://ai-sdk.dev/**"];
 
 interface FetchPattern {
   readonly origin: string;
@@ -9,7 +8,7 @@ interface FetchPattern {
 
 /** Parse only unambiguous HTTPS origin/path patterns; never glob the authority. */
 function parsePattern(value: unknown): FetchPattern | undefined {
-  if (typeof value !== "string" || /[\s\u0000-\u001f\u007f\\?#]/u.test(value)) return undefined;
+  if (typeof value !== "string" || /[,\s\u0000-\u001f\u007f\\?#]/u.test(value)) return undefined;
   const parts = /^https:\/\/([^/]+)(\/.*)?$/iu.exec(value);
   if (parts === null || /[*@]/u.test(parts[1]!)) return undefined;
   let url: URL;
@@ -50,10 +49,10 @@ function isSubset(requested: FetchPattern, deployment: FetchPattern): boolean {
  */
 export function resolveFetchAllowlist(deploymentValue: string | undefined, config?: unknown): string[] {
   const entries = deploymentValue === undefined || deploymentValue.trim() === ""
-    ? DEFAULT_ALLOWLIST
+    ? []
     : deploymentValue.split(",").map(entry => entry.trim());
   const deployment = entries.map(parsePattern);
-  if (deployment.length === 0 || deployment.some(entry => entry === undefined)) throw new Error("fetch/allowlist-invalid");
+  if (deployment.some(entry => entry === undefined)) throw new Error("fetch/allowlist-invalid");
   const allowed = deployment as FetchPattern[];
   if (config === undefined) return allowed.map(entry => entry.canonical);
   if (typeof config !== "object" || config === null || Array.isArray(config)) throw new Error("fetch/allowlist-invalid");
@@ -61,7 +60,6 @@ export function resolveFetchAllowlist(deploymentValue: string | undefined, confi
   if (Object.keys(record).some(key => key !== "allowlist")) throw new Error("fetch/allowlist-invalid");
   if (record.allowlist === undefined) return allowed.map(entry => entry.canonical);
   if (!isFetchAllowlist(record.allowlist)) throw new Error("fetch/allowlist-invalid");
-  if (record.allowlist.length === 0) return allowed.map(entry => entry.canonical);
   const requested = record.allowlist.map(entry => parsePattern(entry)!);
   if (requested.some(entry => !allowed.some(parent => isSubset(entry, parent)))) throw new Error("fetch/allowlist-outside-deployment");
   return requested.map(entry => entry.canonical);

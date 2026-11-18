@@ -1,8 +1,9 @@
 {
-  "upstreamCommit": "66491b05e3f05ad35bcdd4f6cd7ed26041d9e3db",
+  "upstreamCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
   "additions": [
     "src/client/entry.ts",
-    "src/client/AccountAvailability.module.css"
+    "src/client/AccountAvailability.module.css",
+    "src/client/support.ts"
   ],
   "files": [
     {
@@ -62,6 +63,11 @@
           "reason": "Remove navigation and Host handlers from the unavailable top-up action.",
           "before": "            <a className={`${css.linkButton} ${css.primary}`} href={state?.links.topUpUrl} aria-disabled={state === undefined}\n              target=\"_blank\" rel=\"noreferrer\"\n              onClick={(event) => { if (openPlatformPage !== undefined && signedIn) { event.preventDefault(); showPage(openPlatformPage, 'top-up') } }}>{t('topUp')}</a>",
           "after": "            <a className={`${css.linkButton} ${css.primary}`} href={fullUnavailable ? undefined : state?.links.topUpUrl} aria-disabled={fullUnavailable || state === undefined}\n              tabIndex={fullUnavailable ? -1 : undefined} data-account-action={fullUnavailable ? 'top-up' : undefined}\n              target=\"_blank\" rel=\"noreferrer\"\n              onClick={fullUnavailable ? undefined : (event) => { if (openPlatformPage !== undefined && signedIn) { event.preventDefault(); showPage(openPlatformPage, 'top-up') } }}>{t('topUp')}</a>"
+        },
+        {
+          "reason": "Expose availability and the localized disabled reason on the account Host interface.",
+          "before": "  refreshAccount: () => Promise<void>\n  /** Open the external support questionnaire with the account, build and environment sampled by this click. */\n  contactUs: () => void\n",
+          "after": "  refreshAccount: () => Promise<void>\n  /** Localized explanation for a disabled support action. */\n  supportUnavailable?(): string\n  /** Whether this deployment currently accepts same-origin support messages. */\n  contactAvailable?: (signal: AbortSignal) => Promise<boolean>\n  /** Open the site's Contact support plugin panel. */\n  contactUs: () => void\n"
         }
       ]
     },
@@ -74,6 +80,88 @@
           "after": "import type {} from '@dshfast/client-deepseek-provider/client'"
         }
       ]
+    },
+    {
+      "path": "src/client/AccountMenu.tsx",
+      "changes": [
+        {
+          "reason": "Keep the Contact action visible and enable it only while the deployed support form is available.",
+          "before": "  useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount, renderSlot,\n  contactUs, showLogin, start, cancel, avatarFailed, t,\n}: AccountMenuProps) {\n",
+          "after": "  useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount, renderSlot,\n  contactUs, contactAvailable, supportUnavailable, showLogin, start, cancel, avatarFailed, t,\n}: AccountMenuProps) {\n"
+        },
+        {
+          "reason": "Keep the Contact action visible and enable it only while the deployed support form is available.",
+          "before": "  const [open, setOpen] = useState(false)\n  const trigger = useRef<HTMLButtonElement>(null)\n",
+          "after": "  const [open, setOpen] = useState(false)\n  const [canContact, setCanContact] = useState(false)\n  useEffect(() => {\n    setCanContact(false)\n    if (!open || !signedIn || !contactAvailable) return\n    const controller = new AbortController()\n    void contactAvailable(controller.signal).then(ready => {\n      if (!controller.signal.aborted) setCanContact(ready)\n    }).catch(() => {})\n    return () => controller.abort()\n  }, [open, signedIn, contactAvailable])\n\n  const trigger = useRef<HTMLButtonElement>(null)\n"
+        },
+        {
+          "reason": "Keep the Contact action visible and enable it only while the deployed support form is available.",
+          "before": "          ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },\n        { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineMedium size={16} /> },\n        ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]\n",
+          "after": "          ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },\n        { id: 'contact', label: <span title={canContact ? undefined : supportUnavailable?.()}>{t('contactUs')}</span>, disabled: !canContact, icon: <IconPaperPlaneOutlineMedium size={16} /> },\n        ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]\n"
+        }
+      ]
+    },
+    {
+      "path": "src/client/index.ts",
+      "changes": [
+        {
+          "reason": "Route feedback through the registered local Contact bundle without disclosing account or environment details.",
+          "before": "/** Account settings registration and reconnecting Remote subscription. */\nimport type {} from '@deepseek-ai/dsh-client-product-analytics/client'\n",
+          "after": "/** Account settings registration and reconnecting Remote subscription. */\nimport { contactAvailable, supportUnavailable } from './support.ts'\nimport type {} from '@deepseek-ai/dsh-client-product-analytics/client'\n"
+        },
+        {
+          "reason": "Route feedback through the registered local Contact bundle without disclosing account or environment details.",
+          "before": "import type { PlatformBridge } from './PlatformOverlay.tsx'\nimport { ContactConfig, CONTACT_CONFIG_GLOBAL } from '../contact-config.ts'\nimport { contactUrl } from './contact-url.ts'\nimport { authorizeUrlWithTheme } from './authorize-url.ts'\n",
+          "after": "import type { PlatformBridge } from './PlatformOverlay.tsx'\nimport { authorizeUrlWithTheme } from './authorize-url.ts'\n"
+        },
+        {
+          "reason": "Route feedback through the registered local Contact bundle without disclosing account or environment details.",
+          "before": "  const t = ctx.locale.bind('settings.account')\n  const page = globalThis as Partial<Record<typeof CONTACT_CONFIG_GLOBAL, unknown>>\n  const config = ContactConfig(page[CONTACT_CONFIG_GLOBAL] ?? {})\n  let snapshot: AccountSnapshot = {\n",
+          "after": "  const t = ctx.locale.bind('settings.account')\n  let openContact: (() => void) | undefined\n  ctx.inject(['pluginNavigation', 'publicPluginConfigurations'], scope => {\n    const bundle = 'dshfast:contact'\n    const navigation = scope.get('pluginNavigation') as { openBundle(key: string): void }\n    const registry = scope.get('publicPluginConfigurations') as { hasBundle(key: string): boolean; subscribe(listener: () => void): () => void }\n    const refresh = () => { openContact = registry.hasBundle(bundle) ? () => navigation.openBundle(bundle) : undefined }\n    refresh()\n    scope.effect(() => {\n      const unsubscribe = registry.subscribe(refresh)\n      return () => { unsubscribe(); openContact = undefined }\n    })\n  })\n  let snapshot: AccountSnapshot = {\n"
+        },
+        {
+          "reason": "Route feedback through the registered local Contact bundle without disclosing account or environment details.",
+          "before": "    refreshAccount,\n    contactUs() {\n      // Sample the account, build and environment before awaiting native information, so\n      // a profile the read outlasts cannot replace the UID this click reported.\n      const profile = snapshot.details?.profile\n      const context = {\n        uid: profile?.status === 'ready' ? profile.value.id : null,\n        version: process.env.DSH_CLIENT_VERSION,\n        width: window.screen.width, height: window.screen.height, pixelRatio: window.devicePixelRatio,\n      }\n      const openForm = (deviceInfo: string): void => {\n        window.open(contactUrl(config, { ...context, deviceInfo }), '_blank', 'noopener,noreferrer')\n      }\n      const readDeviceInfo = (globalThis as typeof globalThis & {\n        dshDesktop?: { deviceInfo?: () => Promise<string> }\n      }).dshDesktop?.deviceInfo\n      if (readDeviceInfo === undefined) {\n        // A plain browser, or a Desktop bridge without the optional reader, reports the renderer user agent.\n        openForm(navigator.userAgent)\n        return\n      }\n      void (async () => {\n        let deviceInfo = ''\n        try { deviceInfo = await readDeviceInfo() }\n        catch (_error) {\n          // Native information is optional; the questionnaire opens without it.\n        }\n        openForm(deviceInfo)\n      })()\n    },\n    showLogin(visible) { publish({ ...snapshot, loginVisible: visible }) },\n",
+          "after": "    refreshAccount,\n    async contactAvailable(signal: AbortSignal) { return !!openContact && await contactAvailable(signal) },\n    supportUnavailable() { return supportUnavailable(ctx.locale.getSnapshot().active) },\n    contactUs() { openContact?.() },\n    showLogin(visible) { publish({ ...snapshot, loginVisible: visible }) },\n"
+        }
+      ]
+    },
+    {
+      "path": "src/index.ts",
+      "changes": [
+        {
+          "reason": "Remove Host boot-time configuration of the upstream third-party survey.",
+          "before": "import type { Context, Volatile } from '@deepseek-ai/cordis'\nimport type {} from '@deepseek-ai/dsh-host-webserver'\nimport type {} from '@deepseek-ai/dsh-settings'\nimport { type ContactConfig, ContactConfigFields, CONTACT_CONFIG_GLOBAL } from './contact-config.ts'\nimport z from '@deepseek-ai/schemastery'\nimport { OnboardingSettingsFields, type OnboardingStep, type OnboardingPurpose, type OnboardingProcess } from './onboarding-settings.ts'\n/** Public contact options and live device-local onboarding progress. */\nexport interface Config extends ContactConfig {\n  /** Onboarding progress format version. */\n",
+          "after": "import type { Context, Volatile } from '@deepseek-ai/cordis'\nimport type {} from '@deepseek-ai/dsh-settings'\nimport z from '@deepseek-ai/schemastery'\nimport { OnboardingSettingsFields, type OnboardingStep, type OnboardingPurpose, type OnboardingProcess } from './onboarding-settings.ts'\n/** Live device-local onboarding progress. */\nexport interface Config {\n  /** Onboarding progress format version. */\n"
+        },
+        {
+          "reason": "Remove Host boot-time configuration of the upstream third-party survey.",
+          "before": "export const Config = z.object({\n  contactFormUrl: ContactConfigFields.contactFormUrl,\n  contactSource: ContactConfigFields.contactSource,\n  version: OnboardingSettingsFields.version.volatile(),\n",
+          "after": "export const Config = z.object({\n  version: OnboardingSettingsFields.version.volatile(),\n"
+        },
+        {
+          "reason": "Remove Host boot-time configuration of the upstream third-party survey.",
+          "before": "\n/**\n * Publish public questionnaire options before browser plugins activate.\n * @param ctx - Host context collecting page initialization data.\n * @param config - validated deployment options.\n */\nexport function apply(ctx: Context, config: Config): void {\n  ctx.inject(['settings'], (scope) => {\n",
+          "after": "\n/** Register the settings form for the owned account Host. */\nexport function apply(ctx: Context): void {\n  ctx.inject(['settings'], (scope) => {\n"
+        },
+        {
+          "reason": "Remove Host boot-time configuration of the upstream third-party survey.",
+          "before": "  })\n  ctx.on('webserver/index-inject', (table) => {\n    table.push({ kind: 'global', name: CONTACT_CONFIG_GLOBAL, value: {\n      contactFormUrl: config.contactFormUrl, contactSource: config.contactSource,\n    } satisfies ContactConfig })\n  })\n}\n",
+          "after": "  })\n}\n"
+        }
+      ]
+    }
+  ],
+  "removals": [
+    {
+      "path": "src/client/contact-url.ts",
+      "reason": "The upstream module builds or configures an external feedback survey.",
+      "sha256": "e531b1ebb81f1b0b77f59236684e9b9e55ea8c840f382d50022122c990b024ef"
+    },
+    {
+      "path": "src/contact-config.ts",
+      "reason": "The upstream module builds or configures an external feedback survey.",
+      "sha256": "9b17295dd90370d296e4ba561af2bc455e216fd378acbd7f1d2418aff8740359"
     }
   ]
 }

@@ -59,8 +59,7 @@ interface ThinkAgentRpc {
   ensureHistory(messages: readonly unknown[]): Promise<number>;
   cancelInput(requestId: string): Promise<void>;
   setModel(modelId: string): Promise<{ selected: string; contextWindow: number }>;
-  setUserCredential(value: string | null): Promise<{ configured: boolean }>;
-  setDeepSeekBaseURL(value: string | null): Promise<{ configured: boolean }>;
+  setUserCredential(value: string | null, baseURL?: string): Promise<{ configured: boolean }>;
   freezeExecutionModel?(requestId: string, model: string): Promise<{ model: string }>;
   setThinkPlugins?(input: { disabled?: readonly string[]; config?: Record<string, unknown> }): Promise<{ disabled: string[] }>;
   uploadAttachment(input: { name: string; mediaType: string; dataBase64: string }): Promise<{
@@ -102,7 +101,6 @@ interface ThinkAgentRpc {
   getInputExecution(requestId: string): Promise<{ status: string; sdkRequestId?: string; error?: string } | undefined>;
   getExecutionStats(sdkRequestId: string): Promise<ExecutionStatistics | undefined>;
   resolveToolApproval(input: { requestId: string; userMessageId?: string; toolCallId: string; approved: boolean }): Promise<{ resolved: boolean; status?: string; error?: string }>;
-  setUserCredential(value: string | null): { configured: boolean };
   systemPromptDebug(): Promise<{ text: string; error?: string; waterfallRuns: number; context: Array<{ id: string; kind: string; text: string }>; contextInjectionError?: string; tools: string[]; workspaceInstructionsLength: number; lastRefreshError?: string; workspaceReadLog?: Array<{ path: string; ok: boolean; bytes?: number; error?: string }> }>;
 }
 
@@ -336,10 +334,10 @@ export class SessionHostObject {
     return this.env?.PLATFORM_AI_ENABLED === "true" && Boolean(this.env.AI_GATEWAY_ID?.trim());
   }
 
-  private async readCredentialSafe(ref: string): Promise<{ value?: string; error?: unknown }> {
+  private async readCredentialSafe(ref: string, baseURL?: unknown): Promise<{ value?: string; error?: unknown }> {
     if (this.credentials === undefined) return {};
     try {
-      const value = await this.credentials.get(ref);
+      const value = await this.credentials.get(ref, baseURL);
       return value === undefined || value === null ? {} : { value };
     } catch (error) { return { error }; }
   }
@@ -367,27 +365,23 @@ export class SessionHostObject {
       }
       // Explicit Gateway must not read or decrypt DeepSeek credentials.
       await agent.setUserCredential(null);
-      if (typeof agent.setDeepSeekBaseURL === "function") await agent.setDeepSeekBaseURL(null);
       return model;
     }
+    const baseURL = settings?.["llm-deepseek"]?.baseURL;
     if (isDeepSeekModelId(model)) {
-      const credential = await this.readCredentialSafe(ref);
+      const credential = await this.readCredentialSafe(ref, baseURL);
       if (credential.error !== undefined) throw new Error(`DeepSeek credential could not be read: ${credential.error instanceof Error ? credential.error.message : String(credential.error)}`);
       if (credential.value === undefined) throw new Error("The explicit DeepSeek provider requires an owner API key; it never falls back to Cloudflare AI Gateway");
-      await agent.setUserCredential(credential.value);
-      const baseURL = settings?.["llm-deepseek"]?.baseURL;
-      if (typeof agent.setDeepSeekBaseURL === "function") await agent.setDeepSeekBaseURL(typeof baseURL === "string" && baseURL.trim() !== "" ? baseURL : null);
+      await agent.setUserCredential(credential.value, typeof baseURL === "string" ? baseURL : undefined);
       return model;
     }
     // Legacy frozen input with no provider identity: resolve once and freeze.
     // A read/decrypt error is NOT "unconfigured" and must never fall back.
-    const credential = await this.readCredentialSafe(ref);
+    const credential = await this.readCredentialSafe(ref, baseURL);
     if (credential.error !== undefined) throw new Error(`Legacy DeepSeek credential could not be read; refusing platform fallback: ${credential.error instanceof Error ? credential.error.message : String(credential.error)}`);
     const bare = bareModelId(model);
     if (credential.value !== undefined) {
-      await agent.setUserCredential(credential.value);
-      const baseURL = settings?.["llm-deepseek"]?.baseURL;
-      if (typeof agent.setDeepSeekBaseURL === "function") await agent.setDeepSeekBaseURL(typeof baseURL === "string" && baseURL.trim() !== "" ? baseURL : null);
+      await agent.setUserCredential(credential.value, typeof baseURL === "string" ? baseURL : undefined);
       return deepseekModelId(bare);
     }
     // ADR §12: bare ids are BYOK-only. A missing owner key never silently
@@ -859,7 +853,7 @@ export class SessionHostObject {
       let settingsValues: Record<string, Record<string, unknown>> | undefined;
       try { settingsValues = (await settingsHost.settingsDescribe()).values; } catch { settingsValues = undefined; }
       const deepseekRef = deepseekCredentialRef(settingsValues);
-      const safeOwner = await this.readCredentialSafe(deepseekRef);
+      const safeOwner = await this.readCredentialSafe(deepseekRef, settingsValues?.["llm-deepseek"]?.baseURL);
       const ownerAvailable = safeOwner.value !== undefined && safeOwner.error === undefined;
       const ownerError = safeOwner.error !== undefined;
       const platformEnabled = this.platformEnabled();
@@ -1018,7 +1012,7 @@ export class SessionHostObject {
         return json({error:{code:'session/history-recovery-unavailable',message:'Stored tool results could not be reconciled from the Agent history; retry this read.'}},503);
       }
     }
-    if (requestBody.method === "prompt") {
+    if (requestBody.method === "prompt" && "result" in response) {
       // Grace period: the browser's fire-and-forget claim normally lands in
       // well under a second and cancels this alarm. Only a vanished tab (or a
       // lost claim request) lets the alarm own the turn.

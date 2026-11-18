@@ -14,7 +14,7 @@ export interface PanelAction {
   readonly replace?: (previous: unknown, response: unknown, values: Values) => unknown;
 }
 export interface RequestOptions { readonly method?: string; readonly json?: unknown; readonly binary?: File }
-export interface Loader { readonly authenticated: boolean; request: (path: string, options?: RequestOptions) => Promise<unknown> }
+export interface Loader { readonly authenticated: boolean; readonly emailVerified?: boolean; request: (path: string, options?: RequestOptions) => Promise<unknown> }
 export interface PanelDefinition {
   readonly bundle: string; readonly access: 'public' | 'account'; readonly checkSession?: boolean;
   readonly load: (loader: Loader) => Promise<unknown>;
@@ -50,15 +50,16 @@ export class PanelStore {
   }
   private async load(controller: AbortController): Promise<{ auth: PanelState['auth']; data?: unknown }> {
     let auth: PanelState['auth'] = 'unknown';
+    let emailVerified = false;
     if (this.definition.access === 'account' || this.definition.checkSession) {
       try {
         const session = await this.request('/api/auth/get-session', controller.signal);
         if (session === null) auth = 'guest';
-        else { const user = object(object(session).user); if (!string(user.id)) throw new Error('Invalid session'); auth = 'signed-in'; }
+        else { const user = object(object(session).user); if (!string(user.id)) throw new Error('Invalid session'); auth = 'signed-in'; emailVerified = user.emailVerified === true; }
       } catch (error) { if (error instanceof RequestFailure && error.status === 401) auth = 'guest'; else throw error; }
     }
     if (this.definition.access === 'account' && auth !== 'signed-in') return { auth };
-    const data = await this.definition.load({ authenticated: auth === 'signed-in', request: (path, options) => this.request(path, controller.signal, options) });
+    const data = await this.definition.load({ authenticated: auth === 'signed-in', emailVerified, request: (path, options) => this.request(path, controller.signal, options) });
     return { auth, data };
   }
   ensure = (): void => { if (this.state.status === 'idle') void this.reload(); };

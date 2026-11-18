@@ -9,6 +9,7 @@ import { readPackManifests } from './packs.mjs';
 import { checkPluginOrigin } from '../conformance/plugin-origin.mjs';
 import { readProductPluginMeta } from './package-display-meta.mjs';
 import { BASE_NAMESPACE, projectContext } from './project-context.mjs';
+import { generatePluginArtwork } from '../assets/plugin-artwork.mjs';
 
 export const ownedInventoryTarget = 'packages/client/dshfast-client-session-adapter/src/client/owned-plugin-inventory.generated.ts';
 const planes = ['client', 'worker', 'think'];
@@ -167,6 +168,7 @@ export function loadOwnedPluginInventory(root = repoRoot) {
 
 if (isMain(import.meta.url)) {
   const root = cliProductRoot();
+  generatePluginArtwork(process.argv.includes('--check'), root);
   const { rows, bundles, source } = loadOwnedPluginInventory(root);
   const target = outputPath(root, ownedInventoryTarget);
   if (process.argv.includes('--check')) {

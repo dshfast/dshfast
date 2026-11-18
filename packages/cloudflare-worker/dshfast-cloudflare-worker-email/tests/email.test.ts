@@ -7,23 +7,20 @@ import { createEmailService } from "../src/service.ts";
 import { LOCALE_IDS } from "../../../boot/dshfast-locale-path/src/index.ts";
 
 const env = { AUTH_DB: { withSession() { throw new Error("should not access D1"); } } as never,
-  AUTH_BASE_URL: "https://app.example.test", EMAIL_ENABLED: "true", EMAIL_PROVIDER: "resend",
-  EMAIL_FROM: "Example <account@example.test>", RESEND_API_KEY: "fixture-only-api-key" };
+  AUTH_BASE_URL: "https://app.example.test", EMAIL_ENABLED: "true",
+  EMAIL_FROM: "Example <account@example.test>", EMAIL: { async send() { return { messageId: "fixture-accepted" }; } } };
 const intent = { kind: "verify-email" as const, to: "reader@example.test", actionUrl: "https://app.example.test/api/auth/verify-email?token=fixture-secret", idempotencyKey: "fixture-secret" };
 
 test("configuration requires explicit enablement and valid server-only settings", async () => {
   for (const candidate of [{}, { ...env, EMAIL_ENABLED: undefined }, { ...env, EMAIL_ENABLED: "false" }, { ...env, EMAIL_ENABLED: "TRUE" },
-    { ...env, EMAIL_PROVIDER: "unknown" }, { ...env, RESEND_API_KEY: "" }, { ...env, AUTH_DB: undefined },
+    { ...env, EMAIL: undefined }, { ...env, EMAIL: {} }, { ...env, AUTH_DB: undefined },
     { ...env, EMAIL_FROM: "ok@example.test\r\nBcc:other@example.test" }, { ...env, EMAIL_FROM: "a@example.test,b@example.test" },
     { ...env, AUTH_BASE_URL: "http://app.example.test" }, { ...env, AUTH_BASE_URL: "https://user:pass@app.example.test" },
     { ...env, AUTH_BASE_URL: "https://app.example.test/path" }]) assert.equal(emailConfig(candidate), undefined);
-  assert.equal(emailConfig(env)?.endpoint, "https://api.resend.com/emails");
+  assert.equal(emailConfig(env)?.sender, env.EMAIL);
   assert.ok(emailConfig({ ...env, AUTH_BASE_URL: "http://localhost:8787" }));
-  assert.equal(emailConfig({ ...env, EMAIL_PROVIDER: "cloudflare", EMAIL_CLOUDFLARE_ACCOUNT_ID: "../wrong", EMAIL_CLOUDFLARE_API_TOKEN: "fixture-only-token" }), undefined);
-  let called = false;
-  const service = createEmailService(async () => { called = true; throw new Error(); });
+  const service = createEmailService();
   await assert.rejects(service.sendTransactional({}, intent), { message: "email_unavailable" });
-  assert.equal(called, false);
 });
 
 test("transactional intent rejects injection, unknown kinds and off-origin links before persistence", () => {
@@ -52,32 +49,18 @@ test("all eight locales produce escaped HTML plus plain text without remote asse
   assert.equal(renderEmail("verify-email", intent.actionUrl, "unrecognized").subject, "Verify your email address");
 });
 
-test("provider acceptance follows Cloudflare recipient results and Resend ids", async () => {
-  const resend = emailConfig(env)!;
-  const cloudflare = emailConfig({ ...env, EMAIL_PROVIDER: "cloudflare", EMAIL_CLOUDFLARE_ACCOUNT_ID: "a".repeat(32), EMAIL_CLOUDFLARE_API_TOKEN: "fixture-only-token" })!;
-  const message = { from: resend.from, to: intent.to, ...renderEmail(intent.kind, intent.actionUrl) };
-  for (const field of ["queued", "delivered"]) {
-    assert.equal(await sendProvider(cloudflare, message, "hashed-key", async (endpoint, init) => {
-      assert.equal(endpoint, `https://api.cloudflare.com/client/v4/accounts/${"a".repeat(32)}/email/sending/send`);
-      assert.equal(init.redirect, "manual");
-      assert.equal(new Headers(init.headers).has("idempotency-key"), false);
-      assert.equal(JSON.parse(init.body as string).to, intent.to);
-      return Response.json({ success: true, result: { [field]: [intent.to] } });
-    }), "accepted");
+test("native email requires a receipt and never retries ambiguous acceptance", async () => {
+  const config = emailConfig(env)!;
+  const message = { from: env.EMAIL_FROM, to: intent.to, ...renderEmail(intent.kind, intent.actionUrl) };
+  let attempts = 0;
+  const sender: SendEmail = { async send(value) {
+    attempts++;
+    assert.deepEqual(value, { ...message, from: { name: "Example", email: "account@example.test" } });
+    return { messageId: "<fixture@sender.test>" };
+  } };
+  assert.equal(await sendProvider({ ...config, sender }, message), "accepted");
+  assert.equal(attempts, 1);
+  for (const send of [async () => ({ messageId: "" }), async () => { throw new Error("private detail"); }]) {
+    assert.equal(await sendProvider({ ...config, sender: { send } }, message), "unknown");
   }
-  assert.equal(await sendProvider(resend, message, "hashed-key", async (_, init) => {
-    assert.equal(new Headers(init.headers).get("idempotency-key"), "dsh-email/hashed-key");
-    return Response.json({ id: "provider-message-id" });
-  }), "accepted");
-  for (const [data, expected] of [
-    [{ success: true, result: { permanent_bounces: [intent.to] } }, "rejected"],
-    [{ success: false, errors: [{ message: "private data" }] }, "rejected"],
-    [{ success: true, result: { delivered: ["other@example.test"] } }, "unknown"],
-    [{ success: true }, "unknown"],
-  ] as const) assert.equal(await sendProvider(cloudflare, message, "key", async () => Response.json(data)), expected);
-  for (const status of [400, 401, 403, 429]) assert.equal(await sendProvider(resend, message, "key", async () => new Response("private body", { status })), "rejected");
-  for (const status of [408, 409, 500, 503]) assert.equal(await sendProvider(resend, message, "key", async () => new Response("private body", { status })), "unknown");
-  assert.equal(await sendProvider(resend, message, "key", async () => { throw new Error("recipient and token must not escape"); }), "unknown");
-  assert.equal(await sendProvider(resend, message, "key", async () => new Response("x".repeat(33 * 1024))), "unknown");
-  assert.equal(await sendProvider(resend, message, "key", async () => Response.json({})), "unknown");
 });

@@ -1,5 +1,15 @@
 /** Deployment model catalog shared by the Host catalog, settings defaults and status. */
 
+/** A BYOK secret can only be used at its explicitly selected HTTPS origin. */
+export function deepseekEndpoint(raw?: unknown): URL {
+  const value = raw === undefined || raw === "" ? DEEPSEEK_SETTINGS_DEFAULTS.baseURL : raw;
+  if (typeof value !== "string" || !/^https:\/\//iu.test(value)
+    || /[\u0000-\u0020\u007f\\?#]/u.test(value)) throw new Error("A valid HTTPS model endpoint is required.");
+  const url = new URL(value);
+  if (url.protocol !== "https:" || url.username || url.password) throw new Error("A valid HTTPS model endpoint is required.");
+  return url;
+}
+
 /** One routable model the Workers-native Host can execute. */
 export interface DeploymentModel {
   readonly id: string;
@@ -15,10 +25,11 @@ export const DEPLOYMENT_MODELS: readonly DeploymentModel[] = [
 
 const DEEPSEEK_MODEL_SCHEMA = {
   type: "object",
+  meta: {},
   dict: {
     id: { type: "string", meta: { required: true } },
-    name: { type: "string" },
-    contextWindow: { type: "number" },
+    name: { type: "string", meta: {} },
+    contextWindow: { type: "number", meta: {} },
   },
 } as const;
 export const DEEPSEEK_SETTINGS_SCHEMA = {
@@ -26,7 +37,9 @@ export const DEEPSEEK_SETTINGS_SCHEMA = {
   dict: {
     apiKeyEnv: { type: "string", meta: { default: "DEEPSEEK_OFFICIAL_API_KEY", role: "credential-ref", volatile: true } },
     baseURL: { type: "string", meta: { default: "https://api.deepseek.com/v1" } },
-    models: { type: "list", inner: DEEPSEEK_MODEL_SCHEMA, meta: { default: DEPLOYMENT_MODELS.map(model => ({ id: model.id, name: model.label, contextWindow: model.contextWindow })) } },
+    // The official editor renders the control. Think exposes no owner-selectable retry mode.
+    retryPolicy: { type: "union", list: [] as never[], meta: {} },
+    models: { type: "array", inner: DEEPSEEK_MODEL_SCHEMA, meta: { default: DEPLOYMENT_MODELS.map(model => ({ id: model.id, name: model.label, contextWindow: model.contextWindow })) } },
   },
   meta: { default: {} },
 } as const;

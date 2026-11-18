@@ -7,21 +7,21 @@ The selected items 1–8, 14–18 and 28 form 14 logical bundles and 28 runtime 
 | Item | Bundle | Behavior and authority |
 | --- | --- | --- |
 | 1 | DshFast Waffo Pancake payments | Hosted checkout, signed portal, order/subscription and refund-state synchronization; raw signed webhooks, D1 idempotency and ownership validation. Owners read their orders; administrators read aggregates. |
-| 2 | DshFast Email | Cloudflare Email / Resend verification, password recovery, newsletter confirmation and contact messages. No arbitrary-recipient public send API. |
+| 2 | DshFast Email | Cloudflare Email verification, password recovery, newsletter confirmation and contact messages. No arbitrary-recipient public send API. |
 | 3 | DshFast Google sign-in | Official Better Auth Google OAuth, deployment callback origin and disabled automatic cross-account linking. Unconfigured providers remain unavailable. |
 | 4 | DshFast Account profile | Name, owned R2 image avatar and password changes revoking other sessions. A name-only save preserves the existing avatar. |
 | 5 | DshFast User management | Paginated search, ban/unban, role labels and session revocation. Only `SITE_ADMIN_USER_IDS` grants administrative authority. |
 | 6 | DshFast API keys | Owner create/list/revoke, raw key returned once, stored hash, expiry, rate limits and `profile:read`. Keys never substitute for browser sessions. |
 | 7 | DshFast Plan access | Worker `entitlements.authorize` checks verified Waffo Pancake orders and denies unavailable, expired or refunded access. Consuming business plugins must enforce it server-side. |
-| 8 | Cloudflare Files | Existing R2, upload, pagination, owner download/delete and constrained raster preview. 10 MiB per file, 100 MiB / 200 entries per account with atomic D1 quota reservation. |
-| 14 | DshFast Newsletter | Resend contacts, waitlist email confirmation, owner status/unsubscribe. Public submissions require consent and server-verified Turnstile. |
+| 8 | Cloudflare R2 File Storage | Existing R2, upload, pagination, owner download/delete and constrained raster preview. 10 MiB per file, 100 MiB / 200 entries per account with atomic D1 quota reservation. |
+| 14 | DshFast Newsletter | D1 subscription records, waitlist email confirmation, owner status/unsubscribe. Public submissions require consent and server-verified Turnstile. |
 | 15 | DshFast Contact | Verified messages to the deployment-selected support address, escaped HTML, bounded bodies, persistent limits and idempotency. |
 | 16 | DshFast Notifications | Payment-transaction outbox with on-demand Discord / Feishu delivery. Uncertain attempts require explicit administrator review to retry. No public relay. |
-| 17 | DshFast Crisp support | Loads Crisp only after an explicit configured support click; cleans up UI state and does not automatically forward account identity. |
-| 18 | Cloudflare KV cache | Bounded TTL, `public:` namespace and administrator single-key invalidation. Never use for sessions, payments, authorization or private data. |
+| 17 | DshFast Crisp support | Opens the configured Crisp chat in a separate tab on request. Only the public website ID travels in the link. |
+| 18 | Cloudflare Workers KV Cache | Bounded TTL, `public:` namespace and administrator single-key invalidation. Never use for sessions, payments, authorization or private data. |
 | 28 | DshFast Operations | Administrator counts from real D1 users, orders, subscriptions, refunds and email states. Missing tables are unavailable, not demo charts or invented zeros. Currency amounts are not mixed. |
 
-The `cloudflare-worker-` package prefix identifies the runtime plane. Display names identify the capability: owned SaaS features use DshFast, while R2 files and KV cache use Cloudflare. Waffo Pancake and Resend are not labeled as Cloudflare products.
+The `cloudflare-worker-` package prefix identifies the runtime. The R2 file and Workers KV cache cards display their Cloudflare service names and the cloudmark. Waffo Pancake is a separate payment provider.
 
 ## Configuration
 
@@ -29,20 +29,24 @@ New SaaS feature switches and non-secret provider settings come from `saas` in `
 
 External providers default off. Profile, user management, API keys, files and operations use existing auth, D1 and R2; administration still requires configured IDs. KV requires an explicit existing namespace and does not create always-on infrastructure.
 
-| Capability | Non-secret settings | Worker Secrets |
+| Capability | Non-secret settings | Runtime binding or secret |
 | --- | --- | --- |
 | Account features | `userAdminEnabled`, `apiKeysEnabled`, `filesEnabled`, on by default | None |
-| Waffo Pancake | `waffoEnabled`, `waffoEnvironment` (test/prod), `waffoStoreId`, `waffoPlans` | `WAFFO_MERCHANT_ID`, `WAFFO_PRIVATE_KEY` |
-| Email | `emailEnabled`, `emailProvider`, `emailFrom`; Cloudflare also needs `emailCloudflareAccountId` | `EMAIL_CLOUDFLARE_API_TOKEN` or `RESEND_API_KEY` |
+| Waffo Pancake | `waffoEnabled`, `waffoReconcileWhenPaused`, `waffoEnvironment` (test/prod), `waffoStoreId`, `waffoPlans` | `WAFFO_MERCHANT_ID`, `WAFFO_PRIVATE_KEY` |
+| Email | `emailEnabled`, verified `emailFrom` | Native Worker binding `EMAIL`, restricted to the configured sender |
 | Verification | `emailVerificationRequired` | Email provider; required verification is never bypassed if mail is unavailable |
 | Google | `googleEnabled`, `googleClientId`; callback `AUTH_BASE_URL/api/auth/callback/google` | `GOOGLE_CLIENT_SECRET` |
 | Entitlements | `entitlementFeatures: [{id,planIds}]` referencing `waffoPlans` IDs | None |
-| Newsletter/contact | `newsletterEnabled`, `contactEnabled`, `contactSupportEmail`, `turnstileSiteKey` | `TURNSTILE_SECRET_KEY`; newsletter also requires `RESEND_API_KEY` |
+| Newsletter/contact | `newsletterEnabled`, `contactEnabled`, `contactSupportEmail`, `turnstileSiteKey` | `TURNSTILE_SECRET_KEY` for public form submission |
 | Notifications | `notificationsEnabled` | `DISCORD_WEBHOOK_URL`, `FEISHU_WEBHOOK_URL`; either or both |
 | Crisp | `crispEnabled`, `crispWebsiteId` | None; website ID is public |
 | KV | `cacheEnabled`, `cacheNamespaceId` | None |
 
-Waffo Pancake accepts only server-declared `{id,name?,productId,type,currency}` plans. Clients cannot supply amounts, merchants or product IDs. A real merchant sandbox checkout and current GraphQL response contract still need merchant verification; signed fixtures are not a live purchase. Email acceptance is not inbox delivery.
+Waffo Pancake accepts only server-declared `{id,name?,productId,type,currency}` plans. Clients cannot supply amounts, merchants or product IDs. A real merchant sandbox checkout and current GraphQL response contract still need merchant verification; signed fixtures are not a live purchase. An accepted email has a Cloudflare message ID. Confirm delivery separately by opening the message in an authorized inbox.
+
+Plan access reads verified orders from D1 for the configured environment, merchant and store. Disabling checkout or rotating its signing key leaves those records available for authorization. Refunds and expired subscriptions revoke access under the same rules.
+
+A Staging Worker can use its `workers.dev` address before the product has a domain. Leave `emailEnabled` and `newsletterEnabled` off until the operator has verified a sending domain in Cloudflare Email Sending and designated a test mailbox. Then set the sender, enable the features and test the delivered confirmation link and the owner's unsubscribe action. The Worker URL and sending domain can differ.
 
 ## Schema and deployment
 
@@ -50,7 +54,7 @@ Plugins adding persistent tables own `schema.sql`. `pnpm --dir apps/web schema:p
 
 Existing D1/R2 are shared, with KV bound only when enabled. No Containers, VMs, polling queues or always-on compute are added. Notifications run during webhook processing or an administrator retry; verified payment access does not depend on notification delivery. Apply the outbox schema before enabling notifications; a missing table fails the atomic webhook transaction for retry. Credentials never enter clients, plugin settings, logs or public inventories.
 
-For uncertain confirmation or unsubscribe outcomes, the newsletter panel lets an administrator reconcile after verifying the original request ended and waiting at least 60 seconds. It reads actual Resend state and unlocks through a version check instead of blindly repeating a contact write.
+D1 stores confirmed memberships and opt-outs independently of expiring confirmation tokens. Verified owners can read and withdraw their subscription while new signups are paused. When retiring a former contact provider, reconcile any existing list and its consent evidence before cutover. Only confirmed consent can be imported.
 
 ## Verification boundaries
 

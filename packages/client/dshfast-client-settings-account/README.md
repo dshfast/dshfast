@@ -2,17 +2,15 @@
 
 [中文](README.zh.md) | English
 
-Application scope: the default workbench loads after sign-in. Signed-out states described below are component or Host contracts exercised in isolation.
-
 `@dshfast/client-settings-account` is a complete runtime fork of the official account settings plugin. It preserves the account identity, balance, bonus balance, usage and top-up UI, adding one unavailable presentation explicitly selected by the Host. A separate account-launcher plugin still provides DshFast local sign-in.
 
 ## Official source and reuse decision
 
 - Official package: `@deepseek-ai/dsh-client-ui-settings-account`.
-- Sole source: `.submodules/deepseek-harness/packages/client/ui-settings-account`, pinned to `dsh-v0.2.2-rc.1`, commit `66491b05e3f05ad35bcdd4f6cd7ed26041d9e3db`, under the MIT license.
+- Sole source: `.submodules/deepseek-harness/packages/client/ui-settings-account`, pinned to `dsh-v0.2.2-rc.5`, commit `9c2670d3bce5275e0d1610272958121af87787bb`, under the MIT license.
 - The full `src/` and `locale/` trees, image assets inside the source tree, and upstream license are retained. The upstream checkout is not modified.
 
-Mounting the official plugin or reusing its exported `AccountSection` renders a centered sign-in prompt when genuinely signed out with no authorization in progress. The official component has no presentation parameter that shows complete account cards in this state. This fork exposes an optional full-unavailable presentation. The default application mounts account settings only after sign-in. The default branch, original registration, dictionaries and original CSS remain unchanged; it does not introduce a separate account UI.
+Mounting the official plugin or reusing its exported `AccountSection` renders a centered sign-in prompt when genuinely signed out with no authorization in progress. The official component has no presentation parameter that shows complete account cards in this state. The user explicitly requested the complete account content with only unavailable actions greyed out. This package therefore forks the complete official runtime and adds the smallest presentation parameter. The default branch, original registration, dictionaries and original CSS remain unchanged; it does not introduce a separate account UI.
 
 ## Presentation and permissions
 
@@ -35,3 +33,5 @@ The composition ID is `client:settings-account`, with `origin: fork` and order `
 [host-adaptations.json](host-adaptations.json) records every difference: `AccountSection.tsx` changes, with a new stable entry and unavailable-state stylesheet. One type-only import in `AccountOnboarding.tsx` follows the deployed model-provider fork to avoid redeclaring the `settings.models` namespace from its disabled original; it does not change runtime UI or behavior. Re-audit these changes and source export contracts when upgrading the upstream pin.
 
 Run `node --test packages/client/dshfast-client-settings-account/tests/*.test.mjs` to verify provenance, license, the complete file inventory and reversed adaptations. Images, original CSS and dictionaries are compared as binary data. The application's account acceptance covers account states, disabled interactions and rendered comparisons of the default branch. This package does not implement Platform sign-in, billing or anonymous private-data access.
+
+Signed-in Feedback checks the same-origin Contact status when the menu opens. It opens the site-owned Contact plugin when ready; otherwise the menu explains its unavailability.

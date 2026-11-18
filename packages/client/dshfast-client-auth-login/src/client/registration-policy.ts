@@ -1,7 +1,7 @@
 export type RegistrationPolicy = "loading" | "enabled" | "closed" | "unavailable";
 export interface AuthPolicy {
   readonly registration: RegistrationPolicy;
-  readonly email: { readonly enabled: boolean; readonly ready: boolean; readonly provider: "cloudflare" | "resend" | null };
+  readonly email: { readonly enabled: boolean; readonly ready: boolean; readonly provider: "cloudflare" | null };
   readonly passwordResetEnabled: boolean;
   readonly emailVerificationEnabled: boolean;
   readonly emailVerificationRequired: boolean;
@@ -24,7 +24,7 @@ export async function readAuthPolicy(fetcher: typeof fetch, signal?: AbortSignal
     if (typeof value !== "object" || value === null || !("signUpEnabled" in value)) return UNAVAILABLE_AUTH_POLICY;
     const record = value as Record<string, unknown>;
     const mail = record.email && typeof record.email === "object" ? record.email as Record<string, unknown> : {};
-    const provider = mail.provider === "cloudflare" || mail.provider === "resend" ? mail.provider : null;
+    const provider = mail.provider === "cloudflare" ? mail.provider : null;
     const ready = mail.enabled === true && mail.ready === true && provider !== null;
     return { registration: value.signUpEnabled === true ? "enabled" : value.signUpEnabled === false ? "closed" : "unavailable",
       email: { enabled: mail.enabled === true, ready, provider },

@@ -2,8 +2,6 @@
 
 中文 | [English](README.md)
 
-组合范围：默认应用只在登录后加载工作台。以下未登录分支属于组件或 Host 的独立契约，仅在隔离测试中使用。
-
 本插件向官方 dsh 客户端提供 Workers Host 服务。UI 布局和交互由官方插件负责，服务适配不复制官方源码。
 
 访问服务直接挂载原样官方 `dsh-api-remote-access/client` 与 Typert registry。接缝内部隔离的原样官方 Gateway 是真实 Connection 的唯一 generation owner，负责 `$events`、断连恢复和生成式 `$mount`；现有 Host namespace 由 Cordis facade 保留。官方生成器从固定子模块生成声明及 `/remote` 运行模块到忽略的 `.artifacts/typecheck`，不修改或复制上游源码。生成目录的第三方依赖按 Vite browser/import 条件解析到应用安装，不改写或 externalize 生成模块。Host 按认证用户解析真实 owner DO 后才发送访问 baseline，客户端在 baseline 到达前没有权限；共享非 owner Peer/grants 尚未实现，不伪造。旧 wire-bootstrap 保留为禁用库存。访问快照与智能体工具权限相互独立。
@@ -26,7 +24,7 @@ node --experimental-strip-types packages/client/dshfast-client-session-adapter/t
 
 固定版本升级时必须重新审查 `dshfast.reuse.sourceEntries`。完整复用说明见 [REUSE.md](REUSE.zh.md)。
 
-凭据读取/写入直接返回 Host 结果，缺少传输或网络失败不会伪装成空配置或成功写入。旧的未注册 `sessions` 假实现已删除，实际会话生命周期归官方 api-session-controller。插件运行时库存来自实时 composition inspection，保留禁用原件、来源和观察到的 fiber 状态。官方设置中的内置插件页面展示完整客户端、Worker 与 Think 库存；插件页按功能展示自有组件，同时列出固定上游目录中的可选插件包。
+模型编辑器将 Host 中账号保存的密钥视为官方 `file` 来源，显示固定掩码，并按 Host 的写权限允许删除，缺少传输或网络失败不会伪装成空配置或成功写入。旧的未注册 `sessions` 假实现已删除，实际会话生命周期归官方 api-session-controller。插件运行时库存来自实时 composition inspection，保留禁用原件、来源和观察到的 fiber 状态。官方设置中的内置插件页面展示完整客户端、Worker 与 Think 库存；插件页按功能展示自有组件，同时列出固定上游目录中的可选插件包。
 
 日志反馈服务尚未实现，所有官方反馈入口保持可见禁用，Remote 和 `/feedback` 明确拒绝。settings sidecar helper 的双层 Result、版本冲突与 CAS 回归保留为未挂载协议测试，不代表日志反馈能力。
 
@@ -92,8 +90,20 @@ Cloudflare AI Gateway 通过官方 `BundleInfo.rows` 合并为一个管理入口
 
 显示范围不读取 L1 白名单；L1 只决定操作权限。必需组件使用 `managementPolicy:required`，Worker 组件使用 `deployment`，由现有标记 fork 的禁用开关与中性说明呈现；服务端权限边界保持不变。客户端与 Worker 使用实际观察到的状态；Think 只呈现组合声明和账号选择，fiber 保持 null。子智能体继续明确标为不可用，不将只读、停用或未适配混为一谈。已认证库存缺少声明的客户端或 Worker 时返回错误，不静默丢行或伪造状态。
 
-登录后，官方设置页的全局分组展示实际观察到的客户端和 Worker 条目，会话分组展示已声明的 Think 组件，包括 DeepSeek 提供者。官方原件与原版预设保持原样；显示元数据只为自有组件补充简短中英文名称、用途和已有 Cloudflare 图标。生成器检查分组覆盖及漂移；回归独立枚举源码声明，验证所有声明组件各出现一次、元数据覆盖、停用状态、只读调用无 HTTP 修改以及库存失败路径。
+登录后，官方设置页的全局分组展示实际观察到的客户端和 Worker 条目，会话分组展示已声明的 Think 组件，包括 DeepSeek 提供者。官方原件与原版预设保持原样；自有组件的显示元数据提供中英文名称、说明和图标。生成器检查分组覆盖及漂移；回归独立枚举源码声明，验证所有声明组件各出现一次、元数据覆盖、停用状态、只读调用无 HTTP 修改以及库存失败路径。
 
-自有插件的显示名称统一使用品牌前缀：通用自有实现及官方 fork 使用 `DshFast`，Cloudflare 集成（Gateway、R2、KV 及 Cloudflare 基础设施组件）使用 `Cloudflare`。该前缀表示功能归属，不表示由 Cloudflare 官方发布。中英文列表、详情与设置库存共用同一份元数据；官方原版名称、包名、组合 ID、来源字段和已保存的控制状态不变。
+以下五张插件卡片使用 Cloudflare 橙云图标，标题写明直接提供该能力的技术。
+
+| 插件卡片 | 技术用途 |
+| --- | --- |
+| Cloudflare AI Gateway | 通过已配置的网关发送平台模型请求。 |
+| Cloudflare Think 网页抓取 | 通过 Think 的抓取工具读取允许访问的网址。 |
+| Cloudflare Durable Objects 会话记忆 | 使用当前会话所属 Durable Object 的 SQLite 存储经用户批准的事实。 |
+| Cloudflare Workers KV 缓存 | 使用 Workers KV 保存公开缓存项。 |
+| Cloudflare R2 文件存储 | 使用 R2 存储私有文件，使用 D1 保存文件记录。 |
+
+组件的名称和图标也遵循这项规则。例如，公开页面浏览统计组件写明 Google Analytics 4 并使用站点图标。请求路由等应用功能即使运行在 Workers 上也使用站点图标。中英文插件卡片、详情及设置页清单共用这些显示元数据。包元数据记录每个组件的实现来源。
 
 侧栏可用状态由 `navigationAccess` 提供：区分正在检查、未登录、已登录和检查失败，不修改官方 RemoteAccess。目录浏览、选择和创建在未确认登录时先在客户端拒绝，不发送私有请求；服务端仍核验所有者权限。
+
+底座通过目录图标元数据，为使用站点品牌的插件包和组件提供与网站同源的鲸鱼图标。生成清单与运行 `--check` 时会生成或校验鲸鱼资源。

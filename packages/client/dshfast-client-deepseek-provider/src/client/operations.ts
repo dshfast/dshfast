@@ -38,7 +38,7 @@ export interface ModelsOperations {
    * @param value - the literal to store.
    * @returns the refusal message, or undefined once stored.
    */
-  storeCredential(ref: string, value: string): Promise<string | undefined>
+  storeCredential(ref: string, value: string, baseURL?: string): Promise<string | undefined>
   /**
    * Remove one credential reference (idempotent).
    * @param ref - credential reference name.
@@ -75,8 +75,9 @@ export interface ModelsOperations {
  */
 export function createModelsOperations(ctx: ClientContext): ModelsOperations {
   return {
-    storeCredential: async (ref, value) => {
-      const response = await ctx.remote.credentials.set(ref, value)
+    storeCredential: async (ref, value, baseURL) => {
+      const credentials: { set(ref: string, value: string, baseURL?: string): ReturnType<typeof ctx.remote.credentials.set> } = ctx.remote.credentials
+      const response = await credentials.set(ref, value, baseURL)
       return response.ok ? undefined : response.error.message
     },
     removeCredential: async (ref) => {

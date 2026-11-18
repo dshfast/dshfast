@@ -1,4 +1,4 @@
-import { PaymentError, type PaymentConfig, type PaymentPlan } from './config.ts';
+import { ledgerScope, PaymentError, type PaymentConfig, type PaymentEnv, type PaymentPlan } from './config.ts';
 export interface CheckoutRow {
   scope: string; id: string; user_id: string; request_key: string; request_hash: string;
   plan_id: string; product_id: string; kind: PaymentPlan['type']; currency: string; created_at: number;
@@ -17,10 +17,16 @@ export function accountOrder(row: OrderRow, now = Date.now()): AccountOrder {
     periodEnd: row.period_end, refunded: row.refunded === 1,
     entitled: row.eligible === 1 && !row.superseded_by && (row.kind === 'one_time' || (row.period_end !== null && Date.parse(row.period_end) > now)) };
 }
+export async function allowsVerifiedPlan(env: unknown, user: string, planIds: readonly string[]): Promise<boolean> {
+  const ledger = ledgerScope((env ?? {}) as PaymentEnv);
+  if (!ledger) throw new PaymentError(503, 'payments_unavailable');
+  return new PaymentStore(ledger).allows(user, planIds);
+}
+
 export class PaymentStore {
-  readonly config: PaymentConfig;
+  readonly config: Pick<PaymentConfig, 'db' | 'scope'>;
   private readonly db: D1DatabaseSession;
-  constructor(config: PaymentConfig) { this.config = config; this.db = config.db.withSession("first-primary"); }
+  constructor(config: Pick<PaymentConfig, 'db' | 'scope'>) { this.config = config; this.db = config.db.withSession("first-primary"); }
   private statement(sql: string, ...values: (string | number | null)[]) { return this.db.prepare(sql).bind(...values); }
   async reserveCheckout(user: string, key: string, hash: string, plan: PaymentPlan): Promise<CheckoutRow> {
     const id = crypto.randomUUID();

@@ -4,6 +4,7 @@
   "planes": {
     "client": [
       "@dshfast/client-site-config",
+      "@dshfast/client-brand",
       "@dshfast/client-global-settings",
       "@dshfast/client-google-analytics"
     ],
