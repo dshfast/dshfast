@@ -5,7 +5,7 @@ import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client';
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store';
 import { configLedgerSource } from '@deepseek-ai/dsh-client-ui-plugin-manager/src/client/config-ledger.ts';
 import { SettingsForm, SettingsValueField, Switch } from '@deepseek-ai/dsh-client-ui-primitives';
-import fieldCss from '@deepseek-ai/dsh-client-ui-primitives/src/settings-form/fields.module.css';
+import fieldCss from '@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/fields.module.css';
 import { apply } from '../../../../packages/client/dshfast-client-global-settings/src/client/index.ts';
 import type { GlobalSettingsStore } from '../../../../packages/client/dshfast-client-global-settings/src/client/settings-store.ts';
 

@@ -1,6 +1,9 @@
 /** Host persistence seam around the complete pinned permission service. */
 import { Context } from '@deepseek-ai/cordis';
-import SessionStore, { Session, SessionId, type SessionEvent } from '@deepseek-ai/dsh-session';
+import { brandString } from '@deepseek-ai/dsh-brand';
+import { buildSessionHeader, checkSessionLog, SessionId, type Session, type SessionEvent } from '@deepseek-ai/dsh-session';
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data';
+import SessionStore, { Session as StoreSession } from '@deepseek-ai/dsh-session-store';
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection';
 import ApprovalService from '@deepseek-ai/dsh-user-approval';
 import { APPROVAL_POLICIES } from '@deepseek-ai/dsh-user-approval';
@@ -11,8 +14,7 @@ import { SANDBOX_MODES } from '@deepseek-ai/dsh-sandbox-policy';
 import { PermissionPresetService, PERMISSION_COMMAND } from './presets.ts';
 import { PERMISSION_PRESETS, DEFAULT_PERMISSION_PRESET } from './settings.ts';
 import { parseCommand } from '@deepseek-ai/dsh-commands';
-import { CommandId } from '@deepseek-ai/dsh-commands/brand';
-import type { CommandDescriptor, CommandExecution } from '@deepseek-ai/dsh-commands/types';
+import type { CommandDescriptor, CommandExecution, CommandId } from '@deepseek-ai/dsh-commands/types';
 import { LogicalR2PermissionExecutor, type PermissionSnapshot } from './executor.ts';
 import type { PermissionCatalog } from './types.ts';
 
@@ -89,7 +91,11 @@ export async function createPermissionRuntime(): Promise<PermissionRuntime> {
   const service = permission;
   const hydrate = (id: string, events: readonly SessionEvent[] | null): Session => {
     if (events !== null) validatePolicyFacts(events);
-    return events === null ? Session.create(SessionId(id)) : Session.create(SessionId(id), events);
+    const sessionId = SessionId(id);
+    const data = events === null
+      ? new ArraySessionData(checkSessionLog(sessionId, undefined, undefined, undefined, 'snapshot'))
+      : new ArraySessionData(checkSessionLog(sessionId, buildSessionHeader(sessionId), structuredClone(events), undefined, 'detached'));
+    return StoreSession.fromData(data, { mode: events === null ? 'create' : 'restore' });
   };
   const read = (session: Session): PermissionSnapshot => ({
     currentValue: service.current(session),
@@ -124,7 +130,7 @@ export async function createPermissionRuntime(): Promise<PermissionRuntime> {
     executeCommand(id, events, line, idValue, attachmentCount) {
       const parsed = parseCommand(line);
       if (parsed?.name !== 'permission') return undefined;
-      const commandId = CommandId(idValue);
+      const commandId = brandString<CommandId>(idValue);
       let execution!: CommandExecution;
       const changed = change(id, events, (session, port) => {
         session.append('command/run', { commandId, name: parsed.name, args: parsed.rawInput, source: { kind: 'user' } });

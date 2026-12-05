@@ -23,9 +23,9 @@ export function createAnonymousModelsHost(copy: ModelsCopy) {
     status: 'ready', error: null, credentialError: null, writable: false,
     rows: [
       { entry: { provider: 'deepseek-official', displayName: 'DeepSeek', settingsNs: 'llm-deepseek', settingsPath: [], active: false },
-        configured: false, removable: false, apiKeyEnv: undefined, credential: undefined },
+        configured: false, removable: false, adapterNs: 'llm-deepseek', apiKeyEnv: undefined, credential: undefined },
       { entry: { provider: 'cloudflare-ai-gateway', displayName: 'Cloudflare AI Gateway', settingsNs: 'llm-cloudflare-gateway', settingsPath: [], active: false },
-        configured: false, removable: false, apiKeyEnv: undefined, credential: undefined },
+        configured: false, removable: false, adapterNs: 'llm-cloudflare-gateway', apiKeyEnv: undefined, credential: undefined },
     ],
     namespaces: publicModelNamespaces(),
   }

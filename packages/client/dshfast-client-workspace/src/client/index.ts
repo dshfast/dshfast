@@ -3,7 +3,7 @@ import { createNavigationView } from '@dshfast/client-session-adapter/navigation
 import { navigationAllowed, navigationSource, requireNavigation } from './access.ts'
 // Shared service/slot declarations retain the official package identity.
 import type { ArchiveNotice } from '@deepseek-ai/dsh-client-ui-workspace/client'
-import { IconEditOutlineRegular, IconTrashOutlineRegular, IconPinFillRegular, IconPinOutlineRegular, IconUnarchiveOutlineRegular, IconArchiveOutlineRegular, IconBranchOutlineRegular, IconCopyOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconEditOutlineRegular, IconTrashOutlineRegular, IconPinFillRegular, IconPinOutlineRegular, IconUnarchiveOutlineRegular, IconArchiveOutlineRegular, IconBranchOutlineRegular, IconCopyOutlineRegular, IconMailReadOutlineRegular, IconMailUnreadOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SessionMenu } from './session-actions/SessionMenu.tsx'
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 /**
@@ -25,14 +25,16 @@ import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
  */
 import type {} from '@deepseek-ai/dsh-client-product-analytics/client'
 import type { Context } from '@deepseek-ai/cordis'
+import type { SyncedConfig } from '@deepseek-ai/dsh-client-config/types'
+import type { WorkspaceNavigationConfig } from '../types.ts'
 import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ISessions, SessionForkError } from '@deepseek-ai/dsh-api-session-controller/client'
 import type {
   IWorkspaces, SessionActivity, WorkspaceArchiveError, WorkspaceId, WorkspaceSnapshot,
 } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
+import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 // Type-only: pulls the Controller service merges.
 import type {} from '@deepseek-ai/dsh-api-session-controller/client'
@@ -44,6 +46,8 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 // Type-only: pulls the Session root standard-hook merge.
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+// Type-only: pulls the useSessionStatus root standard-hook merge.
+import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
 import {
   type ArchiveSessionInjected, type DirectoryFlowSlotName, type ForkSessionInjected, menuOpenStateFactory, type PinSessionInjected,
   type SessionArchiveConfirmInjected, type SessionArchiveConfirmRequest,
@@ -67,7 +71,7 @@ import { en, ja, es, fr, de, ru, pt, zh, type WorkspaceKey } from './locales.ts'
 export type { StartSessionOptions, UiWorkspace } from './navigation.ts'
 export type {
   DirectoryFlowOwnerProps, DirectoryFlowSlotName, DirectoryPickingHooks, DirectoryPickingInjected,
-  MenuOpenState, RowToast, SessionRenameTarget, SessionRowOwnerProps, UseMenuOpenState, WorkspaceBrowserInjected,
+  MenuOpenState, RowToast, SessionDragType, SessionRenameTarget, SessionRowOwnerProps, UseMenuOpenState, WorkspaceBrowserInjected,
   SessionRowScheduleOwnerProps,
   WorkspaceBrowserProps,
   WorkspacePickerInjected, WorkspacePickerInput, WorkspacePickerProps,
@@ -76,8 +80,7 @@ export type { WorkspaceKey } from './locales.ts'
 
 export type { ArchiveNotice } from '@deepseek-ai/dsh-client-ui-workspace/client'
 
-
-
+const DEFAULT_RECENT_VIEW_LIMIT: ObservableSnapshot<number | undefined> = createSnapshotStore<number | undefined>(10)
 
 /** Dictionary namespace owned by this plugin. */
 const NS = 'workspace'
@@ -89,9 +92,12 @@ const NS = 'workspace'
  * (loading/prefetch metadata, never apply sequencing) and neither owner
  * provides a waitable service. apply therefore depends on each slot
  * declaration through `slots.inject()` instead of assuming order.
+ * `uiSession.sessionStatus` provides the `useSessionStatus` hook the browser rows render with, so the plugin unloads
+ * and reloads with it.
  */
 export const inject = ['contextMenus',
   'navigationAccess', 'slots', 'sessions', 'workspaces', 'locale', 'remote', 'remote.directoryPicker', 'layout', 'shortcuts', 'remoteAccess',
+  'uiSession', 'uiSession.sessionStatus',
 ]
 
 /**
@@ -99,8 +105,9 @@ export const inject = ['contextMenus',
  * ledger. Inject factories return plain callbacks; data reads use the
  * framework's global hooks.
  * @param ctx - client root context.
+ * @param config - Host-synced navigation configuration.
  */
-export function apply(ctx: Context): void {
+export function apply(ctx: Context, config?: Partial<SyncedConfig<WorkspaceNavigationConfig>>): void {
   const access = ctx.navigationAccess
   const availability = createNavigationView(access, ctx.locale)
   const allowed = () => navigationAllowed(access)
@@ -109,6 +116,9 @@ export function apply(ctx: Context): void {
     if (access.getSnapshot() === 'anonymous') requestLogin()
     else if (allowed()) action()
   }
+  const recentViewLimit = config?.recentViewLimit !== undefined && typeof config.recentViewLimit.subscribe === 'function'
+    ? config.recentViewLimit
+    : DEFAULT_RECENT_VIEW_LIMIT
   const sessions = ctx.get('sessions') as ISessions
   const workspaces = ctx.get('workspaces') as IWorkspaces
   // One viewing-store instance, created here as ui-layout does for its layout
@@ -121,7 +131,7 @@ export function apply(ctx: Context): void {
   let toastSeq = 0
   const notify = (toast: RowToast): void => { if (allowed()) rowToast.set({ ...toast, seq: ++toastSeq }) }
   const uiWorkspace = new UiWorkspaceService(
-    ctx, ctx.remote.directoryPicker, workspaces, sessions, viewInstance.actions, notify,
+    ctx, ctx.remote.directoryPicker, workspaces, sessions, viewInstance.actions, notify, recentViewLimit,
   )
   const visibleWorkspaces = navigationSource<WorkspaceSnapshot>(access, workspaces.list, {
     items: [], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'pending', error: null,
@@ -164,6 +174,10 @@ export function apply(ctx: Context): void {
   // Registry-global sets as Sets, rebuilt only when the Workspace snapshot changes.
   const pinnedSet = derive(visibleWorkspaces, snapshot => new Set<SessionId>(snapshot.pinnedSessionIds))
   const archivedSet = derive(visibleWorkspaces, snapshot => new Set<SessionId>(snapshot.archivedSessionIds))
+  const markSession = (sessionId: SessionId, unread: boolean): void => {
+    if (!allowed()) return
+    ctx.uiSession.sessionStatus.mark(sessionId, unread).catch(() => { if (allowed()) notify({ kind: 'readingFailed' }) })
+  }
   // Plugin-private facts the row actions and their overlay surfaces share:
   // the pending rename request and the notice on display. Each business
   // writes through its own injected callback and the surface reads through
@@ -232,7 +246,7 @@ export function apply(ctx: Context): void {
     unarchiveSession,
   })
   installWorkspaceShortcuts(ctx, uiWorkspace, shortcutControls, archiveInjected().archiveSession,
-    (reason) => { notify({ kind: 'shortcutForkFailed', reason }) })
+    (reason) => { notify({ kind: 'shortcutForkFailed', reason }) }, markSession)
   const archiveConfirmInjected = (): SessionArchiveConfirmInjected => ({
     hooks: { archiveRequest },
     settleSessionArchive: () => { archiveRequest.set(null) },
@@ -295,6 +309,7 @@ export function apply(ctx: Context): void {
       'workspace.pin': IconPinOutlineRegular, 'workspace.unpin': IconPinFillRegular,
       'workspace.archive': IconArchiveOutlineRegular, 'workspace.unarchive': IconUnarchiveOutlineRegular,
       'workspace.fork': IconBranchOutlineRegular, 'workspace.copy': IconCopyOutlineRegular,
+      'workspace.markRead': IconMailReadOutlineRegular, 'workspace.markUnread': IconMailUnreadOutlineRegular,
     })) yield ctx.slots.register({ name: 'contextMenu.icon', key }, Icon)
   })
   ctx.effect(() => ctx.contextMenus.register({
@@ -308,6 +323,39 @@ export function apply(ctx: Context): void {
       ? [{ id: 'delete', label: ctx.locale.bind(NS)('delete.workspace'), icon: { key: 'workspace.delete' }, danger: true, separatorBefore: true,
         run: () => { requestWorkspaceAction(workspaceId, displayTitle, 'delete') } }] : [],
   }), 'workspace: delete menu action')
+  // Archives every unarchived Session of the Workspace regardless of the current
+  // list filter; a Host refusal for running work archives none of them.
+  const archiveAllSessions = (workspaceId: WorkspaceId): void => {
+    uiWorkspace.archiveAllSessions(workspaceId).then((archived) => {
+      if (!allowed()) return
+      notify({ kind: 'workspaceSessionsArchived', count: archived.length })
+      if (archived.length > 0) ctx.emit('workspace/sessions-archived', archived)
+    }).catch((reason: unknown) => {
+      if (!allowed()) return
+      // Client plugin bundles do not share error-class identity, so the check goes by name.
+      const failure = reason instanceof Error && reason.name === 'WorkspaceArchiveError'
+        ? (reason as WorkspaceArchiveError).rpcError
+        : undefined
+      if (failure?.code === 'workspace/sessions-active') {
+        notify({ kind: 'workspaceSessionsActive', count: failure.details.sessions.length })
+        return
+      }
+      console.warn('workspace sessions archive rejected:', reason)
+      notify({ kind: 'workspaceSessionsArchiveFailed' })
+    })
+  }
+  ctx.effect(() => ctx.contextMenus.register({
+    id: 'workspace.archiveAllSessions', target: 'workspace', order: 250,
+    resolve: ({ workspaceId }) => {
+      if (!allowed() || !ctx.remoteAccess.source('workspace', workspaceId, 'workspace/archiveAllSessions').getSnapshot()) return []
+      const snapshot = workspaces.list.getSnapshot()
+      const archived = new Set(snapshot.archivedSessionIds)
+      const members = snapshot.items.find(row => row.workspaceId === workspaceId)?.sessionIds ?? []
+      return [{ id: 'archiveAllSessions', label: ctx.locale.bind(NS)('menu.archiveAllSessions'),
+        icon: { key: 'workspace.archive' }, disabled: members.every(id => archived.has(id)),
+        run: () => { archiveAllSessions(workspaceId) } }]
+    },
+  }), 'workspace: archive sessions menu action')
   ctx.effect(() => access.subscribe(() => {
     if (allowed()) return
     shortcutControls.closeAdd()
@@ -340,7 +388,7 @@ export function apply(ctx: Context): void {
     requestAddWorkspace: () => accountAction(shortcutControls.add),
     closeAddWorkspace: shortcutControls.closeAdd,
     setDirectoryBusy: shortcutControls.directoryBusy,
-    hooks: { navigationAccess: availability, workspaceActionRequest, contextMenuTarget: ctx.contextMenus.active, directoryFlow: browserFlowSource, hostInfo,
+    hooks: { navigationAccess: availability, workspaceActionRequest, contextMenuOpener: ctx.contextMenus.opener, directoryFlow: browserFlowSource, hostInfo,
       workspaceShortcuts: shortcutControls.state, shortcuts: ctx.shortcuts.catalog },
   })
   const pickerInjected = (directoryFlow: HostObservable<boolean>) => (): WorkspacePickerInjected => ({
@@ -373,6 +421,7 @@ export function apply(ctx: Context): void {
   }, SessionMenu))
   registerSessionMenus(ctx, {
     ...pinInjected(), ...archiveInjected(), ...renameInjected(), ...forkInjected(), ...sessionIdInjected(),
+    markSession,
   })
   ctx.slots.inject('sidebar.workspaces.session.row.action', function* () {
     yield ctx.slots.register({ name: 'sidebar.workspaces.session.row.action', id: 'archive', order: 100, locale: NS, inject: archiveInjected }, ArchiveSessionRowButton)

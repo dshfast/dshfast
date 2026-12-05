@@ -7,8 +7,9 @@ import { registerOfficialSourceHooks } from '../../../../scripts/build/official-
 registerOfficialSourceHooks();
 const {
   OPTIONAL_BUNDLES, ON_DEMAND_BUNDLES, OFFICIAL_ON_DEMAND_CATALOG,
-  HIDDEN_BUNDLES, MORE_BUNDLES, EXTENSION_BUNDLES,
+  DESKTOP_ONLY_BUNDLES, HIDDEN_BUNDLES, MORE_BUNDLES, EXTENSION_BUNDLES,
 } = await import('@deepseek-ai/dsh-official-bundles');
+const shortName = name => (name.startsWith('@') ? name.slice(name.indexOf('/') + 1) : name).replace(/^dsh-(?:host-|client-)?/u, '');
 
 /** No application roster/generator participates in the expected catalog. */
 export function readOfficialPluginCatalog() {
@@ -43,10 +44,11 @@ export function readOfficialPluginCatalog() {
     const more = MORE_BUNDLES.indexOf(name);
     return more < 0 ? EXTENSION_BUNDLES.length : EXTENSION_BUNDLES.length + 1 + more;
   };
-  // The official controller sorts by name before the page's stable group rank.
-  const visible = bundles.map(bundle => bundle.name).filter(name => !HIDDEN_BUNDLES.has(name)).sort((a, b) => a.localeCompare(b));
+  // The official controller sorts by shortName before the page's stable group rank; web hides DESKTOP_ONLY_BUNDLES.
+  const isHiddenOnWeb = name => HIDDEN_BUNDLES.has(name) || DESKTOP_ONLY_BUNDLES.has(name);
+  const visible = bundles.map(bundle => bundle.name).filter(name => !isHiddenOnWeb(name)).sort((a, b) => shortName(a).localeCompare(shortName(b)));
   visible.sort((a, b) => rank(a) - rank(b));
-  return { bundles, more: visible, main: visible.filter(name => !MORE_BUNDLES.includes(name)), hidden: bundles.map(bundle => bundle.name).filter(name => HIDDEN_BUNDLES.has(name)) };
+  return { bundles, more: visible, main: visible.filter(name => !MORE_BUNDLES.includes(name)), hidden: bundles.map(bundle => bundle.name).filter(isHiddenOnWeb) };
 }
 
 export const LOCAL_MANAGEABLE_BUNDLES = [

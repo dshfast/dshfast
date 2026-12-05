@@ -110,7 +110,9 @@ for (const patchName of ['patches/example.patch', '.submodules/deepseek-harness/
     const pkg = join(f.root, 'tarball/package');
     f.write(join(pkg, 'package.json'), { name: 'example-lib', version: '1.0.0', main: 'index.js' });
     f.write(join(pkg, 'index.js'), 'module.exports = 1;\n');
-    execFileSync('tar', ['-czf', join(f.root, 'example-lib.tgz'), '-C', dirname(pkg), 'package']);
+    execFileSync('tar', ['--format', 'ustar', '-czf', join(f.root, 'example-lib.tgz'), '-C', dirname(pkg), 'package'], {
+      env: { ...process.env, COPYFILE_DISABLE: '1' },
+    });
     const patch = 'diff --git a/index.js b/index.js\n--- a/index.js\n+++ b/index.js\n@@ -1 +1 @@\n-module.exports = 1;\n+module.exports = 2;\n';
     f.write(join(f.base, patchName), patch);
     const sourceWorkspace = `packages:\n  - apps/web\npatchedDependencies:\n  "example-lib@1.0.0": ${patchName}\nstoreDir: .pnpm-store\n`;

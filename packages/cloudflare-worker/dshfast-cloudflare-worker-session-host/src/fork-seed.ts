@@ -1,5 +1,5 @@
 /** Exact official fork seeds; only the durable Think transcript is adapted. */
-import { buildForkSeed } from '@deepseek-ai/dsh-session/fork';
+import { buildForkSeed } from '@deepseek-ai/dsh-session';
 import { SessionSeq } from '@deepseek-ai/dsh-session/types';
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types';
 import { assistantStepMessageSource, buildSessionHistory } from '@dshfast/session-wire';

@@ -73,6 +73,12 @@ const slotListeners = new Map<string, Set<() => void>>();
 const dictionaries = new Map<string, any>();
 const translate = (namespace: string) => (key: string, values: Record<string, unknown> = {}) => {
   const dictionary = { ...commonCopy[locale], ...dictionaries.get(namespace)?.[locale] };
+  // Keep the adapted page untouched. Give the pinned reference the two reviewed
+  // spellings before rendering so layout, pixels and interactions stay comparable.
+  if (!adapted && namespace === "schedule.manager" &&
+      (key === "recommend.pluginCompat.description" || key === "recommend.pluginCompat.prompt")) {
+    dictionary[key] = dictionary[key].replace(/\bDSH\b/g, "dsh");
+  }
   return String(dictionary[key] ?? key).replace(/\{([^}]+)\}/g, (_, name) => String(values[name] ?? ""));
 };
 const emptySessions = { ids: [], byId: {}, phase: "ready", projectionsBySession: {} };
@@ -207,6 +213,8 @@ function ModelKeyboardFixture() {
   const dictionary = modelCopy[locale];
   return <section className="permission-fixture" style={{ paddingTop: 500 }}><ModelSelect
     locked={false} available directory={modelDirectory} load={() => {}}
+    useMobile={() => false}
+    useDocumentPortal={() => ({ children }: { children: React.ReactNode }) => <>{children}</>}
     t={((key: keyof typeof dictionary, values: Record<string, unknown> = {}) => String(dictionary[key]).replace(/\{([^}]+)\}/g, (_, name) => String(values[name] ?? ""))) as any}
     resolveText={(text: any) => typeof text === "string" ? text : text[locale] ?? text.en}
     renderSlot={(_name: any, _owner: any, options: any) => options?.fallback ?? null}

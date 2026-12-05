@@ -1,5 +1,5 @@
 {
-  "upstreamCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+  "upstreamCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
   "additions": [
     "src/client/entry.ts",
     "src/client/AccountAvailability.module.css",
@@ -86,8 +86,8 @@
       "changes": [
         {
           "reason": "Keep the Contact action visible and enable it only while the deployed support form is available.",
-          "before": "  useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount, renderSlot,\n  contactUs, showLogin, start, cancel, avatarFailed, t,\n}: AccountMenuProps) {\n",
-          "after": "  useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount, renderSlot,\n  contactUs, contactAvailable, supportUnavailable, showLogin, start, cancel, avatarFailed, t,\n}: AccountMenuProps) {\n"
+          "before": "  useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount,\n  contactUs, showLogin, start, cancel, avatarFailed, t,\n}: AccountMenuProps) {\n",
+          "after": "  useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount,\n  contactUs, contactAvailable, supportUnavailable, showLogin, start, cancel, avatarFailed, t,\n}: AccountMenuProps) {\n"
         },
         {
           "reason": "Keep the Contact action visible and enable it only while the deployed support form is available.",
@@ -96,8 +96,8 @@
         },
         {
           "reason": "Keep the Contact action visible and enable it only while the deployed support form is available.",
-          "before": "          ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },\n        { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineMedium size={16} /> },\n        ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]\n",
-          "after": "          ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },\n        { id: 'contact', label: <span title={canContact ? undefined : supportUnavailable?.()}>{t('contactUs')}</span>, disabled: !canContact, icon: <IconPaperPlaneOutlineMedium size={16} /> },\n        ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]\n"
+          "before": "          ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },\n        { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineRegular size={14} /> },\n        ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]\n",
+          "after": "          ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },\n        { id: 'contact', label: <span title={canContact ? undefined : supportUnavailable?.()}>{t('contactUs')}</span>, disabled: !canContact, icon: <IconPaperPlaneOutlineRegular size={14} /> },\n        ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]\n"
         }
       ]
     },

@@ -4,8 +4,8 @@ import { dependencyContractInput, validateDependencyContracts } from '../check-d
 const actual = dependencyContractInput();
 test('dependency contracts accept the actual pinned installation', () => assert.deepEqual(validateDependencyContracts(actual), []));
 const mutations = [
-  ['browser React outside the official pin', value => { value.app.dependencies.react = '19.3.1'; }],
-  ['installed ReactDOM outside the official pin', value => { value.installed['react-dom'] = '19.3.1'; }],
+  ['browser React outside the official pin', value => { value.app.dependencies.react = '19.2.4'; }],
+  ['installed ReactDOM outside the official pin', value => { value.installed['react-dom'] = '19.2.4'; }],
   ['incompatible browser React types', value => { value.app.devDependencies['@types/react'] = '^19.0.0'; }],
   ['server SDK leaking into the browser dependency environment', value => { value.app.dependencies.agents = '0.33.0'; }],
   ['disabled strict peer checks', value => { value.workspace.strictPeerDependencies = false; }],

@@ -3,7 +3,7 @@ import { Button, SettingsForm, SettingsValueField, Switch } from '@deepseek-ai/d
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client';
 import { SITE_SETTINGS_PUBLIC_PATHS } from '@dshfast/site-config/settings';
-import fieldCss from '@deepseek-ai/dsh-client-ui-primitives/src/settings-form/fields.module.css';
+import fieldCss from '@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/fields.module.css';
 import selectCss from '@deepseek-ai/dsh-client-ui-settings-models/src/client/ModelsSection.module.css';
 import css from './GlobalSettings.module.css';
 import { readDraft, type GlobalSettingsStore } from './settings-store.ts';

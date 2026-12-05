@@ -11,6 +11,62 @@
         "order": 0
       },
       {
+        "name": "@deepseek-ai/dsh-client-ui-dockkit",
+        "module": "@deepseek-ai/dsh-client-ui-dockkit/client",
+        "id": "client:ui-dockkit",
+        "origin": "upstream",
+        "order": 0
+      },
+      {
+        "name": "@deepseek-ai/dsh-client-ui-primitives",
+        "module": "@deepseek-ai/dsh-client-ui-primitives/client",
+        "id": "client:ui-primitives",
+        "origin": "upstream",
+        "order": 0
+      },
+      {
+        "name": "@deepseek-ai/dsh-client-ui-react",
+        "module": "@deepseek-ai/dsh-client-ui-react/client",
+        "id": "client:ui-react",
+        "origin": "upstream",
+        "order": 0
+      },
+      {
+        "name": "@deepseek-ai/dsh-client-ui-slots",
+        "module": "@deepseek-ai/dsh-client-ui-slots/client",
+        "id": "client:ui-slots",
+        "origin": "upstream",
+        "order": 0
+      },
+      {
+        "name": "@deepseek-ai/dsh-client-script-realm",
+        "module": "@deepseek-ai/dsh-client-script-realm/client",
+        "id": "client:script-realm",
+        "origin": "upstream",
+        "order": 1
+      },
+      {
+        "name": "@deepseek-ai/dsh-client-script-realm-iframe",
+        "module": "@deepseek-ai/dsh-client-script-realm-iframe/client",
+        "id": "client:script-realm-iframe",
+        "origin": "upstream",
+        "order": 2
+      },
+      {
+        "name": "@deepseek-ai/dsh-shared-texture",
+        "module": "@deepseek-ai/dsh-shared-texture/client",
+        "id": "client:shared-texture",
+        "origin": "upstream",
+        "order": 5
+      },
+      {
+        "name": "@deepseek-ai/dsh-client-ui-responsive",
+        "module": "@deepseek-ai/dsh-client-ui-responsive/client",
+        "id": "client:ui-responsive",
+        "origin": "upstream",
+        "order": 5
+      },
+      {
         "name": "@deepseek-ai/dsh-client-locale",
         "module": "@deepseek-ai/dsh-client-locale/client",
         "id": "client:locale",
@@ -119,6 +175,13 @@
         "order": 46
       },
       {
+        "name": "@deepseek-ai/dsh-client-ui-session-status",
+        "module": "@deepseek-ai/dsh-client-ui-session-status/client",
+        "id": "client:ui-session-status",
+        "origin": "upstream",
+        "order": 47
+      },
+      {
         "name": "@deepseek-ai/dsh-client-ui-layout",
         "module": "@deepseek-ai/dsh-client-ui-layout/client",
         "id": "client:layout",
@@ -143,11 +206,25 @@
         "disabled": true
       },
       "@dshfast/client-shell-extras",
+      {
+        "name": "@deepseek-ai/dsh-host-directory-picker-auto",
+        "module": "@deepseek-ai/dsh-host-directory-picker-auto/client",
+        "id": "client:directory-picker-auto",
+        "origin": "upstream",
+        "order": 59
+      },
       "@dshfast/client-rightbar-extra",
       {
         "name": "@deepseek-ai/dsh-client-ui-directory-picker-browse",
         "module": "@deepseek-ai/dsh-client-ui-directory-picker-browse/client",
         "id": "client:ui-directory-picker-browse",
+        "origin": "upstream",
+        "order": 59
+      },
+      {
+        "name": "@deepseek-ai/dsh-client-ui-directory-picker-native",
+        "module": "@deepseek-ai/dsh-client-ui-directory-picker-native/client",
+        "id": "client:ui-directory-picker-native",
         "origin": "upstream",
         "order": 59
       },
@@ -209,6 +286,13 @@
         "name": "@deepseek-ai/dsh-client-ui-chat",
         "module": "@deepseek-ai/dsh-client-ui-chat/client",
         "id": "client:ui-chat",
+        "origin": "upstream",
+        "order": 68
+      },
+      {
+        "name": "@deepseek-ai/dsh-client-ui-session-panel",
+        "module": "@deepseek-ai/dsh-client-ui-session-panel/client",
+        "id": "client:ui-session-panel",
         "origin": "upstream",
         "order": 68
       },
@@ -428,16 +512,37 @@
         "order": 99
       },
       {
-        "name": "@deepseek-ai/dsh-client-ui-settings-plugins",
-        "module": "@deepseek-ai/dsh-client-ui-settings-plugins/client",
-        "id": "client:ui-settings-plugins",
+        "name": "@deepseek-ai/dsh-client-ui-connector-account",
+        "module": "@deepseek-ai/dsh-client-ui-connector-account/client",
+        "id": "client:ui-connector-account",
         "origin": "upstream",
         "order": 100
       },
       {
-        "name": "@deepseek-ai/dsh-client-ui-settings-plugin-inventory",
-        "module": "@deepseek-ai/dsh-client-ui-settings-plugin-inventory/client",
-        "id": "client:ui-settings-plugin-inventory",
+        "name": "@deepseek-ai/dsh-client-remote-connection",
+        "module": "@deepseek-ai/dsh-client-remote-connection/client",
+        "id": "client:remote-connection",
+        "origin": "upstream",
+        "order": 101
+      },
+      {
+        "name": "@deepseek-ai/dsh-client-ui-action-cards",
+        "module": "@deepseek-ai/dsh-client-ui-action-cards/client",
+        "id": "client:ui-action-cards",
+        "origin": "upstream",
+        "order": 101
+      },
+      {
+        "name": "@deepseek-ai/dsh-client-ui-creation-recommendations",
+        "module": "@deepseek-ai/dsh-client-ui-creation-recommendations/client",
+        "id": "client:ui-creation-recommendations",
+        "origin": "upstream",
+        "order": 101
+      },
+      {
+        "name": "@deepseek-ai/dsh-client-ui-plugin-recommendations",
+        "module": "@deepseek-ai/dsh-client-ui-plugin-recommendations/client",
+        "id": "client:ui-plugin-recommendations",
         "origin": "upstream",
         "order": 101
       },
@@ -572,26 +677,42 @@
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
       {
-        "name": "@deepseek-ai/dsh-client-ui-action-cards",
-        "id": "client:official:client-ui-action-cards",
+        "name": "@deepseek-ai/dsh-client-config",
+        "id": "client:official:config",
         "origin": "upstream",
         "order": 1004,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
       {
-        "name": "@deepseek-ai/dsh-client-ui-creation-recommendations",
-        "id": "client:official:client-ui-creation-recommendations",
+        "name": "@deepseek-ai/dsh-client-ui-connectors",
+        "id": "client:official:client-ui-connectors",
         "origin": "upstream",
         "order": 1005,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
       {
-        "name": "@deepseek-ai/dsh-client-ui-directory-picker-native",
-        "id": "client:official:ui-directory-picker-native",
+        "name": "@deepseek-ai/dsh-client-ui-environment",
+        "id": "client:official:client-ui-environment",
         "origin": "upstream",
         "order": 1006,
+        "disabled": true,
+        "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
+      },
+      {
+        "name": "@deepseek-ai/dsh-client-ui-im-connector",
+        "id": "client:official:client-ui-im-connector",
+        "origin": "upstream",
+        "order": 1007,
+        "disabled": true,
+        "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
+      },
+      {
+        "name": "@deepseek-ai/dsh-client-ui-office-frame-forwarding",
+        "id": "client:official:client-ui-office-frame-forwarding",
+        "origin": "upstream",
+        "order": 1008,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
@@ -599,15 +720,23 @@
         "name": "@deepseek-ai/dsh-client-ui-plugin-market",
         "id": "client:official:ui-plugin-market",
         "origin": "upstream",
-        "order": 1007,
+        "order": 1009,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
       {
-        "name": "@deepseek-ai/dsh-client-ui-plugin-recommendations",
-        "id": "client:official:client-ui-plugin-recommendations",
+        "name": "@deepseek-ai/dsh-client-ui-read-aloud",
+        "id": "client:official:client-ui-read-aloud",
         "origin": "upstream",
-        "order": 1008,
+        "order": 1010,
+        "disabled": true,
+        "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
+      },
+      {
+        "name": "@deepseek-ai/dsh-client-ui-sidechat",
+        "id": "client:official:client-ui-sidechat",
+        "origin": "upstream",
+        "order": 1011,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
@@ -615,7 +744,7 @@
         "name": "@deepseek-ai/dsh-cordis-client-runner",
         "id": "client:official:cordis-client-runner",
         "origin": "upstream",
-        "order": 1009,
+        "order": 1012,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
@@ -623,7 +752,7 @@
         "name": "@deepseek-ai/dsh-cua",
         "id": "client:official:cua",
         "origin": "upstream",
-        "order": 1010,
+        "order": 1013,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
@@ -631,7 +760,7 @@
         "name": "@deepseek-ai/dsh-deepseek-chat-import",
         "id": "client:official:deepseek-chat-import",
         "origin": "upstream",
-        "order": 1011,
+        "order": 1014,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
@@ -639,7 +768,7 @@
         "name": "@deepseek-ai/dsh-experimental-client-ui-claude-code-mods",
         "id": "client:official:client-ui-claude-code-mods",
         "origin": "upstream",
-        "order": 1012,
+        "order": 1015,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
@@ -647,7 +776,7 @@
         "name": "@deepseek-ai/dsh-experimental-client-ui-cot-translation",
         "id": "client:official:client-ui-cot-translation",
         "origin": "upstream",
-        "order": 1013,
+        "order": 1016,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
@@ -655,7 +784,7 @@
         "name": "@deepseek-ai/dsh-experimental-client-ui-forge",
         "id": "client:official:client-ui-forge",
         "origin": "upstream",
-        "order": 1014,
+        "order": 1017,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
@@ -663,7 +792,7 @@
         "name": "@deepseek-ai/dsh-experimental-client-ui-stats",
         "id": "client:official:client-ui-stats",
         "origin": "upstream",
-        "order": 1015,
+        "order": 1018,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
@@ -671,7 +800,7 @@
         "name": "@deepseek-ai/dsh-experimental-client-ui-voice-input",
         "id": "client:official:client-ui-voice-input",
         "origin": "upstream",
-        "order": 1016,
+        "order": 1019,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
@@ -679,7 +808,7 @@
         "name": "@deepseek-ai/dsh-experimental-inspector",
         "id": "client:official:inspector",
         "origin": "upstream",
-        "order": 1017,
+        "order": 1020,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
@@ -687,7 +816,7 @@
         "name": "@deepseek-ai/dsh-experimental-liveshare",
         "id": "client:official:liveshare",
         "origin": "upstream",
-        "order": 1018,
+        "order": 1021,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
@@ -695,7 +824,15 @@
         "name": "@deepseek-ai/dsh-experimental-session-inspector",
         "id": "client:official:session-inspector",
         "origin": "upstream",
-        "order": 1019,
+        "order": 1022,
+        "disabled": true,
+        "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
+      },
+      {
+        "name": "@deepseek-ai/dsh-frame-forwarding",
+        "id": "client:official:frame-forwarding",
+        "origin": "upstream",
+        "order": 1023,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       },
@@ -703,7 +840,23 @@
         "name": "@deepseek-ai/dsh-message-quotes",
         "id": "client:official:message-quotes",
         "origin": "upstream",
-        "order": 1020,
+        "order": 1024,
+        "disabled": true,
+        "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
+      },
+      {
+        "name": "@deepseek-ai/dsh-session-auto-resume",
+        "id": "client:official:session-auto-resume",
+        "origin": "upstream",
+        "order": 1025,
+        "disabled": true,
+        "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
+      },
+      {
+        "name": "@deepseek-ai/dsh-timeline",
+        "id": "client:official:timeline",
+        "origin": "upstream",
+        "order": 1026,
         "disabled": true,
         "unavailableReason": "Official dsh plugin is present in the roster but not started by this deployment."
       }

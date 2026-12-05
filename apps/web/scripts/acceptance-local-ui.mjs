@@ -15,7 +15,7 @@ import { loadOfficialDeclarations } from "./generate-preset-declarations.mjs";
 import { prefixFor } from "../../../packages/boot/dshfast-locale-path/src/index.ts";
 import { readOfficialPluginCatalog, LOCAL_MANAGEABLE_BUNDLES, REPRESENTATIVE_OFFICIAL_BUNDLES } from '../tests/parity/official-plugin-catalog-oracle.mjs';
 import { assertCategoryCounts } from '../tests/parity/plugin-counts-assertions.mjs';
-import { readOwnedPluginInventory, READONLY_OWNED_BUNDLES, assertOwnedBundleCards, assertReadonlyOwnedDetail, readOwnedDetailNames, assertOwnedComponentNames, assertInventoryNames } from '../tests/parity/owned-plugin-inventory-oracle.mjs';
+import { readOwnedPluginInventory, READONLY_OWNED_BUNDLES, assertOwnedBundleCards, assertReadonlyOwnedDetail, readOwnedDetailNames, assertOwnedComponentNames } from '../tests/parity/owned-plugin-inventory-oracle.mjs';
 import { GATEWAY_BUNDLE, GATEWAY_COMPONENTS, assertGatewayBundleCard, assertGatewayBundleDetail, assertGatewayManagementScope } from '../tests/parity/gateway-bundle-assertions.mjs';
 import { assertOfficialCards, openMorePlugins, openPluginDetail, assertUnavailablePluginDetail, backFromPluginDetail, managerCopy } from '../tests/parity/plugin-manager-assertions.mjs';
 import { assertOfficialSidebarMore } from './sidebar-more-contract.mjs';
@@ -697,6 +697,7 @@ try {
   {
     const ref = "DEEPSEEK_OFFICIAL_API_KEY";
     const keyInput = '[role="dialog"] input[type="password"]';
+    const clearKeySelector = locale => `[role="dialog"] button[aria-label=${JSON.stringify(locale === 'zh' ? '清除 API 密钥' : 'Clear API key')}]`;
     const describeKey = async () => (await call("credentialsDescribe", { refs: [ref] })).entries[ref];
     const openModels = async locale => {
       await call("settingsUpdate", { ns: "locale", patch: { preference: locale } });
@@ -708,8 +709,11 @@ try {
       await clickDialogNav(locale === 'zh' ? '^模型$' : '^Models$', '[data-gateway-provider]');
     };
     const openKey = async locale => {
-      if (await page.$(keyInput) === null) await click(locale === 'zh' ? '^编辑$' : '^Edit$');
-      await page.waitForSelector(keyInput, { visible: true, timeout: 10_000 });
+      const clearButton = clearKeySelector(locale);
+      if (await page.$(keyInput) === null && await page.$(clearButton) === null) {
+        await click(locale === 'zh' ? '^编辑$' : '^Edit$');
+      }
+      await page.waitForSelector(`${keyInput}, ${clearButton}`, { visible: true, timeout: 10_000 });
     };
     const submitKey = async (locale, method) => {
       const [response] = await Promise.all([
@@ -743,24 +747,30 @@ try {
       await page.setViewport({ width: 1440, height: 900 });
       await openKey(locale);
       if (locale === 'en') {
-        await page.waitForSelector(`${keyInput}[placeholder="••••••••"]`);
+        const clearButton = clearKeySelector(locale);
+        await page.waitForSelector(clearButton, { visible: true, timeout: 10_000 });
+        assert.equal(await page.$(keyInput), null, 'saved API key renders as read-only mask until replaced or cleared');
+        assert.match(await page.$eval('[role="dialog"]', element => element.innerText), /••••••••/u);
+        await page.click(clearButton);
+        await page.waitForSelector(keyInput, { visible: true, timeout: 10_000 });
         assert.equal(await page.$eval(keyInput, input => input.value), '');
-        await page.focus(keyInput);
-        await page.keyboard.press('Delete');
-        assert.equal((await describeKey()).configured, true, 'Delete only stages removal');
+        assert.equal((await describeKey()).configured, true, 'Clear API key only stages removal');
         await submitKey(locale, 'credentialsUnset');
         assert.deepEqual(await describeKey(), { configured: false, writable: true });
       } else {
         // The next cold load must forget the removed key, then persist a new
         // synthetic key through the official editor on this disposable owner.
+        await page.waitForSelector(keyInput, { visible: true, timeout: 10_000 });
+        assert.equal(await page.$(clearKeySelector(locale)), null);
         assert.notEqual(await page.$eval(keyInput, input => input.placeholder), '••••••••');
         await page.type(keyInput, 'local-ui-replacement-not-a-provider-key');
         await submitKey(locale, 'credentialsSet');
         assert.deepEqual(await describeKey(), { configured: true, writable: true, source: 'host' });
         await openModels(locale);
         await openKey(locale);
-        await page.waitForSelector(`${keyInput}[placeholder="••••••••"]`);
-        assert.equal(await page.$eval(keyInput, input => input.value), '');
+        await page.waitForSelector(clearKeySelector(locale), { visible: true, timeout: 10_000 });
+        assert.equal(await page.$(keyInput), null);
+        assert.match(await page.$eval('[role="dialog"]', element => element.innerText), /••••••••/u);
       }
       await page.keyboard.press('Escape');
     }
@@ -1067,104 +1077,41 @@ try {
     assert.equal(controlAfter.revision, controlBefore.revision, 'rejected catalog activation changes no persisted selection');
     const catalogFibers = await page.evaluate(names => (window.__DSHFAST_PLUGINS__ ?? []).filter(row => names.includes(row.moduleName)), officialPluginCatalog.bundles.map(bundle => bundle.name));
     assert.ok(catalogFibers.every(row => row.enabled === false && row.fiberPhase === null), 'unavailable metadata must not acquire a running fiber');
-    await click("account menu|账号菜单");
-    await click("^settings\\b|^设置");
-    await click("^built-in plugins$|^内置插件$");
-    // Official Plugin list tab: session compositions first, then the global plane.
-    await page.waitForSelector('[data-plugin-scope="preset"]', { timeout: 15000 });
-    const presetGroupLabel = locale === "zh" ? "会话插件" : "Session plugins";
-    const groupTitle = await page.$eval('[data-plugin-scope="preset"] span[class*="groupTitle"]', element => element.textContent.trim());
-    assert.equal(groupTitle, presetGroupLabel, "official session plugin group title");
-    const presetModules = () => page.$$eval('[data-plugin-scope="preset"] [data-plugin-module]', elements => elements.map(element => element.dataset.pluginModule));
-    assert.deepEqual(await presetModules(), thinkPresetRows.map(row => row.moduleName), "Cloudflare Think row modules match generated agent composition");
-    const thinkGroupText = await page.$eval('[data-plugin-scope="preset"]', element => element.textContent);
-    assert.match(thinkGroupText, locale === "zh" ? /Cloudflare Think 模式/ : /Cloudflare Think/, "session group shows the Cloudflare Think preset name");
-    await page.screenshot({ path: join(artifacts, `inventory-session-${locale}.png`) });
-    await page.click('[data-plugin-scope="preset"] button[class*="cardContent"]');
-    await page.waitForSelector('[data-plugin-scope="preset"] [class*="cardDetails"]', { timeout: 10000 });
-    const detailLabels = await page.$$eval('[data-plugin-scope="preset"] [class*="cardDetails"] dt', elements => elements.map(element => element.textContent.trim()));
-    assert.equal(detailLabels.includes(locale === "zh" ? "运行状态" : "Runtime"), false, "Worker-side rows must not claim a live client fiber phase");
-    await page.click('[data-plugin-scope="preset"] button[class*="cardContent"]');
-    await page.waitForFunction(() => !document.querySelector('[data-plugin-scope="preset"] [class*="cardDetails"]'), { timeout: 10000 });
-
-    // Group disclosure and keyboard operation.
-    const groupToggle = '[data-plugin-scope="preset"] button[class*="groupToggle"]';
-    await page.$eval(groupToggle, button => button.focus());
-    await page.keyboard.press("Enter");
-    await page.waitForFunction(selector => document.querySelector(selector)?.getAttribute("aria-expanded") === "false", { timeout: 10000 }, groupToggle);
-    await page.keyboard.press("Enter");
-    await page.waitForFunction(selector => document.querySelector(selector)?.getAttribute("aria-expanded") === "true", { timeout: 10000 }, groupToggle);
-
-    // Every official preset switched through the official selector must match
-    // its pinned declaration rows one-for-one; none is treated as live.
-    const officialLabels = locale === "zh"
-      ? { standard: "标准模式", ptc: "PTC 模式", minimal: "极简模式", cordis: "创造模式" }
-      : { standard: "Standard mode", ptc: "PTC mode", minimal: "Minimal mode", cordis: "Creator mode" };
-    const switcher = '[data-plugin-scope="preset"] button[aria-haspopup="menu"]';
-    for (const id of ["standard", "ptc", "minimal", "cordis"]) {
-      await page.click(switcher);
-      await page.waitForSelector('[role="menuitem"]', { visible: true, timeout: 10000 });
-      const selected = await page.evaluate(label => {
-        const item = [...document.querySelectorAll('[role="menuitem"]')].find(element => (element.textContent ?? "").trim().startsWith(label));
-        if (item === undefined) return false;
-        item.click();
+    const openPluginsFromSettings = async targetPage => {
+      await click("account menu|账号菜单", targetPage);
+      await click("^settings\\b|^设置", targetPage);
+      await targetPage.waitForSelector('[role="dialog"] nav button', { visible: true, timeout: 15000 });
+      const clicked = await targetPage.evaluate(() => {
+        const button = [...document.querySelectorAll('[role="dialog"] nav button')]
+          .find(candidate => /^(plugins|插件管理)$/iu.test((candidate.textContent ?? "").trim()));
+        if (button === undefined) return false;
+        button.click();
         return true;
-      }, officialLabels[id]);
-      assert.equal(selected, true, `${locale}: official preset ${id} missing from switcher`);
-      await page.waitForFunction(value => document.querySelector('[data-plugin-scope="preset"]')?.getAttribute("data-preset-id") === value, { timeout: 10000 }, id);
-      assert.deepEqual(await presetModules(), officialPresetRows[id].map(row => row.moduleName), `${locale}:${id}: rendered session rows match pinned declaration`);
-      const rowCount = await page.$$eval('[data-plugin-scope="preset"] [data-plugin-entry]', elements => elements.length);
-      assert.equal(rowCount, officialPresetRows[id].length, `${locale}:${id}: all declaration rows rendered`);
-      if (id === "standard") await page.screenshot({ path: join(artifacts, `inventory-session-standard-${locale}.png`) });
-    }
-    // Back to the fixed composition and verify search + no-result behavior.
-    await page.click(switcher);
-    await page.waitForSelector('[role="menuitem"]', { visible: true, timeout: 10000 });
-    await page.evaluate(label => {
-      const item = [...document.querySelectorAll('[role="menuitem"]')].find(element => (element.textContent ?? "").trim().startsWith(label));
-      item?.click();
-    }, locale === "zh" ? "Cloudflare Think 模式" : "Cloudflare Think");
-    await page.waitForFunction(() => document.querySelector('[data-plugin-scope="preset"]')?.getAttribute("data-preset-id") === "dshfast-think", { timeout: 10000 });
-    const searchInput = 'input[type="search"]';
-    await page.click(searchInput);
-    await page.type(searchInput, "ai-gateway");
-    await page.waitForFunction(() => [...document.querySelectorAll('[data-plugin-scope="preset"] [data-plugin-module]')].every(element => (element.getAttribute("data-plugin-module") ?? "").includes("ai-gateway")), { timeout: 10000 });
-    await page.$eval(searchInput, input => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
-      setter.call(input, "");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await page.type(searchInput, "no-such-plugin-xyz");
-    await page.waitForFunction(text => document.body.innerText.includes(text), { timeout: 10000 }, locale === "zh" ? "没有匹配的插件。" : "No matching plugins.");
-    await page.$eval(searchInput, input => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
-      setter.call(input, "");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await page.waitForFunction(() => document.querySelector('[data-plugin-scope="preset"]')?.getAttribute("data-preset-id") === "dshfast-think", { timeout: 10000 });
-
-    await page.click('[data-plugin-scope="global"] button[class*="groupToggle"]');
-    await page.waitForSelector('[data-plugin-scope="global"] [data-plugin-entry="client:session-adapter"]', { timeout: 10000 });
-    const displayedModules = await page.$$eval('[data-plugin-scope="global"] [data-plugin-module]', elements => elements.map(element => element.getAttribute("data-plugin-module")));
+      });
+      assert.equal(clicked, true, `${locale}: Settings Plugins link entry must exist`);
+      await targetPage.waitForFunction(() => !document.querySelector('[role="dialog"] nav button'), { timeout: 10000 });
+      await targetPage.waitForSelector('[data-plugin-group="bundles"]', { visible: true, timeout: 20000 });
+    };
+    // alpha.4 PluginsSettingsLink: selecting Plugins in Settings closes the
+    // dialog and opens the Plugins main list (resetting from More plugins).
+    await openPluginsFromSettings(page);
     const workerResponse = await request('/api/plugin-manager/inventory', { headers: { cookie } });
     assert.equal(workerResponse.status, 200);
     const observedWorkers = (await workerResponse.json()).entries;
     assert.equal(observedWorkers.length, ownedOracle.rows.filter(row => row.plane === 'worker').length);
-    assert.deepEqual(displayedModules.slice().sort(), [...inventory, ...observedWorkers].map(entry => entry.moduleName).sort(), 'global inventory includes every observed client and Worker entry');
-    assert.equal(displayedModules.length, expectedNames.size + observedWorkers.length);
-    assert.equal((await presetModules()).length, ownedOracle.rows.filter(row => row.plane === 'think').length, 'all Think entries, including the BYOK provider, remain visible');
-    assert.ok((await presetModules()).includes('@dshfast/cloudflare-think-deepseek'));
-    const completeOwned = [...displayedModules, ...await presetModules()].filter(name => name.startsWith('@dshfast/'));
+    const globalModules = [...inventory, ...observedWorkers].map(entry => entry.moduleName);
+    assert.equal(globalModules.length, expectedNames.size + observedWorkers.length);
+    assert.equal(thinkPresetRows.length, ownedOracle.rows.filter(row => row.plane === 'think').length, 'all Think entries, including the BYOK provider, remain declared');
+    assert.ok(thinkPresetRows.some(row => row.moduleName === '@dshfast/cloudflare-think-deepseek'));
+    const completeOwned = [...globalModules, ...thinkPresetRows.map(row => row.moduleName)].filter(name => name.startsWith('@dshfast/'));
     assert.deepEqual(completeOwned.slice().sort(), ownedOracle.rows.map(row => row.moduleName).sort(), 'all independently composed owned plugins have a complete inventory entry');
-    await assertInventoryNames(page, ownedTitles, ownedOracle, locale);
-    assert.ok(displayedModules.includes("@deepseek-ai/dsh-client-ui-schedule"));
-    assert.ok(displayedModules.includes("@deepseek-ai/dsh-client-ui-permission-presets"), "the restored official permission plugin remains visible in inventory");
+    assert.ok(globalModules.includes("@deepseek-ai/dsh-client-ui-schedule"));
+    assert.ok(globalModules.includes("@deepseek-ai/dsh-client-ui-permission-presets"), "the restored official permission plugin remains visible in inventory");
     await page.screenshot({ path: join(artifacts, `inventory-${locale}.png`) });
-    await page.keyboard.press("Escape");
     // Official directory picker with a selected session. Commit 1 removed the
     // URL deep-link plugin, so the picker is exercised from the session page
-    // where the official in-memory selection is active; the home surface above
-    // still proves the Settings inventory needs no selected session.
+    // where the official in-memory selection is active; the home surface below
+    // still proves the Settings Plugins link needs no selected session.
     await click("^add workspace$|^添加工作区$");
     await click("^new folder$|^新建文件夹$");
     const folderLabel = locale === "zh" ? "文件夹名称" : "Folder name";
@@ -1179,21 +1126,10 @@ try {
     await click("^open$|^打开$");
     await page.waitForFunction(name => document.body.innerText.includes(name) && !document.querySelector('[role="dialog"]'), { timeout: 10000 }, folderName);
     assert.equal((await call("workspaceState", {})).items.length, beforeWorkspaces + 1, "official directory confirmation must persist the Workspace");
-    // Reopen Settings after a full reload: the session group and default name
-    // must survive a cold snapshot read; no Session is required.
-    // Full reload of the session page (a bare reload could restore the Plugins
-    // page and its official unavailable state instead of the composer).
+    // Reopen Settings after a full reload of the session page: PluginsSettingsLink
+    // closes Settings and switches cleanly to the Plugins main list.
     await gotoSessionPage(`${base}${prefixFor(locale === "zh" ? "zh" : "en")}/app/session/${encodeURIComponent(editorSessionId)}`);
-    const presetPane = '[role="dialog"] [data-plugin-scope="preset"]';
-    const openPresetInventory = async targetPage => {
-      await click("account menu|账号菜单", targetPage);
-      await click("^settings\\b|^设置", targetPage);
-      await targetPage.waitForSelector('[role="dialog"] nav button', { visible: true });
-      await clickDialogNav("^built-in plugins$|^内置插件$", presetPane, targetPage);
-      assert.equal(await targetPage.$eval(presetPane, element => element.getAttribute("data-preset-id")), "dshfast-think");
-    };
-    await openPresetInventory(page);
-    await page.keyboard.press("Escape");
+    await openPluginsFromSettings(page);
 
     // The signed-in home restores a session. Wait for the selection before
     // interacting with Settings so that navigation cannot dismiss the dialog.
@@ -1204,10 +1140,9 @@ try {
       return selection?.sessionId && location.pathname === prefix + "/app/session/" + encodeURIComponent(selection.sessionId);
     }, { timeout: 20000 }, prefixFor(locale));
     await page.waitForSelector('[contenteditable="true"], textarea, [role="textbox"]', { timeout: 120000 });
-    await openPresetInventory(page);
-    await page.keyboard.press("Escape");
+    await openPluginsFromSettings(page);
 
-    // An isolated guest can open the same inventory without selecting a session.
+    // An isolated guest can follow the same Settings -> Plugins link without selecting a session.
     const guestContext = await browser.createBrowserContext();
     try {
       const guestPage = await guestContext.newPage();
@@ -1221,13 +1156,13 @@ try {
       }));
       const expectedSelection = { path: homeUrl.pathname, sessionId: null };
       assert.deepEqual(await guestSelection(), expectedSelection);
-      await openPresetInventory(guestPage);
+      await openPluginsFromSettings(guestPage);
       assert.deepEqual(await guestSelection(), expectedSelection);
     } finally {
       await guestContext.close();
     }
     const agentPresets = await agentPresetChecks(locale, editorSessionId);
-    observations.push({ locale, gatewayBundle, ownedVisibility, categoryCounts, ownedNameCount: Object.keys(ownedTitles).length, versionLine: agentPresets.versionLine, upstreamLinks: { repository: upstreamRepository, release: upstreamRelease }, inventory, composerInput, scheduleTaskVisible: true, manualTaskCreated: true, settingsPersistedAfterReload: true, crossTabSettings: true, crossTabModelEffort: true, crossTabPermissions: true, crossTabScheduleCreateDelete: true, terminalDisabled: true, pluginInventoryVisible: true, pluginInventorySession: { groupTitle: presetGroupLabel, defaultPreset: "dshfast-think", thinkRows: thinkPresetRows.length, officialPresets: Object.keys(officialPresetRows) }, versionLine: agentPresets.versionLine, installationDisabled: true, directoryCreated: true, workspaceConfirmed: true, agentPresets, agentPresetInventory: { fork: forkEntry, replacedOriginal: replacedEntry } });
+    observations.push({ locale, gatewayBundle, ownedVisibility, categoryCounts, ownedNameCount: Object.keys(ownedTitles).length, versionLine: agentPresets.versionLine, upstreamLinks: { repository: upstreamRepository, release: upstreamRelease }, inventory, composerInput, scheduleTaskVisible: true, manualTaskCreated: true, settingsPersistedAfterReload: true, crossTabSettings: true, crossTabModelEffort: true, crossTabPermissions: true, crossTabScheduleCreateDelete: true, terminalDisabled: true, pluginInventoryVisible: true, pluginInventorySession: { defaultPreset: "dshfast-think", thinkRows: thinkPresetRows.length, officialPresets: Object.keys(officialPresetRows) }, installationDisabled: true, directoryCreated: true, workspaceConfirmed: true, agentPresets, agentPresetInventory: { fork: forkEntry, replacedOriginal: replacedEntry } });
   }
   for (const id of ["standard", "ptc", "minimal", "cordis"]) {
     assert.equal(presetDeclarationText.en[id], presetDeclarationText.zh[id], `${id}: declaration content is locale-independent`);

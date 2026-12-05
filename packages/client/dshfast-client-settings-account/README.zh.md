@@ -7,7 +7,7 @@
 ## 官方来源与复用决定
 
 - 官方包：`@deepseek-ai/dsh-client-ui-settings-account`。
-- 唯一来源：`.submodules/deepseek-harness/packages/client/ui-settings-account`，固定版本 `dsh-v0.2.2-rc.5`，提交 `9c2670d3bce5275e0d1610272958121af87787bb`，MIT 许可证。
+- 唯一来源：`.submodules/deepseek-harness/packages/client/ui-settings-account`，固定版本 `dsh-v0.2.3-alpha.4`，提交 `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`，MIT 许可证。
 - 完整保留 `src/`、`locale/`、源目录内的图片资源及上游许可证。上游 checkout 不做修改。
 
 直接挂载官方插件或复用它导出的 `AccountSection`，都会在真实未登录且没有进行中的授权时显示居中的登录提示。官方没有提供让这个状态显示完整账号卡片的展示参数。用户明确要求保留完整账号内容，并仅将不可用操作置灰，所以本包完整 fork 官方运行时，新增最小展示参数。默认分支、原注册逻辑、字典和原 CSS 保持不变；没有新建另一套账号界面。

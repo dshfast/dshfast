@@ -31,7 +31,7 @@ export async function assertSessionHeaderMenu({ page, browser, base, request, co
   await page.click(menuButton);
   await page.waitForSelector('[role="menu"] [role="menuitem"]', { visible: true });
   assert.deepEqual(await page.$$eval('[role="menuitem"]', rows => rows.map(row => row.matches(':disabled,[aria-disabled=true]') && row.textContent.includes('Opening local applications is unavailable') ? 'Open in app (unavailable)' : row.textContent.trim())), [
-    'Copy Session as Markdown', 'Download session log', 'Open in app (unavailable)', 'Feedback',
+    'Copy Session as Markdown', 'Download session log', 'Copy Session ID', 'Open in app (unavailable)', 'Feedback',
   ], 'preserve the menu owned by the pinned official release');
   await page.screenshot({ path: join(artifacts, 'session-menu.png') });
   await page.keyboard.press('Escape');
@@ -70,13 +70,23 @@ export async function assertSessionHeaderMenu({ page, browser, base, request, co
     await select('Download session log');
     await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.textContent.includes('Session download started'));
     let zip;
+    let entries;
+    let lastZipError;
     for (let i = 0; i < 100; i++) {
-      try { zip = await readFile(destination); break; }
-      catch (error) { if (error.code !== 'ENOENT') throw error; }
+      try {
+        const candidate = await readFile(destination);
+        if (candidate.byteLength > 0) {
+          entries = unzipSync(candidate);
+          zip = candidate;
+          break;
+        }
+      } catch (error) {
+        if (error.code !== undefined && typeof error.code === 'string' && error.code !== 'ENOENT') throw error;
+        lastZipError = error;
+      }
       await new Promise(resolve => setTimeout(resolve, 100));
     }
-    assert.ok(zip, 'browser must finish saving the real ZIP, beyond the HEAD probe');
-    const entries = unzipSync(zip);
+    assert.ok(zip && entries, `browser must finish saving the real ZIP, beyond the HEAD probe${lastZipError ? `: ${lastZipError.message}` : ''}`);
     const logs = Object.entries(entries).filter(([name]) => name.endsWith('.jsonl'));
     assert.ok(logs.length > 0, 'the official archive includes a Session log');
     assert.ok(logs.some(([, bytes]) => strFromU8(bytes).includes(historyText)), 'download contains the real durable turn');

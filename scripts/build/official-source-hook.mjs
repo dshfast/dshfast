@@ -44,9 +44,13 @@ export function registerOfficialSourceHooks(productRoot) {
         if (!entry || !isPackageExported(entry.manifest, subpath ? `.${subpath}` : ".")) {
           throw new Error(`Unexported official build import: ${specifier}`);
         }
-        const target = executable(entry.manifest.exports?.[subpath ? `.${subpath}` : "."]);
-        if (target !== undefined) {
-          const source = join(entry.directoryPath, target.replace(/^\.\/lib\/(?:types\/)?/u, "./src/").replace(/\.js$/u, ".ts"));
+        const key = subpath ? `.${subpath}` : ".";
+        const rawExport = entry.manifest.exports?.[key];
+        const target = executable(rawExport);
+        const typeTarget = typeof rawExport?.types === "string" ? rawExport.types : undefined;
+        for (const candidate of [target, typeTarget]) {
+          if (candidate === undefined) continue;
+          const source = join(entry.directoryPath, candidate.replace(/^\.\/lib\/(?:types\/)?/u, "./src/").replace(/(?:\.d\.ts|\.js)$/u, ".ts"));
           if (existsSync(source)) return { url: pathToFileURL(source).href, shortCircuit: true };
         }
         return {

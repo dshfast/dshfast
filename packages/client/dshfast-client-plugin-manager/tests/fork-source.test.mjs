@@ -66,21 +66,23 @@ function officialText(path, text) {
     return exactOnce(text, '    ...readDeploymentAvailability(bundle) === undefined ? {} : { deploymentAvailability: readDeploymentAvailability(bundle) },\n');
   }
   if (path === 'src/client/PluginManagerPage.tsx') {
-    text = exactOnce(text, "function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, form, registeredKey }: {\n  readonly registeredKey: string | undefined", "function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, form }: {");
+    text = exactOnce(text, "function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, renderFactory, form, sections, registeredKey }: {\n  readonly registeredKey: string | undefined", "function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, renderFactory, form, sections }: {");
     text = exactOnce(text, "{ entryKey: registeredKey ?? key })}</p>", "{ entryKey: key })}</p>");
     text = exactOnce(text, "{ view: 'page', form }, { entryKey: registeredKey ?? key })}", "{ view: 'page', form }, { entryKey: key })}");
     text = exactOnce(text, "readonly configured: string | undefined", "readonly configured: boolean");
     text = exactOnce(text, "{ view: 'page' }, { entryKey: configured })}", "{ view: 'page' }, { entryKey: pkg.name })}");
-    text = exactOnce(text, "registeredCatalogKey(rowConfigKey(pkg.name, row.rowId), ledger.rows) !== undefined", "ledger.rows.has(rowConfigKey(pkg.name, row.rowId))");
+    assert.equal(text.split("registeredCatalogKey(rowConfigKey(pkg.name, row.rowId), ledger.rows) !== undefined").length - 1, 2);
+    text = text.replaceAll("registeredCatalogKey(rowConfigKey(pkg.name, row.rowId), ledger.rows) !== undefined", "ledger.rows.has(rowConfigKey(pkg.name, row.rowId))");
+    text = exactOnce(text, "registeredCatalogKey(pkg.name, ledger.bundles) !== undefined", "ledger.bundles.has(pkg.name)");
     text = exactOnce(text, "<RowDetail\n              registeredKey={registeredCatalogKey(rowConfigKey(openPkg.name, openRow.rowId), ledger.rows)}\n", "<RowDetail\n");
     text = exactOnce(text, "configured={registeredCatalogKey(openPkg.name, ledger.bundles)}", "configured={ledger.bundles.has(openPkg.name)}");
     text = exactOnce(text, '<code data-plugin-name>{pkg.displayPackageName ?? pkg.name}</code>', '<code data-plugin-name>{pkg.name}</code>');
     text = exactOnce(text, "import { DSHFAST_PLUGIN_ICON } from './brand-artwork.ts'\n");
     text = exactOnce(text, '  Button, FishLogo, IconCheckCircleFillRegular,', '  Button, IconCheckCircleFillRegular,');
     text = exactOnce(text, "  // Only our exact generated image maps to an official component; never inline arbitrary SVG.\n  // FishLogo's viewBox hugs its silhouette; retain the artwork slot and add optical whitespace.\n  if (src === DSHFAST_PLUGIN_ICON) return <span data-dsh-brand-artwork style={{ display: 'inline-flex', width: size, height: size, alignItems: 'center', justifyContent: 'center', color: 'var(--dsw-alias-label-primary)' }}><FishLogo size={size * 2 / 3} /></span>\n");
-    text = exactOnce(text, "import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'", "import { useEffect, useId, useRef, useState, type ReactNode } from 'react'");
+    text = exactOnce(text, "  Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,", "  Fragment, useCallback, useEffect, useId, useMemo, useRef, useState,");
     text = exactOnce(text, "  const bodyRef = useRef<HTMLDivElement>(null)\n");
-    text = exactOnce(text, "  // The pinned page shares one scroller across views. Reset only on a logical\n  // page change, before paint; refreshes and state updates keep reading position.\n  const scrollPageKey = JSON.stringify(!onInstalled ? ['tab', tab]\n    : openPkg !== undefined ? ['package', openPkg.name, openRow?.rowId ?? null]\n      : openItem !== undefined ? ['item', openItem.id]\n        : [showsMoreList ? 'more' : 'list'])\n  useLayoutEffect(() => {\n    const body = bodyRef.current\n    if (body === null) return\n    body.scrollTop = 0\n    body.scrollLeft = 0\n    // Returning to the main list reattaches its original header measurement\n    // before layout effects run. Synchronize that header with the new offset.\n    body.dispatchEvent(new Event('scroll'))\n  }, [scrollPageKey])\n");
+    text = exactOnce(text, "  // The pinned page shares one scroller across views. Reset only on a logical\n  // page change, before paint; refreshes and state updates keep reading position.\n  const scrollPageKey = JSON.stringify(!onInstalled ? ['tab', tab, tabPage ?? null]\n    : openPkg !== undefined ? ['package', openPkg.name, openRow?.rowId ?? null]\n      : openItem !== undefined ? ['item', openItem.id]\n        : [showsMoreList ? 'more' : 'list'])\n  useLayoutEffect(() => {\n    const body = bodyRef.current\n    if (body === null) return\n    body.scrollTop = 0\n    body.scrollLeft = 0\n    // Returning to the main list reattaches its original header measurement\n    // before layout effects run. Synchronize that header with the new offset.\n    body.dispatchEvent(new Event('scroll'))\n  }, [scrollPageKey])\n");
     text = exactOnce(text, "<div className={css.pageBody} data-plugin-body ref={bodyRef}>", "<div className={css.pageBody} data-plugin-body>");
     text = exactOnce(text, "import type { PluginGroupSummaryProps } from './group-summary.ts'\n");
     text = exactOnce(text, "    | 'dshfast.plugins.group.summary'\n");
@@ -98,7 +100,7 @@ function officialText(path, text) {
     text = exactOnce(text, '{pkg.readOnlyReason === undefined ? null : <p className={pkg.managementPolicy === undefined ? css.reason : css.status} role="status">{pkg.managementPolicy === undefined ? managementText({ code: pkg.readOnlyReason }, t) : resolveText(MANAGEMENT_POLICY_LABELS[pkg.managementPolicy])}</p>}', '{pkg.readOnlyReason === undefined ? null : <p className={css.reason} role="status">{managementText({ code: pkg.readOnlyReason }, t)}</p>}');
     text = exactOnce(text, "import { managedByBundleLabels, matchesCatalogName, registeredCatalogKey } from './bundle-management.ts'\n");
     text = exactOnce(text, "? listed.find(pkg => matchesCatalogName(pkg.name, view.name))", "? listed.find(pkg => pkg.name === view.name)");
-    text = exactOnce(text, 'function RowSwitch({ row, title, t, resolveText, busy, onChange }: {\n  readonly row: PackageRow\n  readonly title: string\n  readonly t: Translate\n  readonly resolveText: ResolveText\n', 'function RowSwitch({ row, title, t, busy, onChange }: {\n  readonly row: PackageRow\n  readonly title: string\n  readonly t: Translate\n');
+    text = exactOnce(text, 'function RowSwitch({ row, title, t, resolveText, busy, onSetEnabled }: {\n  readonly row: PackageRow\n  readonly title: string\n  readonly t: Translate\n  readonly resolveText: ResolveText\n', 'function RowSwitch({ row, title, t, busy, onSetEnabled }: {\n  readonly row: PackageRow\n  readonly title: string\n  readonly t: Translate\n');
     text = exactOnce(text, '      {...row.managedByBundle === undefined ? {} : { title: resolveText(managedByBundleLabels(row.managedByBundle)) }}\n');
     text = exactOnce(text, 'row={row} title={title} t={t} resolveText={resolveText} busy={toggle.busy(row)}', 'row={row} title={title} t={t} busy={toggle.busy(row)}');
     text = exactOnce(text, 'busy || readDeploymentAvailability(pkg) !== undefined || pkg.readOnlyReason', 'busy || pkg.readOnlyReason');
@@ -117,7 +119,7 @@ test('complete pinned source, locale resources and license match apart from the 
   assert.equal(manifest.dshfast.client.replaces, manifest.dshfast.forkOf.package);
   assert.equal(manifest.dshfast.client.origin, 'fork');
   const displayNames = new Map([
-    ['src/client/locales.ts', 152],
+    ['src/client/locales.ts', 144],
     ['src/client/manager-store.ts', 2],
     ['src/client/versions.tsx', 2],
   ]);

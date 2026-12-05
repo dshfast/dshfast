@@ -21,7 +21,7 @@
       ],
       "reason": "Build-only compatibility for unchanged pinned official source: browser-only Node resolver stubs fail unavailable operations; document preview uses installed same-version PDF.js assets and bundled official Excel parser. No app product behavior, source overlay or edited upstream files. Standard official decorators are lowered with their addInitializer semantics; agents callable decorators retain the legacy descriptor ABI. A parse-only post-build gate rejects invalid deployable Worker modules without executing platform imports. The exact pinned LLM attribution source statically reads its exported package manifest at build time; only that known read is replaced with the real version, preserving official identity/header functions and rejecting source-shape drift on pin upgrade.",
       "sourceEntries": [
-        "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/src/config.ts",
+        "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/src/defaults.ts",
         "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/src/client/excel/excel.tsx",
         "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/src/client/excel/locales.ts",
         "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/src/client/excel/worker.ts",
@@ -32,7 +32,7 @@
         "@deepseek-ai/dsh-client-web/src/base.css",
         "@deepseek-ai/dsh-llm/src/attribution.ts"
       ],
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb"
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8"
     },
     "build": {
       "kind": "vite-plugin"

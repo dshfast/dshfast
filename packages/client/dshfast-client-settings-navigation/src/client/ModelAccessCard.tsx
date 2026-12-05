@@ -1,7 +1,7 @@
 /** Models provider-card extension: actual deployment route and catalog status. */
 import { useEffect, useState } from 'react'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { InjectFace } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './ModelAccessCard.module.css'
 
 /** Public, non-secret model-route facts supplied by the Host. */

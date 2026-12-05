@@ -5,8 +5,11 @@ import type { SiteConfigService } from './service.ts';
 // Only official UI templates use this spelling rule. Run before interpolation
 // so user-provided text, session names and configured site titles stay intact.
 const displayNameKeys = new Map<string, readonly string[]>([
+  ['actionCards', ['settings.description']],
   ['chat', ['message.failure.interrupted']],
   ['conversation', ['error.sessionInUse']],
+  ['creationRecommendations', ['restart-required']],
+  ['pluginRecommendations', ['version-error', 'restart-required']],
   ['sidebarBrowser', ['error.application-origin']],
 ]);
 

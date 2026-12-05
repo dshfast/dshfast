@@ -9,7 +9,7 @@ import { createElement, type ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import { ExcelBody } from "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/src/client/excel/excel.tsx";
 import { en } from "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/src/client/excel/locales.ts";
-import { Config } from "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/src/config.ts";
+import { EXCEL_DEFAULTS } from "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/src/defaults.ts";
 import sheetCss from "@fortune-sheet/react/dist/index.css?inline";
 
 const output = window as any;
@@ -22,7 +22,7 @@ if (new URL(location.href).searchParams.get("surface") === "login") {
   applyLogin(ctx);
   output.disposeLogin = () => ctx.fiber.dispose();
 } else {
-  const limits = Config({}).excel;
+  const limits = EXCEL_DEFAULTS;
   output.parseWorkbook = (bytes: number[]) => parseExcel(new Uint8Array(bytes), "xlsx", limits, new AbortController().signal);
   output.renderWorkbook = (bytes: number[]) => {
     const host = document.getElementById("root")!;

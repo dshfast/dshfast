@@ -10,14 +10,14 @@
 import type { RefCallback } from 'react'
 import type {
   InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, SlotHookFactory,
-} from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { ProductEventMap } from '@deepseek-ai/dsh-client-product-analytics/client'
 import type { NavigationAvailability } from '@dshfast/client-session-adapter/navigation-access'
-import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots'
+import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 // Public slot declarations retain their original package identity.
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
@@ -38,6 +38,14 @@ export interface SidebarBrandNameOwnerProps {
 export interface SidebarPanelIconOwnerProps {
   /** Requested square edge in pixels. */
   size: number
+  /** Whether this panel is selected in the main column. */
+  active: boolean
+}
+
+/** Row state supplied to a panel's trailing content. */
+export interface SidebarPanelTrailingOwnerProps {
+  /** Whether the sidebar is expanded; the collapsed rail leaves room for a mark of a few pixels only. */
+  wide: boolean
   /** Whether this panel is selected in the main column. */
   active: boolean
 }

@@ -75,7 +75,8 @@
         "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-official-bundles",
         "@deepseek-ai/dsh-package-manifest",
-        "@deepseek-ai/dsh-app-boot"
+        "@deepseek-ai/dsh-app-boot",
+        "@deepseek-ai/dsh-client-ui-open-in-app"
       ],
       "reason": "Workers supplies owner-scoped Host services to unchanged official client plugins. Unchanged official remote-access and Typert registry plugins are active composition rows. An internal isolated unchanged Gateway instance uses the real shared Connection as its sole answering/generation owner, supplies generated $mount, codecs, namespace registration and caller-fiber withdrawal, and is not represented as the globally active original Gateway row. The adapter is a Cordis Remote facade retaining the existing Host namespaces; it contains no copied Gateway implementation or local access snapshot. Official Typert generation emits the declared /remote runtime into ignored artifacts from the pinned source. The production resolver supplies its third-party dependencies from the existing app installation with browser/import conditions preserved; generated code is neither rewritten nor externalized. The authenticated Host remoteAccess/follow supplies a verified owner baseline; no non-owner grants are fabricated. $stream directly reuses the stable exported official RemoteStream; only physical carrier failures are translated to RemoteStreamCarrierError, while protocol/business failures remain terminal and legacy fallback requires genuine endpoint-unavailable. Official Connection RPC carries settings and schedule arguments unchanged. The unchanged permission UI uses enforced per-session Host permissions and durable official commands. Approval follows the real PendingApproval UI waterfall with Session scopes, AbortSignal and a single active fetch; only explicit user decisions reach the Host, exceptions never auto-reject and invalidation-driven retry preserves the same decision. Feedback contract tests and PendingApproval lifecycle tests use the pinned exported official implementations. Stable entries do not export the RPC helper or those test components; sourceEntries are reviewed at the pinned commit. Other Host compatibility boundaries are enumerated below. Owned display metadata assigns DshFast entries the canonical generated whale image exported by the marked plugin-manager fork; explicit Cloudflare branding retains its existing cloudmark. This is display data only and does not change capabilities or ownership.",
       "sourceEntries": [
@@ -88,7 +89,7 @@
         "@deepseek-ai/dsh-client-ui-conversation/src/submission-settings.ts",
         "@deepseek-ai/dsh-client-ui-settings/src/developer-tools-settings.ts"
       ],
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "gaps": [
         "Public pages defer the unchanged Gateway and owner SSE until a shared checked local-account read confirms authentication. Generated contributions retain cancellation handles while pending; official RemoteAccess stays closed without a fabricated baseline. Idle account views do not poll. Explicit sign-in attempts have bounded polling, focus/visibility refresh authentication, and confirmed logout/owner changes reload the page to withdraw the old owner access lifetime.",
         "The real authenticated owner Host follows the official owner baseline contract. Shared non-owner Peer identities, policy grants and policy mutation are not implemented or advertised. RemoteAccess controls service access, separately from agent tool permission presets. The unchanged Gateway is an isolated internal dependency of this seam while existing handwritten Host namespaces migrate; the original global Gateway composition row remains disabled.",
@@ -115,7 +116,7 @@
         "@deepseek-ai/dsh-web-app/presets/minimal.patch.yml",
         "@deepseek-ai/dsh-web-app/presets/cordis.patch.yml"
       ],
-      "declarationSourceCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "declarationSourceCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "bundleCatalog": {
         "source": "@deepseek-ai/dsh-official-bundles",
         "exports": [
@@ -123,7 +124,7 @@
           "ON_DEMAND_BUNDLES",
           "OFFICIAL_ON_DEMAND_CATALOG"
         ],
-        "commit": "9c2670d3bce5275e0d1610272958121af87787bb",
+        "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
         "generator": "scripts/composition/generate-official-bundle-catalog.mjs",
         "generated": "src/client/official-bundle-catalog.generated.ts",
         "metadataResources": "Optional bundle exported package.json and locale/*.json; on-demand display data comes unchanged from the stable official catalog export.",

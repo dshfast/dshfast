@@ -1,11 +1,67 @@
 {
   "client": [
     {
+      "name": "@deepseek-ai/dsh-client-ui-react",
+      "module": "@deepseek-ai/dsh-client-ui-react/client",
+      "id": "client:ui-react",
+      "origin": "upstream",
+      "order": 0
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-slots",
+      "module": "@deepseek-ai/dsh-client-ui-slots/client",
+      "id": "client:ui-slots",
+      "origin": "upstream",
+      "order": 0
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-primitives",
+      "module": "@deepseek-ai/dsh-client-ui-primitives/client",
+      "id": "client:ui-primitives",
+      "origin": "upstream",
+      "order": 0
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-dockkit",
+      "module": "@deepseek-ai/dsh-client-ui-dockkit/client",
+      "id": "client:ui-dockkit",
+      "origin": "upstream",
+      "order": 0
+    },
+    {
       "name": "@deepseek-ai/dsh-client-ui-renderer",
       "module": "@deepseek-ai/dsh-client-ui-renderer/client",
       "id": "client:renderer",
       "origin": "upstream",
       "order": 0
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-script-realm",
+      "module": "@deepseek-ai/dsh-client-script-realm/client",
+      "id": "client:script-realm",
+      "origin": "upstream",
+      "order": 1
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-script-realm-iframe",
+      "module": "@deepseek-ai/dsh-client-script-realm-iframe/client",
+      "id": "client:script-realm-iframe",
+      "origin": "upstream",
+      "order": 2
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-responsive",
+      "module": "@deepseek-ai/dsh-client-ui-responsive/client",
+      "id": "client:ui-responsive",
+      "origin": "upstream",
+      "order": 5
+    },
+    {
+      "name": "@deepseek-ai/dsh-shared-texture",
+      "module": "@deepseek-ai/dsh-shared-texture/client",
+      "id": "client:shared-texture",
+      "origin": "upstream",
+      "order": 5
     },
     {
       "name": "@deepseek-ai/dsh-client-locale",
@@ -95,6 +151,13 @@
       "order": 46
     },
     {
+      "name": "@deepseek-ai/dsh-client-ui-session-status",
+      "module": "@deepseek-ai/dsh-client-ui-session-status/client",
+      "id": "client:ui-session-status",
+      "origin": "upstream",
+      "order": 47
+    },
+    {
       "name": "@deepseek-ai/dsh-client-ui-layout",
       "module": "@deepseek-ai/dsh-client-ui-layout/client",
       "id": "client:layout",
@@ -170,6 +233,13 @@
       "name": "@deepseek-ai/dsh-client-ui-chat",
       "module": "@deepseek-ai/dsh-client-ui-chat/client",
       "id": "client:ui-chat",
+      "origin": "upstream",
+      "order": 68
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-session-panel",
+      "module": "@deepseek-ai/dsh-client-ui-session-panel/client",
+      "id": "client:ui-session-panel",
       "origin": "upstream",
       "order": 68
     },
@@ -390,16 +460,37 @@
       "order": 99
     },
     {
-      "name": "@deepseek-ai/dsh-client-ui-settings-plugins",
-      "module": "@deepseek-ai/dsh-client-ui-settings-plugins/client",
-      "id": "client:ui-settings-plugins",
+      "name": "@deepseek-ai/dsh-client-ui-connector-account",
+      "module": "@deepseek-ai/dsh-client-ui-connector-account/client",
+      "id": "client:ui-connector-account",
       "origin": "upstream",
       "order": 100
     },
     {
-      "name": "@deepseek-ai/dsh-client-ui-settings-plugin-inventory",
-      "module": "@deepseek-ai/dsh-client-ui-settings-plugin-inventory/client",
-      "id": "client:ui-settings-plugin-inventory",
+      "name": "@deepseek-ai/dsh-client-remote-connection",
+      "module": "@deepseek-ai/dsh-client-remote-connection/client",
+      "id": "client:remote-connection",
+      "origin": "upstream",
+      "order": 101
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-action-cards",
+      "module": "@deepseek-ai/dsh-client-ui-action-cards/client",
+      "id": "client:ui-action-cards",
+      "origin": "upstream",
+      "order": 101
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-creation-recommendations",
+      "module": "@deepseek-ai/dsh-client-ui-creation-recommendations/client",
+      "id": "client:ui-creation-recommendations",
+      "origin": "upstream",
+      "order": 101
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-plugin-recommendations",
+      "module": "@deepseek-ai/dsh-client-ui-plugin-recommendations/client",
+      "id": "client:ui-plugin-recommendations",
       "origin": "upstream",
       "order": 101
     },
@@ -533,6 +624,20 @@
       "name": "@deepseek-ai/dsh-client-ui-directory-picker-browse",
       "module": "@deepseek-ai/dsh-client-ui-directory-picker-browse/client",
       "id": "client:ui-directory-picker-browse",
+      "origin": "upstream",
+      "order": 59
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-directory-picker-native",
+      "module": "@deepseek-ai/dsh-client-ui-directory-picker-native/client",
+      "id": "client:ui-directory-picker-native",
+      "origin": "upstream",
+      "order": 59
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-directory-picker-auto",
+      "module": "@deepseek-ai/dsh-host-directory-picker-auto/client",
+      "id": "client:directory-picker-auto",
       "origin": "upstream",
       "order": 59
     },

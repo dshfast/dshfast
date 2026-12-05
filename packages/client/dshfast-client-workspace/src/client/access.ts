@@ -1,6 +1,6 @@
 /** Additional checked-account prerequisite; the official RemoteAccess gate remains authoritative. */
 import type { NavigationAccess } from '@dshfast/client-session-adapter/navigation-access'
-import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
+import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 export function navigationAllowed(access: NavigationAccess): boolean {
   return access.getSnapshot() === 'authenticated'

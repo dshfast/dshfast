@@ -1,7 +1,7 @@
 /** First-party daily counts, visible only within the existing administrator editor. */
 import { useEffect, useState } from 'react';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
-import css from '@deepseek-ai/dsh-client-ui-primitives/src/settings-form/fields.module.css';
+import css from '@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/fields.module.css';
 import type { GlobalSettingsKey } from './locales.ts';
 type Row = { day: string; event_name: string; count: number; campaign: string; currency: string; value: number };
 const labels = { sign_up: 'conversionSignup', activation: 'conversionActivation', begin_checkout: 'conversionCheckout', purchase: 'conversionPurchase' } as const;

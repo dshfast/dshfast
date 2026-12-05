@@ -64,10 +64,15 @@ export function dshSource(options = {}) {
   }
   const vendor = join(sourceRoot, "vendor");
   if (existsSync(vendor)) {
-    for (const name of readdirSync(vendor)) {
-      const dir = join(vendor, name);
-      if (statSync(dir).isDirectory()) addPackage(dir);
-    }
+    const scanVendor = (rootDir) => {
+      for (const name of readdirSync(rootDir)) {
+        const dir = join(rootDir, name);
+        if (!statSync(dir).isDirectory()) continue;
+        if (existsSync(join(dir, "package.json"))) addPackage(dir);
+        else scanVendor(dir);
+      }
+    };
+    scanVendor(vendor);
   }
 
   const tryFile = (path) => {
@@ -169,7 +174,10 @@ export function dshSource(options = {}) {
         if (!existsSync(generated)) throw new Error(`dshfast: generated official Remote missing for ${id}; run pnpm check:types`);
         resolved = generated;
       } else if (subpath === "") {
-        resolved = tryFile(join(dir, "src", "index"));
+        const rootTypes = manifest.exports?.["."]?.types;
+        resolved = (typeof rootTypes === "string" && rootTypes.startsWith("./lib/types/client/")
+          ? tryFile(join(dir, "src", "client", "index"))
+          : undefined) ?? tryFile(join(dir, "src", "index"));
       } else if (subpath === "client") {
         // Some official packages ship a single `src/client.ts` file instead of
         // a `src/client/index.ts` directory.
@@ -179,7 +187,13 @@ export function dshSource(options = {}) {
       } else if (subpath.startsWith("src/")) {
         resolved = tryFile(join(dir, subpath));
       } else {
+        const exportEntry = manifest.exports?.[`./${subpath}`];
+        const exportTypes = typeof exportEntry === "object" && exportEntry !== null ? exportEntry.types : undefined;
+        const mapped = typeof exportTypes === "string" && exportTypes.startsWith("./lib/types/")
+          ? tryFile(join(dir, "src", exportTypes.slice("./lib/types/".length).replace(/\.d\.ts$/u, "")))
+          : undefined;
         resolved =
+          mapped ??
           tryFile(join(dir, "src", subpath)) ??
           tryFile(join(dir, subpath)) ??
           tryFile(join(dir, "src", subpath, "index"));

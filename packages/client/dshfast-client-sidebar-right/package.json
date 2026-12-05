@@ -19,7 +19,8 @@
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-session",
         "@deepseek-ai/dsh-client-shortcuts",
-        "@deepseek-ai/dsh-client-ui-context-menu"
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-ui-responsive"
       ],
       "platform": "web"
     }
@@ -46,7 +47,8 @@
     "zod": "*",
     "@deepseek-ai/dsh-client-shortcuts": "*",
     "@deepseek-ai/dsh-brand": "*",
-    "@deepseek-ai/dsh-client-ui-context-menu": "*"
+    "@deepseek-ai/dsh-client-ui-context-menu": "*",
+    "@deepseek-ai/dsh-client-ui-responsive": "*"
   },
   "dshfast": {
     "client": {
@@ -58,7 +60,7 @@
     "forkOf": {
       "package": "@deepseek-ai/dsh-client-ui-sidebar-right",
       "path": "packages/client/ui-sidebar-right",
-      "commit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "license": "MIT"
     },
     "reuse": {

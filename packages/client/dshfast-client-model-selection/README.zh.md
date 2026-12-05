@@ -2,7 +2,7 @@
 
 中文 | [English](README.md)
 
-源于固定子模块 `@deepseek-ai/dsh-client-ui-model-selection`，提交 `9c2670d3bce5275e0d1610272958121af87787bb`；MIT 原始许可证见 `LICENSE`。官方界面无逐模型不可用状态，因此保留完整官方菜单和交互，适配 Host 目录的 `unavailable` / `unavailableReason`。八种语言的 `error.sessionInUse` 提示均使用小写简称 `dsh`。
+源于固定子模块 `@deepseek-ai/dsh-client-ui-model-selection`，提交 `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`；MIT 原始许可证见 `LICENSE`。官方界面无逐模型不可用状态，因此保留完整官方菜单和交互，适配 Host 目录的 `unavailable` / `unavailableReason`。八种语言的 `error.sessionInUse` 提示均使用小写简称 `dsh`。
 
 不可用模型保留可见并禁用。菜单的鼠标、Enter/Tab 和最终 effort 提交均校验最新目录；共享 `ModelDirectory.select` 还阻断 `/model`、过期选项及未知模型，返回 `session/model-unavailable`，不发出选择 RPC。`routable` 排除不可用模型。`/model` 选项将本地化不可用原因交给 `@dshfast/client-commands` 的官方命令弹窗 fork，以禁用行显示。
 
@@ -12,4 +12,4 @@ Effort 依据真实 Host 目录：已接入的 DeepSeek 支持 off、low、high�
 
 模型目录按官方 SessionBinding 分别缓存，由 session-adapter 的 `sessionModelCatalog` Host 接缝读取该会话的账号/会话有效插件选择，不用全局当前会话猜测。原有 provider、settings、credentials 事件和连接重置刷新所有仍被保留的会话目录；刷新时撤回旧可用性，失败不回退账号目录，已释放 scope 的迟到响应不能写回。账号设置继续使用官方零参数目录；所有视觉组件不变。
 
-模型菜单使用官方 `TeamModeToggle` 组件。Workers 部署在主会话中显示禁用的团队开关，信息按钮保留官方说明并展示当前语言的不可用原因。子会话沿用官方隐藏规则。若后续挂载可执行的官方服务，原版菜单项按插槽优先级自动生效。
+模型菜单使用官方 `TeamModeToggle` 与 `TeamModePane` 组件。Workers 部署在主会话中显示官方团队入口并在子面板中展示禁用开关、官方说明以及当前语言的不可用原因。子会话沿用官方隐藏规则。若后续挂载可执行的官方服务，原版菜单项按插槽优先级自动生效。

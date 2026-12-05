@@ -26,8 +26,9 @@ const transport = { async request(method, params = {}) {
   return { values, revision };
 } };
 const remote = createMessageFeedbackRemote(transport);
-const first = new MessageFeedbackController(remote, "session");
-const second = new MessageFeedbackController(remote, "session");
+const sessions = { async using(_id, options, callback) { options?.signal?.throwIfAborted(); return await callback(); } };
+const first = new MessageFeedbackController(sessions, remote, "session");
+const second = new MessageFeedbackController(sessions, remote, "session");
 assert.deepEqual(await first.ensure(), { ok: true });
 assert.deepEqual(await second.ensure(), { ok: true });
 assert.equal(first.getSnapshot().status, "ready");

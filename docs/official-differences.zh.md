@@ -2,9 +2,28 @@
 
 中文 | [English](official-differences.md)
 
-对照源只使用 `.submodules/deepseek-harness` 的 `dsh-v0.2.2-rc.5`（`9c2670d3bce5275e0d1610272958121af87787bb`）。更新于 2026-11-18。本文记录工作树能力；具体构建、部署和验收版本以 [完成状态](completion-status.zh.md) 为准。[English](official-differences.md)
+对照源只使用 `.submodules/deepseek-harness` 的 `dsh-v0.2.3-alpha.4`（`da0d9842537f4ce472691d53ad9467eaa5a0b0a8`）。更新于 2026-12-05。本文记录工作树能力；具体构建、部署和验收版本以 [完成状态](completion-status.zh.md) 为准。[English](official-differences.md)
 
 **尚不能声称整个产品已达到官方 dsh 的 100% UI/UX 和执行语义等价。** 清单覆盖、实际插件激活、组件对照和完整产品行为是不同层次的证据。禁用入口只是如实呈现缺口，不等于完成该功能，也不构成保留差异的批准。
+
+<a id="alpha4-upgrade"></a>
+
+## 0.2.3-alpha.4 的官方插件变化
+
+对照 `dsh-v0.2.2-rc.5` 与 `dsh-v0.2.3-alpha.4` 的 `packages/*/*` 目录，新增 70 个包、移除 9 个包，另有 325 个既有包存在版本号以外的变更；在声明 `dsh.client` 的包中，新增 19 个、移除 2 个（`client-ui-settings-plugins` 与 `client-ui-settings-plugin-inventory`）、既有客户端包变更 92 个。[逐包对照表](evidence/dsh-v0.2.3-alpha.4-packages.tsv)
+
+| 领域 | 0.2.3-alpha.4 的主要变化 |
+| --- | --- |
+| React 19.3.1 与客户端子路径 | 上游升级至 React `19.3.1`，并将 `ui-primitives`、`ui-slots`、`ui-dockkit` 的浏览器 TypeScript 源码统一迁至 `src/client/*`，模块扩充与导入统一为 `/client`；标准运行时插槽属性新增 `useDocumentPortal`、`useTheme` 与 `renderFactorySlot`。 |
+| 模型目录与会话状态 | 全局模型目录与默认模型初始化从 `remote.session` 拆出至 `remote.models`（`@deepseek-ai/dsh-api-settings-controller`）。会话状态表（`ui-session-status`）、会话侧栏面板（`ui-session-panel`）、响应式媒体查询（`ui-responsive`）、脚本沙箱（`script-realm` / `script-realm-iframe`）、动作卡片（`ui-action-cards`）、创建与插件推荐及连接器账号进入默认 Web 组合。 |
+| 设置分组与插件管理 | 通用设置改为按 `settings.general.group` 分组（`general`、`display`、`interaction`、`notifications`、`data`、`updates`），`CurrentVersionRow` 新增 `useChannel` 支持桌面更新通道解锁。原独立的设置内插件页与内置清单包已移除，由 `ui-plugin-manager` 统一承载并通过 `PluginsSettingsLink` 从设置跳转至主插件面板。 |
+| 会话存储与权限预设 | 宿主会话存储拆分为 `@deepseek-ai/dsh-session-store` 与 `@deepseek-ai/dsh-session-data`；`@deepseek-ai/dsh-permission-presets` 新增 `setPreset` 远程方法与 `brandString` 标识类型。 |
+
+16 个已登记派生包（13 个 Client、3 个 Worker）及全部 `sourceEntries` 均已对照 `da0d9842537f4ce472691d53ad9467eaa5a0b0a8` 逐项审查与同步。逐包结果可在仓库根目录复现：
+
+```sh
+node scripts/dsh-source/compare-packages.mjs dsh-v0.2.2-rc.5 dsh-v0.2.3-alpha.4
+```
 
 <a id="rc5-upgrade"></a>
 

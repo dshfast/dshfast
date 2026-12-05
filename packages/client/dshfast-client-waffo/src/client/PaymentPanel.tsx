@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client';
-import fieldCss from '@deepseek-ai/dsh-client-ui-primitives/src/settings-form/fields.module.css';
+import fieldCss from '@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/fields.module.css';
 import type { PaymentOrder, PaymentPlan, PaymentStore } from './payment-store.ts';
 import { NS } from './locales.ts';
 export interface PaymentFace {

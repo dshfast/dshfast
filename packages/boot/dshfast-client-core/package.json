@@ -11,9 +11,12 @@
   },
   "peerDependencies": {
     "react": "*",
+    "zod": "*",
     "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-client-store": "*",
     "@deepseek-ai/dsh-client-web": "*",
     "@deepseek-ai/dsh-client-modules": "*",
+    "@deepseek-ai/dsh-package-manifest": "*",
     "@dshfast/plugin-loader-static": "workspace:*"
   },
   "dshfast": {
@@ -29,10 +32,9 @@
         "@deepseek-ai/dsh-client-web/src/base.css",
         "@deepseek-ai/dsh-client-web/src/boot-client.ts",
         "@deepseek-ai/dsh-client-web/src/boot-page.ts",
-        "@deepseek-ai/dsh-client-web/src/mount.ts",
-        "@deepseek-ai/dsh-client-web/src/seed.ts"
+        "@deepseek-ai/dsh-client-web/src/mount.ts"
       ],
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb"
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8"
     },
     "boot": {
       "kind": "browser-support"

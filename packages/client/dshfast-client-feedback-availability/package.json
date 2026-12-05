@@ -48,7 +48,7 @@
         "@deepseek-ai/dsh-client-ui-message-feedback/src/client/FeedbackDialog.tsx",
         "@deepseek-ai/dsh-client-ui-message-feedback/src/client/MessageFeedbackActions.tsx"
       ],
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "gaps": [
         "Conversation-log feedback is unavailable. Session/message dialogs and like/dislike actions remain visible and disabled; all message/session Remote writes and typed /feedback reject. Settings-sidecar helpers are not mounted as the log-feedback service."
       ]

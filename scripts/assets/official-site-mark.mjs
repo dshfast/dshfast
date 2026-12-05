@@ -25,9 +25,10 @@ export function readOfficialSiteMark(productRoot = repoRoot) {
   const packageName = '@deepseek-ai/dsh-client-ui-primitives';
   const pkg = packages.get(packageName);
   assert.ok(pkg && isPackageExported(pkg.manifest, '.'), 'FishLogo must remain available through the stable package export');
-  const target = executable(pkg.manifest.exports['.']);
-  assert.match(target, /^\.\/lib\/.*\.js$/u, 'review stable export source mapping if the pin changes');
-  const indexPath = resolve(pkg.directoryPath, target.replace('/lib/', '/src/').replace(/\.js$/u, '.ts'));
+  const rootExport = pkg.manifest.exports['.'];
+  const target = (typeof rootExport?.types === 'string' ? rootExport.types : undefined) ?? executable(rootExport);
+  assert.match(target, /^\.\/lib\/.*(?:\.d\.ts|\.js)$/u, 'review stable export source mapping if the pin changes');
+  const indexPath = resolve(pkg.directoryPath, target.replace(/^\.\/lib\/(?:types\/)?/u, './src/').replace(/(?:\.d\.ts|\.js)$/u, '.ts'));
   const root = sourceFile(indexPath);
   const constants = new Map();
   const paths = new Set([pkg.path, indexPath]);

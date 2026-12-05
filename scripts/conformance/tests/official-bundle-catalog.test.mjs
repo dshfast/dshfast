@@ -8,7 +8,7 @@ import { officialPackages, repoRoot } from '../lib.mjs';
 test('offline bundle metadata preserves pinned resources except for the dsh display name', async () => {
   const { entries, source, commit } = await loadOfficialBundleCatalog();
   const { OPTIONAL_BUNDLES, ON_DEMAND_BUNDLES, OFFICIAL_ON_DEMAND_CATALOG, HIDDEN_BUNDLES, MORE_BUNDLES } = await import('@deepseek-ai/dsh-official-bundles');
-  assert.equal(entries.length, 18);
+  assert.equal(entries.length, 24);
   assert.deepEqual(entries.map(row => row.name), [...OPTIONAL_BUNDLES, ...ON_DEMAND_BUNDLES]);
   assert.equal(source, readFileSync(join(repoRoot, catalogTarget), 'utf8'), 'pin/resource changes require regenerating the production catalog');
   assert.equal(commit, JSON.parse(readFileSync(join(repoRoot, 'dsh-source.lock.json'), 'utf8')).commit);
@@ -33,6 +33,6 @@ test('offline bundle metadata preserves pinned resources except for the dsh disp
     '@deepseek-ai/dsh-experimental-liveshare', '@deepseek-ai/dsh-experimental-ralph-bundle', '@deepseek-ai/dsh-experimental-session-search',
   ], 'the pinned discovery policy stays auditable');
   const visible = entries.filter(row => !HIDDEN_BUNDLES.has(row.name));
-  assert.equal(visible.length, 16, 'unchanged official Hidden policy excludes terminal and worktree');
-  assert.equal(visible.filter(row => !MORE_BUNDLES.includes(row.name)).length, 5, 'explicitly visible unavailable catalog offers five main-list cards and sixteen More cards');
+  assert.equal(visible.length, 21, 'unchanged official Hidden policy excludes hidden bundles');
+  assert.equal(visible.filter(row => !MORE_BUNDLES.includes(row.name)).length, 7, 'explicitly visible unavailable catalog offers seven main-list cards and twenty-one visible cards');
 });

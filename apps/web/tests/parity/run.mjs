@@ -25,7 +25,7 @@ if (origin === undefined) {
 const browser = await puppeteer.launch(acceptanceLaunchOptions());
 const report = {
   upstream: JSON.parse(await readFile(resolve(repoRoot, "dsh-source.lock.json"), "utf8")).commit,
-  scope: "Pinned official Schedule page states and interactions; visible disabled official Permission, Terminal, Session-log and all feedback controls; en/zh. This does not assert whole-application UI parity.",
+  scope: "Pinned official Schedule states and interactions with lowercase dsh in two reference strings; visible disabled official Permission, Terminal, Session-log and all feedback controls; en/zh. This does not assert whole-application UI parity.",
   cases: [],
 };
 async function openCase(surface, state, locale, side) {

@@ -45,8 +45,14 @@ function bench(state = 'anonymous', phase = 'pending', mountService = true) {
   };
   const workspaces = { list: createSnapshotStore({ items: [], archivedSessionIds: [], pinnedSessionIds: [], phase, state: 'idle', error: null }),
     initializeDefault: async () => { calls.push('initializeDefault'); },
+    archiveAllSessions: async () => { calls.push('archiveAllSessions'); return []; },
     ...Object.fromEntries(['archiveSession', 'unarchiveSession', 'pinSession', 'unpinSession'].map(method => [method, async () => { calls.push(method); }])) };
   const directory = Object.fromEntries(['pick', 'list', 'createDirectory'].map(method => [method, async () => { calls.push(method); return { ok: true, value: null }; }]));
+  const sessionStatus = Object.assign(createSnapshotStore(new Map()), {
+    readingReady: createSnapshotStore(true),
+    mark: async () => { calls.push('markSession'); },
+  });
+  ctx.provide('uiSession', { sessionStatus });
   ctx.provide('sessions', sessions);
   ctx.provide('workspaces', workspaces);
   const grants = createSnapshotStore(false);
@@ -65,7 +71,7 @@ test('every service action and startup restoration stays closed for checking, an
     const b = bench(state, 'ready');
     try {
       b.service.startSession(); b.service.openSession('old');
-      for (const invoke of [() => b.service.connectWorkspace('w'), () => b.service.openWorkspace('w'), () => b.service.forkSession('s'), () => b.service.archiveSession('s'), () => b.service.unarchiveSession('s'), () => b.service.pinSession('s'), () => b.service.unpinSession('s'), () => b.service.pickDirectory(), () => b.service.listDirectory(), () => b.service.createDirectory('/', 'new')]) await assert.rejects(async () => invoke(), /auth\/required/);
+      for (const invoke of [() => b.service.connectWorkspace('w'), () => b.service.openWorkspace('w'), () => b.service.forkSession('s'), () => b.service.archiveSession('s'), () => b.service.unarchiveSession('s'), () => b.service.archiveAllSessions('w'), () => b.service.pinSession('s'), () => b.service.unpinSession('s'), () => b.service.pickDirectory(), () => b.service.listDirectory(), () => b.service.createDirectory('/', 'new')]) await assert.rejects(async () => invoke(), /auth\/required/);
       const stop = b.service.whenAccess('w', 'workspace/rename', () => { b.calls.push('allowed'); return () => {}; });
       await tick();
       assert.deepEqual(b.calls, [], state);
@@ -80,10 +86,21 @@ test('authenticated service preserves real RemoteAccess and immediately retracts
     assert.deepEqual(b.calls, ['remoteAccess']);
     b.grants.set(true);
     assert.deepEqual(b.calls, ['remoteAccess', 'allowed']);
+    b.sessions.list.set({
+      ids: ['first', 's'],
+      byId: {
+        first: { id: 'first', displayTitle: 'first', running: false, blank: false, updatedAt: 1, retainedBy: {} },
+        s: { id: 's', displayTitle: 's', running: false, blank: false, updatedAt: 2, retainedBy: {} },
+      },
+      phase: 'pending',
+      projectionsBySession: {},
+    });
+    b.service.openSession('first');
     b.service.openSession('s');
     assert.ok(b.calls.includes('retain'));
+    assert.deepEqual(b.releases, ['first']);
     b.access.set('anonymous');
-    assert.deepEqual(b.releases, ['s']);
+    assert.deepEqual(b.releases, ['first', 'first', 's']);
     assert.ok(b.calls.includes('withdraw'));
     const before = b.calls.length;
     b.service.startSession(); b.service.openSession('other');
@@ -121,7 +138,7 @@ test('anonymous new/search/add shortcuts request login and captured authenticate
       assert.equal(resolved.status, 'handled', id); resolved.run();
     }
     assert.equal(loginRequests.length, beforeRequests + 3);
-    for (const id of ['session.rename', 'session.fork', 'session.archive']) assert.equal(commands.get(id).resolve({ modal: null }).status, 'blocked', id);
+    for (const id of ['session.rename', 'session.fork', 'session.archive', 'session.toggleRead']) assert.equal(commands.get(id).resolve({ modal: null }).status, 'blocked', id);
     controls.search(); controls.add(); controls.rename('private', 'title');
     assert.deepEqual(controls.state.getSnapshot(), { searchRequest: 0, addRequested: false, directoryBusy: false, renameTarget: null });
     b.access.set('authenticated');
@@ -139,7 +156,7 @@ function mountedBench() {
   const source = createSnapshotStore(null);
   b.ctx.provide('remote', { directoryPicker: b.directory, $host: {} });
   b.ctx.provide('shortcuts', { register: () => () => {}, catalog: createSnapshotStore([]) });
-  b.ctx.provide('contextMenus', { active: source, close: () => source.set(null), register: () => () => {} });
+  b.ctx.provide('contextMenus', { active: source, opener: source, close: () => source.set(null), register: () => () => {} });
   b.ctx.provide('slots', {
     provideRoot: () => {}, registerFactory: (options, component) => { registrations.push({ ...options, component }); return () => {}; }, entries: () => [], subscribe: () => () => {},
     register: (options, component) => { registrations.push({ ...options, component }); return () => {}; },

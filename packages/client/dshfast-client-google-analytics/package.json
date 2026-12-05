@@ -44,13 +44,13 @@
         "@deepseek-ai/dsh-client-ui-primitives",
         "@deepseek-ai/dsh-client-ui-settings"
       ],
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "reason": "The pinned official product-analytics plugin is Desktop-only, requires the Desktop authenticated analytics RPC and includes Session/Message identifiers. It has no website GA4 provider or exported public-page measurement component to mount or fork. The paired Worker plugin adds a dedicated public-page browser tag to registered public documents on production and explicitly enabled Staging deployments. The optional conversion-consent preference uses the unchanged official General item slot, Switch and settings field classes; the pin has no website conversion consent feature to mount or fork. Explicit grants live only in the mounted plugin memory, reset on refresh/unload, and are attached only to account/payment requests.",
       "gaps": [
         "Public page views remain unlinked. Conversion consent is per tab and resets on refresh. Conversion consent creates no cookie or persistent visitor identifier. Trusted backend events own conversions; browsers cannot submit a purchase."
       ],
       "sourceEntries": [
-        "@deepseek-ai/dsh-client-ui-primitives/src/settings-form/fields.module.css",
+        "@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/fields.module.css",
         "@deepseek-ai/dsh-client-ui-theme/src/client/styles.ts",
         "@deepseek-ai/dsh-client-ui-theme/src/styles/brand-font.css",
         "@deepseek-ai/dsh-client-web/src/base.css"

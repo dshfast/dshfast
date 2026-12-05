@@ -26,7 +26,7 @@
     "forkOf": {
       "package": "@deepseek-ai/dsh-client-locale",
       "path": "packages/client/locale",
-      "commit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "license": "MIT"
     },
     "client": {
@@ -41,7 +41,7 @@
         "@deepseek-ai/dsh-client-locale"
       ],
       "reason": "Complete marked fork of the pinned official locale plugin. The built-in zh display label changes to 简体中文. A minimal Host-data seam installs the public site-title LocaleFace adapter instead of the raw locale service. Locale IDs, persistence and language row components stay official. Only the local build label changes in the dictionaries. The unchanged official AppFrame and DocumentTitle remain the only browser-title implementation.",
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "gaps": [
         "User-authorized display-name deviation: zh is displayed as 简体中文 while the official locale id stays zh. The separate DshFast URL plugin maps it to /zh.",
         "DshFast uses the active locale id in html.lang. The pinned plugin privately maps zh to zh-CN when it boots and whenever the locale changes. Its public exports have no document-language formatter. The existing fork changes that mapping at its sole DOM writer to match the Worker response.",

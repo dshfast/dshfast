@@ -18,6 +18,7 @@
         "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-ui-session",
         "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-responsive",
         "@dshfast/client-session-adapter",
         "@deepseek-ai/dsh-client-ui-agent-team"
       ],
@@ -28,8 +29,12 @@
     "@deepseek-ai/cordis": "*",
     "react": "*",
     "@dshfast/client-session-adapter": "workspace:*",
+    "@deepseek-ai/dsh-api-settings-controller": "*",
     "@deepseek-ai/dsh-client-ui-agent-team": "*",
-    "@deepseek-ai/dsh-agent-team": "*"
+    "@deepseek-ai/dsh-client-ui-responsive": "*",
+    "@deepseek-ai/dsh-agent-team": "*",
+    "@deepseek-ai/dsh-subagent": "*",
+    "@deepseek-ai/dsh-util-text-search": "*"
   },
   "dshfast": {
     "client": {
@@ -41,7 +46,7 @@
     "forkOf": {
       "package": "@deepseek-ai/dsh-client-ui-model-selection",
       "path": "packages/client/ui-model-selection",
-      "commit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "license": "MIT"
     },
     "reuse": {
@@ -59,7 +64,7 @@
       "sourceEntries": [
         "@deepseek-ai/dsh-client-ui-agent-team/src/client/TeamModeToggle.tsx"
       ],
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb"
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8"
     }
   },
   "license": "MIT"

@@ -70,20 +70,24 @@ function bench({ path = '/zh/app/session/target?keep=1#probe', saved = 'saved', 
     refreshProjections: async () => {},
     subagentAddress: () => undefined,
     create: async request => { created.push(request); return createSession(request); },
-    retain(id) {
-      retained.push(id);
-      updateRow(id, { retainedBy: { mainView: (list.getSnapshot().byId[id]?.retainedBy.mainView ?? 0) + 1 } });
+    retain(id, options) {
+      const source = options?.source ?? 'mainView';
+      if (source === 'mainView') retained.push(id);
+      const current = list.getSnapshot().byId[id]?.retainedBy ?? {};
+      updateRow(id, { retainedBy: { ...current, [source]: (current[source] ?? 0) + 1 } });
       let released = false;
       return { sessionId: id, release() {
         if (released) return; released = true;
-        updateRow(id, { retainedBy: { mainView: list.getSnapshot().byId[id].retainedBy.mainView - 1 } });
+        const next = list.getSnapshot().byId[id].retainedBy;
+        updateRow(id, { retainedBy: { ...next, [source]: next[source] - 1 } });
       } };
     },
   };
   ctx.provide('sessions', sessions); ctx.provide('workspaces', workspaces);
   ctx.provide('locale', { bind: () => key => key });
+  ctx.provide('uiSession', { sessionStatus: createSnapshotStore(new Map()) });
   // Real official startup restoration, openSession, openWorkspace and their cancellation.
-  const uiWorkspace = new UiWorkspaceService(ctx, {}, workspaces, sessions, {}, () => {});
+  const uiWorkspace = new UiWorkspaceService(ctx, {}, workspaces, sessions, {}, () => {}, createSnapshotStore(undefined));
   let notices = 0;
   const stop = installAddressNavigation(ctx, () => { notices++; });
   disposers.push(stop);

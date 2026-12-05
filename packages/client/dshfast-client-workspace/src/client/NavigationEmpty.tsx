@@ -1,5 +1,5 @@
 /** Keep official empty-state styling for pending or failed account checks. */
-import { IconQueueOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconQueueOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { NavigationAvailability } from '@dshfast/client-session-adapter/navigation-access'
 import css from './rows/WorkspaceBrowser.module.css'
 

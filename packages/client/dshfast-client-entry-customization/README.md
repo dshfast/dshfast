@@ -2,7 +2,7 @@
 
 [中文](README.zh.md) | English
 
-A complete browser fork of the pinned official `@deepseek-ai/dsh-client-ui-entry-customization`. Source: `.submodules/deepseek-harness/packages/client/ui-entry-customization`, commit `9c2670d3bce5275e0d1610272958121af87787bb`, MIT licensed.
+A complete browser fork of the pinned official `@deepseek-ai/dsh-client-ui-entry-customization`. Source: `.submodules/deepseek-harness/packages/client/ui-entry-customization`, commit `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`, MIT licensed.
 
 The three official slots in the left sidebar, conversation views and right sidebar retain their complete menu structure, icons and copy. Before sign-in, Browse other plugins opens the mounted public catalog and Create your plugin opens the login dialog. No About, Support or Environment entries are added.
 

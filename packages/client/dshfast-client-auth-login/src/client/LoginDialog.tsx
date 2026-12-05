@@ -40,7 +40,7 @@ export function LoginSurface({ siteConfig, standalone, mode, next, onSignedIn, o
   const [notice, setNotice] = useState<string | null>(() => initialURL.searchParams.get('verified') === '1' ? mail.verified : null);
   const [busy, setBusy] = useState(false);
   const passwordInput = useRef<HTMLInputElement>(null);
-  const request = useRef<AbortController>();
+  const request = useRef<AbortController | undefined>(undefined);
   const id = useId();
   const register = step === 'register';
   const registrationAllowed = policy.registration === 'enabled';

@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { useSyncExternalStore } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
+import type { ClientEntryState } from '@deepseek-ai/dsh-client-modules/client'
+import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type {} from '@dshfast/client-session-adapter/navigation-access'
 import { requestLogin } from '@dshfast/client-auth-login/request'
 import { PluginManagerPage, type PluginManagerPageProps } from '@dshfast/client-plugin-manager/src/client/PluginManagerPage.tsx'
@@ -55,6 +57,11 @@ function mountPublicPages(ctx: Context): void {
   const ledger = configLedgerSource(ctx)
   const base = controller.inject(ledger, tabLedgerSource(ctx), text => ctx.locale.resolveText(text))
   const settings = { status: 'ready' as const, view: undefined, error: null }
+  const clientSync: ClientEntryState = { syncing: false, failures: [] }
+  const emptyClientSync: ObservableSnapshot<ClientEntryState> = {
+    getSnapshot: () => clientSync,
+    subscribe: () => () => {},
+  }
   const face: PluginManagerFace = {
     ...base,
     hooks: {
@@ -73,7 +80,13 @@ function mountPublicPages(ctx: Context): void {
     const store: typeof handle = { ...handle, create: () => instance }
     yield ctx.slots.register({
       name: 'main', key: PLUGINS, locale: 'pluginManager', priority: 1, store,
-      inject: () => ({ ...face, createHeaderRef: createPluginHeaderRef, publicConfigurations: ctx.publicPluginConfigurations }),
+      inject: () => ({
+        ...face,
+        hooks: { ...face.hooks, clientSync: emptyClientSync },
+        retryClient: () => {},
+        createHeaderRef: createPluginHeaderRef,
+        publicConfigurations: ctx.publicPluginConfigurations,
+      }),
       children: {
         'plugins.add.actions': { kind: 'list', scope: 'root' }, 'plugins.tab': { kind: 'list', scope: 'root' },
         'plugins.item': { kind: 'list', scope: 'root' }, 'plugins.bundle.activation': { kind: 'keyed', scope: 'root' },

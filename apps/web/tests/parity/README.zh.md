@@ -22,7 +22,7 @@ pnpm acceptance:parity
 
 并行运行支持目录覆盖的脚本时，为每个脚本分别设置独立的绝对 `DSH_PARITY_BUILD_DIR` 和 `DSH_PARITY_OUTPUT`。未支持目录覆盖的脚本保持串行；不能让 preview 读取另一脚本正在重建的目录。只隔离产物与证据，完整保留各脚本的场景及断言。
 
-参考侧直接渲染固定子模块导出的官方组件；适配侧渲染实际插件注册得到的组件。Schedule 注册经过原样官方 `mountAccess` 服务（受控 owner baseline）、参考侧官方 ui-schedule 的 apply、适配侧完整标记 Schedule 分叉的 apply，以及 Workers Schedule RPC 接缝，验证主页面、侧栏、会话卡片和悬浮项确实全部注册。本 fixture 不模拟生产鉴权；真实 Connection/Gateway、生成的 `$mount`、Host 认证快照和重连由 session-adapter 的 remote-access 回归及完整壳验收验证。数据来自可控 RPC fixture，比较 en/zh 下空白、加载、错误、列表、手动创建，以及已恢复的原样官方权限插件、终端和日志上传的可见禁用态。权限选择使用实际插件注册的组件，以键盘调用返回持久回执的命令 fixture；实际策略执行与跨标签页投影另由 Host 和完整壳验收验证。
+参考侧直接渲染固定子模块导出的官方组件。参考文案仅在插件兼容检查的描述和提示词、插件目录的标题和描述中统一使用小写 `dsh`。保留适配侧的实际输出和逐像素校验。适配侧渲染实际插件注册得到的组件。Schedule 注册经过原样官方 `mountAccess` 服务（受控 owner baseline）、参考侧官方 ui-schedule 的 apply、适配侧完整标记 Schedule 分叉的 apply，以及 Workers Schedule RPC 接缝，验证主页面、侧栏、会话卡片和悬浮项确实全部注册。本 fixture 不模拟生产鉴权；真实 Connection/Gateway、生成的 `$mount`、Host 认证快照和重连由 session-adapter 的 remote-access 回归及完整壳验收验证。数据来自可控 RPC fixture，比较 en/zh 下空白、加载、错误、列表、手动创建，以及已恢复的原样官方权限插件、终端和日志上传的可见禁用态。权限选择使用实际插件注册的组件，以键盘调用返回持久回执的命令 fixture；实际策略执行与跨标签页投影另由 Host 和完整壳验收验证。
 
 每组比较文本、控件、disabled 属性、几何尺寸和相同视口的截图字节。截图前统一走 `stability.mjs` 的 `settle()`：等待 `document.getAnimations()` 全部结束、双 `requestAnimationFrame` 与一帧静默后再截图；像素不一致时重新 settle 并重试最多 3 次，只有最终仍不一致才判红，每次重试以 `{"parityRetry":{label,attempts}}` 打印，便于发现「总是靠重试才通过」的用例。判据仍是像素完全一致，不放宽阈值。创建交互还检查 Host 拒绝后草稿保留、重试参数不变。终端/日志控件的禁用交互不能触发动作。
 

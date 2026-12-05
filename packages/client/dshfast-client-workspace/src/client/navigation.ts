@@ -16,7 +16,8 @@ import type {
 } from '@deepseek-ai/dsh-api-session-controller/client'
 // Type-only: pulls the `agentPreset` Session projection value into this program.
 import type {} from '@deepseek-ai/dsh-agent-preset-registry/types'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
 import type {
   IWorkspaces, WorkspaceId, WorkspaceSnapshot, WorkspaceView,
@@ -26,6 +27,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { DraftInitializationOptions } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { RowToast } from './contract/slots.ts'
 import { pinOrderAccounts, pinOrderSource } from './pin-order.ts'
+import { RecentSessionViews } from './recent-views.ts'
 import type { WorkspaceViewStoreActions } from './stores.ts'
 
 interface MainSelection {
@@ -65,13 +67,13 @@ export interface UiWorkspace {
    * Fork a Session without changing the current selection.
    * @param sessionId - source Session.
    * @param onCreated - observer before the optional child-title update.
-   * @param options - optional permission to start source migration; omission preserves the Host default.
+   * @param options - optional migration permission (omission keeps the Host default) and inclusive event cut.
    * @returns the child SessionId after creation and inherited-title increment.
    */
   forkSession(
     sessionId: SessionId,
     onCreated?: (childId: SessionId) => void,
-    options?: Pick<Parameters<ISessions['fork']>[0], 'allowMigration'>,
+    options?: Pick<Parameters<ISessions['fork']>[0], 'allowMigration' | 'atSeq'>,
   ): Promise<SessionId>
   /**
    * Resolve the Session for a new conversation in a Workspace: navigation names the first reusable
@@ -117,6 +119,13 @@ export interface UiWorkspace {
    */
   unpinSession(sessionId: SessionId): Promise<void>
   /**
+   * Archive every unarchived Session of one Workspace and clear the current
+   * selection when it is among them. Archives nothing while any of them runs.
+   * @param workspaceId - Workspace whose Sessions are archived.
+   * @returns the Sessions this call archived, in Workspace order.
+   */
+  archiveAllSessions(workspaceId: WorkspaceId): Promise<readonly SessionId[]>
+  /**
    * Open the Host-native directory picker.
    * @returns the selected directory, or null when cancelled.
    */
@@ -149,7 +158,6 @@ export interface UiWorkspace {
 }
 
 
-
 /** Structured directory failure exposed to directory UI consumers. */
 export class DirectoryBrowseError extends Error {
   override readonly name = 'DirectoryBrowseError'
@@ -172,6 +180,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     {}, { persist: { name: 'dsh.sessions.current' } },
   )
   private mainReference: SessionReference | undefined
+  private readonly recentViews: RecentSessionViews
   private restorationNavigation: AbortSignal | undefined
   private accountNavigation = new AbortController()
 
@@ -182,16 +191,21 @@ class UiWorkspaceService extends Service implements UiWorkspace {
    * @param sessions - pure Session Controller.
    * @param view - the browser's viewing-store write set (one instance shared with its registration).
    * @param notify - show one notice through the Workspace notice channel.
+   * @param recentViewLimit - Host-synced count of recently viewed Sessions needing no attention kept
+   * besides the main-view Session; absent until a value arrives, and followed while it changes.
    */
   constructor(
     ctx: Context,
     private readonly directoryPicker: ClientRemote['directoryPicker'],
     private readonly workspaces: IWorkspaces,
     private readonly sessions: ISessions,
-    private readonly view: Pick<WorkspaceViewStoreActions, 'pinSessionOrder'>,
+    private readonly view: Pick<WorkspaceViewStoreActions, 'pinSessionOrder'> & Partial<Pick<WorkspaceViewStoreActions, 'placeForkOrder'>>,
     private readonly notify: (toast: RowToast) => void,
+    recentViewLimit: ObservableSnapshot<number | undefined> = createSnapshotStore<number | undefined>(10),
   ) {
     super(ctx, 'uiWorkspace')
+    const sessionStatus = ctx.get('uiSession')?.sessionStatus ?? createSnapshotStore(new Map())
+    this.recentViews = new RecentSessionViews(sessions, workspaces, sessionStatus, recentViewLimit)
     ctx.effect(() => {
       const stop = this.watchNavigation()
       return () => {
@@ -331,15 +345,36 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   async forkSession(
     sessionId: SessionId,
     onCreated?: (childId: SessionId) => void,
-    options?: Pick<Parameters<ISessions['fork']>[0], 'allowMigration'>,
+    options?: Pick<Parameters<ISessions['fork']>[0], 'allowMigration' | 'atSeq'>,
   ): Promise<SessionId> {
     requireNavigation(this.ctx.navigationAccess)
     return this.sessions.fork({
       sessionId,
       increaseTitle: true,
-      ...onCreated === undefined ? {} : { onCreated },
+      onCreated: (childId) => {
+        if (!navigationAllowed(this.ctx.navigationAccess)) return
+        onCreated?.(childId)
+        this.placeFork(childId, sessionId)
+      },
       ...options?.allowMigration === undefined ? {} : { allowMigration: options.allowMigration },
+      ...options?.atSeq === undefined ? {} : { atSeq: options.atSeq },
     })
+  }
+
+  /**
+   * Save a Manual fork child directly above its source in each order that lists the source:
+   * the source's group or Ungrouped, and the flat list. An order that already saves the child keeps
+   * its position. Owner disposal or a pending Workspace list suppresses the write.
+   */
+  private placeFork(childId: SessionId, sourceId: SessionId): void {
+    const { items, pinnedSessionIds, archivedSessionIds, phase } = this.workspaces.list.getSnapshot()
+    if (this.lifetime.signal.aborted || phase !== 'ready') return
+    this.view.placeForkOrder?.(
+      childId,
+      sourceId,
+      pinOrderAccounts(items, sourceId),
+      pinOrderSource(items, this.sessions.list.getSnapshot(), { pinnedSessionIds, archivedSessionIds }),
+    )
   }
 
   startSession(workspaceId?: WorkspaceId, options?: StartSessionOptions): void {
@@ -399,6 +434,15 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     requireNavigation(this.ctx.navigationAccess)
     await this.workspaces.unarchiveSession(sessionId)
     requireNavigation(this.ctx.navigationAccess)
+  }
+
+  async archiveAllSessions(workspaceId: WorkspaceId): Promise<readonly SessionId[]> {
+    requireNavigation(this.ctx.navigationAccess)
+    const archived = await this.workspaces.archiveAllSessions(workspaceId)
+    requireNavigation(this.ctx.navigationAccess)
+    const current = this.mainReference?.sessionId
+    if (current !== undefined && archived.includes(current)) this.clearMain()
+    return archived
   }
 
   async pinSession(sessionId: SessionId): Promise<void> {
@@ -464,6 +508,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   private watchNavigation(): () => void {
     let initial: 'waiting' | 'connecting' | 'done' = 'waiting'
     let restorationGeneration = 0
+    let stopRecentViews = navigationAllowed(this.ctx.navigationAccess) ? this.recentViews.start() : undefined
     const reconcile = (): void => {
       if (this.lifetime.signal.aborted || !navigationAllowed(this.ctx.navigationAccess)) return
       if (this.clearArchivedCurrent()) return
@@ -499,10 +544,14 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       this.accountNavigation = new AbortController()
       this.connecting.clear()
       if (!allowed) {
+        stopRecentViews?.()
+        stopRecentViews = undefined
         this.selection.set({})
         const previous = this.mainReference
         this.mainReference = undefined
         previous?.release()
+      } else {
+        stopRecentViews ??= this.recentViews.start()
       }
       reconcile()
     })
@@ -513,6 +562,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       this.lifetime.abort()
       disposeAccess()
       this.accountNavigation.abort()
+      stopRecentViews?.()
+      stopRecentViews = undefined
       disposeSessions()
       disposeWorkspaces()
     }
@@ -574,6 +625,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     const previous = this.mainReference
     this.mainReference = undefined
     this.selection.set({})
+    this.recentViews.show(undefined)
     previous?.release()
     this.ctx.layout.selectPanel(null)
   }
@@ -586,7 +638,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   ): void {
     requireNavigation(this.ctx.navigationAccess)
     signal.throwIfAborted()
-    const reference = this.sessions.retain(target, { source: 'mainView' })
+    const reference = this.sessions.retain(target, { source: 'mainView', facets: { conversation: true } })
     try {
       signal.throwIfAborted()
       beforeOpen?.(reference.sessionId)
@@ -607,6 +659,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     }
     const previous = this.mainReference
     this.mainReference = reference
+    // Both main references are held here, so the previous Session moves to the recent views without a gap.
+    this.recentViews.show(reference.sessionId)
     previous?.release()
     if (panel === 'reveal') this.ctx.layout.selectPanel(null)
   }

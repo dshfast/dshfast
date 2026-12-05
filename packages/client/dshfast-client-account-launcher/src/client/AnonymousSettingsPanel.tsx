@@ -38,10 +38,12 @@ import type { UploadMutation, UploadSettings } from '@deepseek-ai/dsh-client-ui-
 import type { ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { AccountSnapshot } from '@deepseek-ai/dsh-client-ui-settings-account/client'
 import type { ThemeSnapshot } from '@deepseek-ai/dsh-client-ui-theme/src/client/index.ts'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-ui-renderer/src/client/bind.ts'
+import { PluginsSettingsLink } from '@dshfast/client-plugin-manager/src/client/PluginsSettingsLink.tsx'
 import css from './AnonymousSettingsPanel.module.css'
 import { AnonymousAccountSection } from './AnonymousAccountSection.tsx'
 import { AnonymousModelsSection, type AnonymousModelsSectionProps } from './AnonymousModelsSection.tsx'
-import { AnonymousPluginsSection, type AnonymousPluginsSectionProps } from './AnonymousPluginsSection.tsx'
 import { AnonymousPresetsSection, type AnonymousPresetsSectionProps } from './AnonymousPresetsSection.tsx'
 import type { AccountSignInCopy } from './locales.ts'
 
@@ -56,7 +58,7 @@ export interface AnonymousPanelLabels {
   readonly account: Translate
   readonly settings: Translate
   readonly models: Translate
-  readonly plugins: Translate
+  readonly pluginManager: Translate
   readonly agentPreset: Translate
   readonly language: Translate
   readonly theme: Translate
@@ -65,7 +67,6 @@ export interface AnonymousPanelLabels {
   readonly conversation: Translate
   readonly shortcuts: Translate
   readonly sessionLog: Translate
-  readonly pluginInventory: Translate
 }
 
 /** Live official preference sources and writers for the usable rows. */
@@ -120,8 +121,8 @@ export interface AnonymousSettingsPanelConfig {
   readonly rows: AnonymousPanelRows
   /** Read-only model declaration page (local catalog only). */
   readonly models: Omit<AnonymousModelsSectionProps, 'copy'> & { readonly copy: (brand?: string) => AnonymousModelsSectionProps['copy'] }
-  /** Built-in plugins page: the official inventory tab over the read-only seam. */
-  readonly plugins: AnonymousPluginsSectionProps
+  /** Plugins link entry: closes Settings and opens the public Plugins panel, matching alpha.4 PluginsSettingsLink. */
+  readonly openPlugins: () => void
   /** Agent presets page: the official (forked) roster section, read-only. */
   readonly presets: AnonymousPresetsSectionProps
   /**
@@ -206,7 +207,15 @@ const Upload = UploadRow as unknown as Row<{
   setEnabled: (enabled: boolean) => Promise<void>
   dismiss: () => void
 }>
-const CurrentVersion = CurrentVersionRow as unknown as Row<{ t: Translate }>
+const CurrentVersion = CurrentVersionRow as unknown as Row<{
+  t: Translate
+  useChannel: SnapshotSelectorHook<{ failed: boolean }>
+}>
+const PluginsLink = PluginsSettingsLink as unknown as Row<{
+  close: () => void
+  openPlugins: () => void
+}>
+const useInactiveChannel = bindSnapshotSelector(createSnapshotStore({ failed: false }))
 
 const NOOP = (): void => undefined
 const NOOP_ASYNC = async (): Promise<void> => undefined
@@ -217,7 +226,7 @@ function sectionRows(labels: AnonymousPanelLabels): SettingsSectionRow[] {
     { id: 'account', order: -10, label: labels.account('nav'), icon: <IconUserOutlineMedium size={16} /> },
     { id: 'general', order: 0, label: labels.settings('general.nav'), icon: <IconSettingsOutlineMedium size={16} /> },
     { id: 'models', order: 10, label: labels.models('nav'), icon: <IconDataOutlineMedium size={16} /> },
-    { id: 'plugins', order: 15, label: labels.plugins('nav'), icon: <IconPersonalizationOutlineMedium size={16} /> },
+    { id: 'plugins', order: 15, label: labels.pluginManager('settingsEntry'), icon: <IconPersonalizationOutlineMedium size={16} /> },
     { id: 'agent-presets', order: 20, label: labels.agentPreset('nav'), icon: <IconAgentPresetOutlineMedium size={16} /> },
   ]
 }
@@ -279,7 +288,8 @@ export function AnonymousSettingsPanel({ open, onClose, config }: AnonymousSetti
     {disabled('session-log', <Upload t={labels.sessionLog}
       useUpload={rows.upload} useMutation={rows.mutation} setEnabled={NOOP_ASYNC} dismiss={NOOP} />)}
     <div className={css.rowGroup} data-anonymous-row="current-version" data-readonly="true">
-      <CurrentVersion t={(key, params) => labels.settings(key, { ...params, brand: brand ? brand + ' ' : '' })} />
+      <CurrentVersion t={(key, params) => labels.settings(key, { ...params, brand: brand ? brand + ' ' : '' })}
+        useChannel={useInactiveChannel} />
     </div>
   </div>
   const account = <AnonymousAccountSection t={labels.account} useAccount={config.account.useAccount}
@@ -293,7 +303,7 @@ export function AnonymousSettingsPanel({ open, onClose, config }: AnonymousSetti
       if (section === 'general') return general
       if (section === 'account') return account
       if (section === 'models') return <AnonymousModelsSection {...config.models} copy={config.models.copy(brand)} />
-      if (section === 'plugins') return <AnonymousPluginsSection {...config.plugins} />
+      if (section === 'plugins') return <PluginsLink close={onClose} openPlugins={config.openPlugins} />
       if (section === 'agent-presets') return <AnonymousPresetsSection {...config.presets} />
       return null
     }

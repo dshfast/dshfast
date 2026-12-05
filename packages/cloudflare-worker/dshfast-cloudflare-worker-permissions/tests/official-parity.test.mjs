@@ -2,7 +2,9 @@ import './runtime-hook.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 const { Context } = await import('@deepseek-ai/cordis');
-const { default: SessionStore, Session, SessionId } = await import('@deepseek-ai/dsh-session');
+const { buildSessionHeader, checkSessionLog, SessionId } = await import('@deepseek-ai/dsh-session');
+const { ArraySessionData } = await import('@deepseek-ai/dsh-session-data');
+const { default: SessionStore, Session } = await import('@deepseek-ai/dsh-session-store');
 const { default: Projections } = await import('@deepseek-ai/dsh-session-projection');
 const { default: Approval } = await import('@deepseek-ai/dsh-user-approval');
 const { default: Official } = await import('@deepseek-ai/dsh-permission-presets');
@@ -33,6 +35,13 @@ async function mount(Plugin, fork, configuredPresets = presets) {
   await ctx.plugin(Plugin, { presets: configuredPresets, defaultPreset: 'read-only' });
   return ctx;
 }
+const createSession = (id, seed) => {
+  const sessionId = SessionId(id);
+  const data = seed === undefined
+    ? new ArraySessionData(checkSessionLog(sessionId, undefined, undefined, undefined, 'snapshot'))
+    : new ArraySessionData(checkSessionLog(sessionId, buildSessionHeader(sessionId), structuredClone(seed), undefined, 'detached'));
+  return Session.fromData(data, { mode: seed === undefined ? 'create' : 'restore' });
+};
 const facts = session => session.snapshotEvents().map(({ seq, type, data }) => ({ seq, type, data }));
 
 test('complete fork matches unchanged pinned service for initial/default/seed/drift/shared-bundle/no-op semantics', async () => {
@@ -40,8 +49,8 @@ test('complete fork matches unchanged pinned service for initial/default/seed/dr
   try {
     assert.deepEqual(fork.get('permissionPresets').catalog(), official.get('permissionPresets').catalog());
     for (const seed of [undefined, [], [{ seq: 0, time: 1, type: 'sandbox/mode', data: { mode: 'read-only' } }]]) {
-      const a = seed === undefined ? Session.create(SessionId('a')) : Session.create(SessionId('a'), seed);
-      const b = seed === undefined ? Session.create(SessionId('b')) : Session.create(SessionId('b'), seed);
+      const a = createSession('a', seed);
+      const b = createSession('b', seed);
       // Exercise the original public Agent-created contract, not its private helper.
       official.emit('agent/created', { agent: { session: a } });
       fork.emit('agent/created', { agent: { session: b } });
@@ -78,7 +87,7 @@ test('untrusted stored policy facts fail before an invalid fold can grant access
 test('Host permission handler matches the actual original registered command for success, query and error', async () => {
   const original = await mount(Official, false), fork = await mount(Fork, true);
   try {
-    const a = Session.create(SessionId('official-command')), b = Session.create(SessionId('host-command'));
+    const a = createSession('official-command'), b = createSession('host-command');
     original.emit('agent/created', { agent: { session: a } }); fork.emit('agent/created', { agent: { session: b } });
     assert.equal(typeof original.commandUnderTest?.handler, 'function');
     for (const rawInput of ['', ' workspace-write', ' alias', ' danger-full-access', ' danger-full-access', ' invalid', ' read-only']) {
@@ -96,7 +105,7 @@ test('Host permission handler matches the actual original registered command for
 test('narrow Host policy port preserves the actual official command notice producer, initialization and no-op semantics', async () => {
   const original = await mount(Official, false, PERMISSION_PRESETS), runtime = await createPermissionRuntime();
   try {
-    const session=Session.create(SessionId('original-notices'));
+    const session=createSession('original-notices');
     original.emit('agent/created',{agent:{session}});
     let state=runtime.initializeSession('host-notices',null,'read-only');
     assert.deepEqual(state.notices,[]);

@@ -2,7 +2,7 @@
 
 [中文](README.zh.md) | English
 
-Complete marked fork of pinned `@deepseek-ai/dsh-client-ui-plugin-manager`, sourced from `.submodules/deepseek-harness/packages/client/ui-plugin-manager` at commit `9c2670d3bce5275e0d1610272958121af87787bb`, MIT. The full `src/`, `locale/` and license are retained. Root and `/client` exports lead only to the browser entry; the original Host registry-probe source is neither exported, loaded nor started.
+Complete marked fork of pinned `@deepseek-ai/dsh-client-ui-plugin-manager`, sourced from `.submodules/deepseek-harness/packages/client/ui-plugin-manager` at commit `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`, MIT. The full `src/`, `locale/` and license are retained. Root and `/client` exports lead only to the browser entry; the original Host registry-probe source is neither exported, loaded nor started.
 
 Direct mounting of the official plugin was already verified. List `PackageCard` and `packageStatus` are private, and existing exported components/slots cannot separately replace list status capsules and reason rows. The official reuse protocol therefore calls for a marked fork rather than copied fragments or CSS error suppression. Original page structure, artwork, configuration, navigation, installation flows, controllers, failure handling, and all CSS are preserved. The official dictionaries use lowercase `dsh` in all eight languages.
 

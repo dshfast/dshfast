@@ -12,8 +12,10 @@
       "platform": "web",
       "inject": [
         "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-ui-primitives",
+        "@dshfast/client-plugin-manager",
         "@dshfast/client-settings-account",
         "@deepseek-ai/dsh-client-ui-theme",
         "@deepseek-ai/dsh-client-ui-sidebar",
@@ -46,9 +48,9 @@
         "@deepseek-ai/dsh-client-shortcuts",
         "@deepseek-ai/dsh-client-store",
         "@deepseek-ai/dsh-client-ui-sidebar-right",
-        "@deepseek-ai/dsh-client-ui-settings-plugin-inventory",
-        "@deepseek-ai/dsh-agent-preset-registry",
-        "@deepseek-ai/dsh-client-ui-settings-plugins"
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-agent-preset-registry"
       ],
       "sourceEntries": [
         "@deepseek-ai/dsh-client-ui-settings-account/src/client/AccountMenu.module.css",
@@ -77,10 +79,9 @@
         "@deepseek-ai/dsh-client-ui-chat/src/client/performance-usage.ts",
         "@deepseek-ai/dsh-client-ui-conversation/src/client/input/submission-policy.ts",
         "@deepseek-ai/dsh-client-ui-conversation/src/submission-settings.ts",
-        "@deepseek-ai/dsh-client-ui-settings-account/src/client/AccountSection.module.css",
-        "@deepseek-ai/dsh-client-ui-settings-plugin-inventory/src/client/PluginInventorySettingsTab.tsx"
+        "@deepseek-ai/dsh-client-ui-settings-account/src/client/AccountSection.module.css"
       ],
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "reason": "The official account and settings plugins register behind private Host access gates, which remain intact. This custom plugin supplies only the anonymous sidebar entry and composes exported official rows and our marked settings shell. AccountSection has no official contract to render full account content for a genuine signed-out snapshot: it returns a placeholder first. A complete marked @dshfast/client-settings-account fork adds an explicit full-unavailable Host presentation option while retaining official markup, CSS and dictionaries. This launcher uses its stable /client export with signed-out state, no attempt and no private details. Platform actions remain disabled; the separate DshFast account row below alone requests local authentication through the official Button. No private permission or synthetic identity is introduced. Anonymous Models now uses the existing marked Models fork stable export with a read-only public-declarations Host contract and local-only operations, rather than a handwritten catalog. Public schema and defaults are shared with the Worker through a platform-neutral data library. Unknown owner credentials and Gateway availability remain unknown; Add provider and a lower sign-in action request local authentication.",
       "gaps": [
         "Anonymous launcher structure mirrors the official AccountMenu signed-out branch and is hand-written, not forked; re-review on pin upgrades.",
@@ -120,6 +121,7 @@
   "license": "SEE LICENSE IN ../../../LICENSE.md",
   "dependencies": {
     "@dshfast/client-auth-login": "workspace:*",
+    "@dshfast/client-plugin-manager": "workspace:*",
     "@dshfast/client-settings-account": "workspace:*",
     "@dshfast/client-deepseek-provider": "workspace:*",
     "@dshfast/client-gateway-provider": "workspace:*"

@@ -38,14 +38,14 @@
       ],
       "reason": "Browser-only generic request lifecycle and official primitive rendering. Product endpoints, schemas, decisions and composition entries remain in each caller plugin. Official settings forms depend on Host configuration namespaces rather than these same-origin SaaS APIs, so mounting or forking them cannot provide this transport. Buttons, inputs and switches use stable unchanged exports; existing exported field and select styles supply layout without copying official source.",
       "sourceEntries": [
-        "@deepseek-ai/dsh-client-ui-primitives/src/settings-form/fields.module.css",
+        "@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/fields.module.css",
         "@deepseek-ai/dsh-client-ui-settings-models/src/client/ModelsSection.module.css",
         "@deepseek-ai/dsh-client-ui-theme/src/client/styles.ts",
         "@deepseek-ai/dsh-client-ui-theme/src/client/icon-sprite.ts",
         "@deepseek-ai/dsh-client-ui-theme/src/styles/brand-font.css",
         "@deepseek-ai/dsh-client-web/src/base.css"
       ],
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "for": [
         "@deepseek-ai/dsh-client-ui-plugin-manager",
         "@deepseek-ai/dsh-client-ui-primitives"

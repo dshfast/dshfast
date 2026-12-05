@@ -53,7 +53,7 @@
         "@deepseek-ai/dsh-client-ui-open-in-app/src/client/controller.ts",
         "@deepseek-ai/dsh-client-ui-open-in-app/src/client/locales.ts"
       ],
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "gaps": [
         "The official menus and Files toolbar omit native opening without an eligible application. Workers adds a disabled entry at the original position. The Files action is scoped to its workspace directory and appears only after the application catalog has settled."
       ]

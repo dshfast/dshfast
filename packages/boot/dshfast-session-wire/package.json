@@ -22,7 +22,7 @@
         "@deepseek-ai/dsh-client-ui-chat/src/client/conversation-nodes/turn-process.ts",
         "@deepseek-ai/dsh-client-ui-chat/src/client/conversation-nodes/tool.ts"
       ],
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "gaps": [
         "Legacy or imported history without terminal execution evidence remains explicitly unknown; no successful outcome or historical provider attribution is invented.",
         "New step timing and requested/response model evidence are persisted from actual Think SDK hooks. Imported history lacking those records cannot recover precise historical step clocks.",

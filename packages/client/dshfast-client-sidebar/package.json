@@ -57,7 +57,7 @@
     "forkOf": {
       "package": "@deepseek-ai/dsh-client-ui-sidebar",
       "path": "packages/client/ui-sidebar",
-      "commit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "license": "MIT"
     },
     "reuse": {
@@ -72,7 +72,7 @@
         "Anonymous New Session remains clickable and opens the login dialog. Public Plugins and Automation tasks can be browsed without sign-in; required account actions gate at execution. Checking/error states and genuinely missing Host capabilities remain disabled with localized reasons.",
         "The optional Host hook leaves the unadapted official rendering contract intact. Official layout, collapsed rail, drawer, keyboard hints, icons, slots and dictionaries are retained."
       ],
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "userApprovedDeviations": [
         {
           "surface": "anonymous sidebar navigation",

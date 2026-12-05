@@ -17,10 +17,10 @@ import type {} from '@deepseek-ai/dsh-agent'
 import type { Volatile } from '@deepseek-ai/cordis'
 
 import { Context, Service } from '@deepseek-ai/cordis'
-import { CommandDefinitionId } from '@deepseek-ai/dsh-commands/brand'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import z from '@deepseek-ai/schemastery'
 import { z as zod } from 'zod'
-import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import type { SandboxMode } from '@deepseek-ai/dsh-sandbox'
 import { SANDBOX_MODES, setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
@@ -32,8 +32,13 @@ import { APPROVAL_POLICIES, setApprovalPolicy } from '@deepseek-ai/dsh-user-appr
 // Type-only: resolves the required projection service and optional settings/command children.
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import type {} from '@deepseek-ai/dsh-commands'
-import type { PermissionCatalog, PermissionSelection, PresetOption } from './types.ts'
-import type { CommandDescriptor, CommandResult } from '@deepseek-ai/dsh-commands/types'
+import type {
+  PermissionCatalog,
+  PermissionPresetSetRequest,
+  PermissionSelection,
+  PresetOption,
+} from './types.ts'
+import type { CommandDefinitionId, CommandDescriptor, CommandResult } from '@deepseek-ai/dsh-commands/types'
 
 export type * from './types.ts'
 
@@ -76,7 +81,7 @@ export const AUTO_PRESET = 'auto'
 
 /** The original descriptor shared with the Host command discovery seam. */
 export const PERMISSION_COMMAND: CommandDescriptor = {
-  definitionId: CommandDefinitionId('@deepseek-ai/dsh-permission-presets'),
+  definitionId: brandString<CommandDefinitionId>('@deepseek-ai/dsh-permission-presets'),
   name: 'permission',
   description: 'Switch the permission preset (sandbox mode + approval policy)',
   input: { hint: '<preset>' },
@@ -170,6 +175,13 @@ export interface Config {
    * sandbox and approval defaults is used.
    */
   defaultPreset: Volatile<string | undefined>
+}
+
+function failureMessage(error: unknown): string {
+  if (error instanceof AggregateError) {
+    return error.errors.map(member => member instanceof Error ? member.message : String(member)).join('; ')
+  }
+  return error instanceof Error ? error.message : String(error)
 }
 
 /**
@@ -291,6 +303,32 @@ export class PermissionPresetService extends TypertRemoteService {
     }
   }
 
+  @Remote({ name: 'set' })
+  setPreset(request: PermissionPresetSetRequest): PermissionSelection {
+    return this.switchPreset(request, (session, policy) => { setApprovalPolicy(session, policy) })
+  }
+
+  private switchPreset(
+    request: PermissionPresetSetRequest,
+    setApproval: (session: Session, policy: ApprovalPolicy) => void,
+  ): PermissionSelection {
+    const session = this.callSession(request.sessionId)
+    try {
+      this.apply(session, request.preset, (policy) => { setApproval(session, policy) })
+    } catch (error: unknown) {
+      throw new RemoteError('gateway/bad-request', failureMessage(error), {}, { cause: error })
+    }
+    return { currentValue: this.current(session) }
+  }
+
+  private callSession(sessionId: PermissionPresetSetRequest['sessionId']): Session {
+    const session = this.ctx.sessions.get(sessionId)
+    if (session === undefined) {
+      throw new RemoteError('gateway/bad-request', `permission: no live session "${sessionId}"`, {})
+    }
+    return session
+  }
+
   /**
    * Publish the fixed current-session Auto preset for the calling
    * integration's effect lifetime.
@@ -398,8 +436,12 @@ export class PermissionPresetService extends TypertRemoteService {
     const name = rawInput.trim()
     if (name === '') return { kind: 'success', text: `current preset ${this.current(session)} (available: ${this.names.join(', ')})` }
     if (!this.names.includes(name)) return { kind: 'error', text: `unknown preset "${name}" (available: ${this.names.join(', ')})` }
-    this.apply(session, name, setApproval)
-    return { kind: 'success', text: `preset ${name}` }
+    try {
+      this.apply(session, name, setApproval)
+      return { kind: 'success', text: `preset ${name}` }
+    } catch (error: unknown) {
+      return { kind: 'error', text: failureMessage(error) }
+    }
   }
 
   /** Apply one preset through its durable identity and canonical knob setters. */

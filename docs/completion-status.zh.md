@@ -6,7 +6,7 @@
 
 本页记录固定版本的源码及插件能力边界。部署与验收结果在实际检查后补录，每项结果只适用于所标明日期的构建。时间均为北京时间。
 
-当前工作树固定在 `dsh-v0.2.2-rc.5`。已逐项核对上游 7 个变更包、16 个派生来源及固定源码入口。rc.5 的主要变化是网页搜索按会话模型选择提供方。Workers 继续提供官方设置界面和本地化不可用状态。使用离线提供方验证了 8 种路由场景，每种均核对就绪检查与实际选路，全程没有调用外部搜索或模型 API。[rc.5 升级对照](official-differences.zh.md#rc5-upgrade)
+当前工作树固定在 `dsh-v0.2.3-alpha.4`（`da0d9842537f4ce472691d53ad9467eaa5a0b0a8`）。已逐项核对上游变更包、16 个派生来源及固定源码入口，涵盖 React 19.3.1、`/client` 子路径迁移、`remote.models`、`ui-session-status` 以及统一的 `PluginsSettingsLink` 跳转契约。[0.2.3-alpha.4 升级对照](official-differences.zh.md#alpha4-upgrade) · [rc.5 升级对照](official-differences.zh.md#rc5-upgrade)
 
 本历史版本包含后续补入的修复。提交时间仅用于标识本次上游适配。后续 Staging 部署和验收按实际执行时间单独留档。
 
@@ -32,15 +32,15 @@ rc.4 本地侧栏验收覆盖中英文、明暗主题和展开、折叠、移动
 
 底座对外提供工作台及其各语言首页。套餐与结账由工作台的 Waffo Pancake 支付面板提供。下方历史验收记录对应当时测试的构建。
 
-官方来源仅为 `.submodules/deepseek-harness`，固定在 `dsh-v0.2.2-rc.5`，提交 `9c2670d3bce5275e0d1610272958121af87787bb`。App 入口只启动和分发生成的组合；产品能力位于插件包中。
+官方来源仅为 `.submodules/deepseek-harness`，固定在 `dsh-v0.2.3-alpha.4`，提交 `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`。App 入口只启动和分发生成的组合；产品能力位于插件包中。
 
 | 当前声明口径 | 数量与含义 |
 | --- | --- |
 | 自有运行时组件 | 87 个：Client 48、Worker 32、Think 7。涵盖启用、禁用及明确不可用的声明，不等于 87 项可用功能。 |
 | 自有复用方式 | 16 个 fork（Client 13、Worker 3）、12 个兼容接缝、59 个自建插件。按 `dshfast.reuse.mode` 统计；接缝不归类为 fork。 |
 | 自有来源分类 | `origin: fork` 16 个、`origin: custom` 71 个；后者包含 12 个接缝和 59 个自建插件。`origin` 与复用方式是不同维度。 |
-| 官方 Client 声明 | 92 个：58 个声明启用、34 个声明禁用；包含 API、服务及 UI 插件，不能称为 58 个 UI 页面。禁用行保留清单，不生成运行时模块解析器。 |
-| 官方 Client 替换 | 13 个启用的自有 fork 通过 `replaces` 替换官方原件；原件保留禁用。它们不包含在上述 58 个官方启用行内。 |
+| 官方 Client 声明 | 113 个：73 个声明启用、40 个声明禁用；包含 API、服务及 UI 插件，不能称为 73 个 UI 页面。禁用行保留清单，不生成运行时模块解析器。 |
+| 官方 Client 替换 | 13 个启用的自有 fork 通过 `replaces` 替换官方原件；原件保留禁用。它们不包含在上述 73 个官方启用行内。 |
 | 展示分组 | 21 个逻辑插件包，完整覆盖 87 个自有组件；分组不决定生产组合成员，也不意味着可以动态安装。 |
 | 浏览器支持库 | `client-core`、`client-session-host`、`client-saas-ui`、`client-browser-compat` 位于 `packages/boot`，标记 `browser-support`，提供启动、传输、共享 UI 组件及浏览器兼容支持；不独立交付产品功能，不计入 87 个运行时插件。 |
 

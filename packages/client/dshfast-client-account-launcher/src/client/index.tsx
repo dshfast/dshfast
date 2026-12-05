@@ -2,6 +2,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { Translate } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@dshfast/client-site-config/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
@@ -29,10 +30,6 @@ import type { PermissionSettingsState } from '@deepseek-ai/dsh-client-ui-permiss
 import type { ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { UploadMutation, UploadSettings } from '@deepseek-ai/dsh-client-ui-settings-session-log/src/client/upload-preference.ts'
 import type { AccountSnapshot } from '@deepseek-ai/dsh-client-ui-settings-account/client'
-import type { ClientEntryState } from '@deepseek-ai/dsh-client-modules/client'
-import type { PluginInventorySnapshot } from '@deepseek-ai/dsh-api-remotes/client'
-import type { LocalizedText } from '@deepseek-ai/dsh-package-manifest'
-import { presetDisplayText } from '@deepseek-ai/dsh-agent-preset-registry/display'
 import { createSettingsSchemaOperations } from '@dshfast/client-deepseek-provider/client'
 import { gatewayCopy } from '@dshfast/client-gateway-provider/client'
 import { AgentPresetSectionController, type AgentPresetSectionRemote } from '@dshfast/client-agent-preset/client'
@@ -46,7 +43,7 @@ import { launcherAction } from './reconcile.ts'
 
 export const name = '@dshfast/client-account-launcher'
 export const Config = z.object({}).default({})
-export const inject = ['slots', 'locale', 'theme', 'configForms', 'shortcuts', 'sidebarRightTabs', 'settingsSchema', 'siteConfig']
+export const inject = ['slots', 'locale', 'layout', 'theme', 'configForms', 'shortcuts', 'sidebarRightTabs', 'settingsSchema', 'siteConfig']
 
 /** Minimal account view shape read from the shared remote seam. */
 interface AccountViewLike {
@@ -58,14 +55,6 @@ interface RemoteAccountLike {
   getState(): Promise<{ ok: true; value: AccountViewLike } | { ok: false; error: unknown }>
   watch(signal: AbortSignal): AsyncIterable<{ readonly state: AccountViewLike }>
 }
-
-/** Read-only plugin inventory face provided by the session adapter. */
-interface RemotePluginInventoryLike {
-  list(): Promise<{ ok: true; value: PluginInventorySnapshot } | { ok: false; error: { code: string; message: string } }>
-}
-
-/** The empty client-graph state an anonymous page reports (no Host sync runs). */
-const EMPTY_CLIENT_SYNC: ClientEntryState = { syncing: false, failures: [] }
 
 const NOOP = (): void => undefined
 
@@ -93,14 +82,13 @@ export function apply(ctx: Context): void {
   const localeLabels = ctx.locale.bind('settings.locale') as unknown as Translate
   const themeLabels = ctx.locale.bind('settings.theme') as unknown as Translate
   const modelsLabels = ctx.locale.bind('settings.models') as unknown as Translate
-  const pluginsLabels = ctx.locale.bind('settings.plugins') as unknown as Translate
+  const pluginManagerLabels = ctx.locale.bind('pluginManager') as unknown as Translate
   const agentPresetLabels = ctx.locale.bind('settings.agentPreset') as unknown as Translate
   const permissionLabels = ctx.locale.bind('settings.permission') as unknown as Translate
   const chatLabels = ctx.locale.bind('chat') as unknown as Translate
   const conversationLabels = ctx.locale.bind('conversation') as unknown as Translate
   const shortcutsLabels = ctx.locale.bind('shortcuts') as unknown as Translate
   const sessionLogLabels = ctx.locale.bind('settings.sessionLog') as unknown as Translate
-  const pluginInventoryLabels = ctx.locale.bind('settings.pluginInventory') as unknown as Translate
 
   // The official plugins register these namespaces while booting; activation
   // order is not guaranteed, so binding is asserted right before registration.
@@ -110,8 +98,7 @@ export function apply(ctx: Context): void {
     assertBoundLabels(localeLabels, ['language.title'], 'settings.locale')
     assertBoundLabels(themeLabels, ['appearance.title', 'fontSize.text.title', 'fontSize.unit'], 'settings.theme')
     assertBoundLabels(modelsLabels, ['nav', 'title'], 'settings.models')
-    assertBoundLabels(pluginsLabels, ['nav', 'title', 'intro'], 'settings.plugins')
-    assertBoundLabels(pluginInventoryLabels, ['tab', 'loading', 'error', 'retry', 'search', 'enabledTag', 'disabledTag'], 'settings.pluginInventory')
+    assertBoundLabels(pluginManagerLabels, ['settingsEntry'], 'pluginManager')
     assertBoundLabels(agentPresetLabels, ['nav', 'sectionIntro', 'builtInGroup', 'customGroup', 'inUse', 'setDefault', 'unavailableBadge', 'noDescription', 'view', 'close', 'modeExplanation', 'howToUse'], 'settings.agentPreset')
     assertBoundLabels(permissionLabels, ['title', 'description', 'unavailable'], 'settings.permission')
     assertBoundLabels(chatLabels, ['settings.transcript.title', 'settings.links.title', 'settings.performance.title'], 'chat')
@@ -173,25 +160,6 @@ export function apply(ctx: Context): void {
     status: 'unavailable', value: undefined, base: undefined, user: undefined, revision: undefined, writable: false,
   }))
   const useUploadMutationStore = bindSnapshotSelector(createSnapshotStore<UploadMutation>({ busy: false, notice: null, sequence: 0 }))
-
-  // The official read-only inventory tab needs a client-graph snapshot only.
-  // No Host sync runs on an anonymous page, so the snapshot stays empty.
-  const clientSyncSource: ObservableSnapshot<ClientEntryState> = {
-    getSnapshot: () => EMPTY_CLIENT_SYNC,
-    subscribe: () => () => undefined,
-  }
-  const useClientSync = bindSnapshotSelector(clientSyncSource)
-  const listPluginInventory = async (): Promise<PluginInventorySnapshot> => {
-    const inventory = ctx.get('remote.pluginInventory') as RemotePluginInventoryLike | undefined
-    if (inventory === undefined) throw new Error('account launcher: remote.pluginInventory is unavailable')
-    const result = await inventory.list()
-    if (!result.ok) throw new Error(`pluginInventory.list failed: ${result.error.code}: ${result.error.message}`)
-    return result.value
-  }
-  type InventoryPreset = NonNullable<PluginInventorySnapshot['agentPresets']>[number]
-  const presetName = (preset: InventoryPreset): string =>
-    presetDisplayText(preset, agentPresetLabels as unknown as (key: string) => string).name
-  const resolveText = (text: LocalizedText): string => ctx.locale.resolveText(text)
 
   // The six client-only rows run on the official classes over the same shared
   // config forms the chat and composer subscribe to, the official shortcuts
@@ -281,7 +249,7 @@ export function apply(ctx: Context): void {
       account: officialLabels,
       settings: settingsLabels,
       models: modelsLabels,
-      plugins: pluginsLabels,
+      pluginManager: pluginManagerLabels,
       agentPreset: agentPresetLabels,
       language: localeLabels,
       theme: themeLabels,
@@ -290,7 +258,6 @@ export function apply(ctx: Context): void {
       conversation: conversationLabels,
       shortcuts: shortcutsLabels,
       sessionLog: sessionLogLabels,
-      pluginInventory: pluginInventoryLabels,
     },
     language: {
       useStore: useLanguageStore as never,
@@ -321,14 +288,10 @@ export function apply(ctx: Context): void {
       gatewayT: (key: string) => (gatewayCopy[activeLocale as keyof typeof gatewayCopy] ?? gatewayCopy.en)[key as keyof typeof gatewayCopy.en] ?? key,
       signIn: () => { requestLogin() },
     },
-    plugins: {
-      t: pluginsLabels,
-      tabT: pluginInventoryLabels,
-      useClientSync,
-      list: listPluginInventory,
-      presetName,
-      resolveText,
-      retryClient: NOOP,
+    openPlugins: () => {
+      const navigation = ctx.get('pluginNavigation') as { openList?: () => void } | undefined
+      if (navigation?.openList !== undefined) navigation.openList()
+      else ctx.layout.selectPanel('plugins' as MainPanelId)
     },
     presets: {
       t: agentPresetLabels,
@@ -353,7 +316,7 @@ export function apply(ctx: Context): void {
     },
     officialSlots: {
       sections: ctx.slots.entries('settings.section').length,
-      generalItems: ctx.slots.entries('settings.general.item').length,
+      generalItems: ctx.slots.entries('settings.general.group').length,
     },
     account: {
       useAccount: useAnonymousAccount,

@@ -8,6 +8,7 @@
     ".": "./src/client/entry.ts",
     "./client": "./src/client/entry.ts",
     "./src/*": "./src/*",
+    "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json"
   },
   "dsh": {
@@ -50,6 +51,7 @@
     "@deepseek-ai/dsh-client-ui-workspace": "*",
     "@deepseek-ai/dsh-schedule": "*",
     "@deepseek-ai/dsh-session": "*",
+    "@deepseek-ai/dsh-util-text-search": "*",
     "@deepseek-ai/dsh-util-time": "*",
     "@deepseek-ai/dsh-util-values": "*",
     "clsx": "*",
@@ -68,7 +70,7 @@
     "forkOf": {
       "package": "@deepseek-ai/dsh-client-ui-schedule",
       "path": "packages/client/ui-schedule",
-      "commit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "license": "MIT"
     },
     "reuse": {
@@ -76,8 +78,8 @@
       "official": [
         "@deepseek-ai/dsh-client-ui-schedule"
       ],
-      "reason": "The pinned official Schedule plugin is otherwise mounted unchanged. Its exported TaskManagerPage opens manual creation entirely within component state and exposes no pre-create Host callback; an anonymous account cannot supply private workspace choices. A complete runtime fork adds only optional onBeforeCreate() to the injected Host contract and checks it before creating a local manual draft. The unchanged private registration omits the hook and preserves official behavior. The separate public-navigation plugin supplies the anonymous login gate, without label/DOM interception, fabricated catalog reads, or private RemoteAccess grants. Every copied source/resource is compared byte-for-byte with the pin after reversing these two declared additions.",
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "reason": "Schedule recommendations use lowercase dsh in all eight languages. Its exported TaskManagerPage opens manual creation entirely within component state and exposes no pre-create Host callback; an anonymous account cannot supply private workspace choices. A complete runtime fork adds only optional onBeforeCreate() to the injected Host contract and checks it before creating a local manual draft. The unchanged private registration omits the hook and preserves official behavior. The separate public-navigation plugin supplies the anonymous login gate, without label/DOM interception, fabricated catalog reads, or private RemoteAccess grants. Every copied source/resource is compared byte-for-byte with the pin after accounting for the hook and the 16 reviewed name changes.",
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "userApprovedDeviations": [
         {
           "surface": "anonymous task creation",

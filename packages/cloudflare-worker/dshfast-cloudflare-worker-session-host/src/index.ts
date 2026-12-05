@@ -5,6 +5,7 @@ import type { WorkerHandler } from "@dshfast/cloudflare-worker-http";
 import { registerSessionRemoteEndpoints } from "./remote.ts";
 import { registerSessionStreamEndpoints, registerToolResultStreamEndpoints } from "./remote-streams.ts";
 import { registerRemoteAccessStreamEndpoint } from './remote-access.ts';
+import { registerPluginEventsStreamEndpoint } from './remote-plugin-events.ts';
 import { registerPermissionPresetEndpoints } from "./remote-permissions.ts";
 import { registerWorkspaceRemoteEndpoints, registerWorkspaceStreamEndpoints } from "./remote-workspace.ts";
 import { registerWorkspaceFilesRemoteEndpoints, registerWorkspaceFilesStreamEndpoints } from "./remote-workspace-files.ts";
@@ -185,6 +186,7 @@ export function apply(ctx: Context): void {
   // them, so a deployment without the mux keeps the stable fallback.
   ctx.inject(["wireStream"], (scope) => registerSessionStreamEndpoints(scope.wireStream));
   ctx.inject(["wireStream"], (scope) => registerRemoteAccessStreamEndpoint(scope.wireStream));
+  ctx.inject(["wireStream"], (scope) => registerPluginEventsStreamEndpoint(scope.wireStream));
   ctx.inject(["wireStream"], (scope) => registerToolResultStreamEndpoints(scope.wireStream));
   ctx.inject(["wireStream"], (scope) => registerWorkspaceStreamEndpoints(scope.wireStream));
   ctx.inject(["wireStream"], (scope) => registerWorkspaceFilesStreamEndpoints(scope.wireStream));

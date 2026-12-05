@@ -1560,6 +1560,103 @@ export async function apply(ctx: Context): Promise<void> {
   } });
   const remoteMessageFeedback = { list: feedbackUnavailable, put: feedbackUnavailable, delete: feedbackUnavailable };
   const remoteSessionFeedback = { record: feedbackUnavailable };
+  const waitForAbort = (signal?: AbortSignal): Promise<never> => new Promise((_, reject) => {
+    const abortError = () => signal?.reason ?? new DOMException("Aborted", "AbortError");
+    if (signal?.aborted) { reject(abortError()); return; }
+    signal?.addEventListener("abort", () => reject(abortError()), { once: true });
+  });
+  const sessionReadRecords = new Map<string, {
+    readonly sessionId: SessionId;
+    readonly completedTurn: number;
+    readonly failed: boolean;
+    readonly readTurn: number;
+    readonly manualUnread: boolean;
+  }>();
+  const sessionReadFollowers = new Set<(state: {
+    readonly sessionId: SessionId;
+    readonly completedTurn: number;
+    readonly failed: boolean;
+    readonly readTurn: number;
+    readonly manualUnread: boolean;
+  }) => void>();
+  const remoteSessionStatus = {
+    follow: async function* (signal: AbortSignal) {
+      signal.throwIfAborted();
+      const queue: Array<{ readonly type: "changed"; readonly state: {
+        readonly sessionId: SessionId;
+        readonly completedTurn: number;
+        readonly failed: boolean;
+        readonly readTurn: number;
+        readonly manualUnread: boolean;
+      } }> = [];
+      let notify: (() => void) | undefined;
+      const listener = (state: {
+        readonly sessionId: SessionId;
+        readonly completedTurn: number;
+        readonly failed: boolean;
+        readonly readTurn: number;
+        readonly manualUnread: boolean;
+      }) => { queue.push({ type: "changed", state }); notify?.(); notify = undefined; };
+      sessionReadFollowers.add(listener);
+      const onAbort = () => { notify?.(); notify = undefined; };
+      signal.addEventListener("abort", onAbort, { once: true });
+      try {
+        yield { type: "baseline" as const, items: [...sessionReadRecords.values()] };
+        while (!signal.aborted) {
+          while (queue.length > 0) yield queue.shift()!;
+          await new Promise<void>((resolve) => { if (signal.aborted) resolve(); else notify = resolve; });
+        }
+        signal.throwIfAborted();
+      } finally {
+        signal.removeEventListener("abort", onAbort);
+        sessionReadFollowers.delete(listener);
+      }
+    },
+    mark: async (sessionId: SessionId, action: { readonly type: "unread" } | { readonly type: "read" | "acknowledge"; readonly throughTurn: number }) => {
+      const prev = sessionReadRecords.get(sessionId) ?? { sessionId, completedTurn: 0, failed: false, readTurn: 0, manualUnread: false };
+      const next = action.type === "unread"
+        ? { ...prev, manualUnread: true }
+        : {
+            ...prev,
+            ...(action.type === "read" ? { manualUnread: false } : {}),
+            readTurn: Math.max(prev.readTurn, action.throughTurn),
+          };
+      sessionReadRecords.set(sessionId, next);
+      for (const listener of sessionReadFollowers) listener(next);
+      return { ok: true as const, value: undefined };
+    },
+  };
+  const remoteConnectorAccounts = {
+    watch: async function* (signal: AbortSignal) {
+      signal.throwIfAborted();
+      yield { accounts: [] as const };
+      await waitForAbort(signal);
+    },
+    start: async () => unavailable("unavailable"),
+    cancel: async () => unavailable("unavailable"),
+  };
+  const remoteActionCards = {
+    act: async () => unavailable("unavailable"),
+  };
+  const remotePluginRecommendations = {
+    describe: async () => unavailable("unavailable"),
+  };
+  const remoteDesktopFiles = {
+    canOpen: async () => ({ ok: true as const, value: false }),
+    applications: async (_request: { readonly path: string }, signal?: AbortSignal) => signal?.aborted
+      ? { ok: false as const, error: { code: "gateway/cancelled", message: "application query was aborted", details: {} } }
+      : { ok: true as const, value: [] as const },
+    open: async (_request: { readonly path: string; readonly action?: string; readonly application?: string }, signal?: AbortSignal) => ({
+      ok: false as const,
+      error: signal?.aborted
+        ? { code: "gateway/cancelled", message: "path open was aborted", details: {} }
+        : { code: "gateway/bad-request", message: "Path has no verified Host path", details: {} },
+    }),
+  };
+  const remoteModels = {
+    catalog: () => remote.session.modelCatalog(),
+    initializeDefaultModel: async () => ({ ok: true as const, value: undefined }),
+  };
   Object.assign(remote as unknown as Record<string, unknown>, {
     goals: remoteGoals,
     credentials: remoteCredentials,
@@ -1569,6 +1666,7 @@ export async function apply(ctx: Context): Promise<void> {
     sessionReferenceResolver: remoteSessionReferenceResolver,
     pluginInventory: remotePluginInventory,
     llm: remoteLlm,
+    models: remoteModels,
     schedule: remoteSchedule,
     pluginManager: remotePluginManager,
     pluginRegistryProbe: remotePluginRegistryProbe,
@@ -1576,6 +1674,11 @@ export async function apply(ctx: Context): Promise<void> {
     dynamicCordisRunner: remoteDynamicCordisRunner,
     messageFeedback: remoteMessageFeedback,
     sessionFeedback: remoteSessionFeedback,
+    sessionStatus: remoteSessionStatus,
+    connectorAccounts: remoteConnectorAccounts,
+    actionCards: remoteActionCards,
+    pluginRecommendations: remotePluginRecommendations,
+    desktopFiles: remoteDesktopFiles,
   });
   ctx.provide("remote.goals", remoteGoals);
   ctx.provide("remote.credentials", remoteCredentials);
@@ -1585,6 +1688,7 @@ export async function apply(ctx: Context): Promise<void> {
   ctx.provide("remote.sessionReferenceResolver", remoteSessionReferenceResolver);
   ctx.provide("remote.pluginInventory", remotePluginInventory);
   ctx.provide("remote.llm", remoteLlm);
+  ctx.provide("remote.models", remoteModels);
   ctx.provide("remote.schedule", remoteSchedule);
   ctx.provide("remote.pluginManager", remotePluginManager);
   ctx.provide("remote.pluginRegistryProbe", remotePluginRegistryProbe);
@@ -1593,6 +1697,11 @@ export async function apply(ctx: Context): Promise<void> {
   ctx.provide("dynamicCordisRunner", dynamicCordisRunner);
   ctx.provide("remote.messageFeedback", remoteMessageFeedback);
   ctx.provide("remote.sessionFeedback", remoteSessionFeedback);
+  ctx.provide("remote.sessionStatus", remoteSessionStatus);
+  ctx.provide("remote.connectorAccounts", remoteConnectorAccounts);
+  ctx.provide("remote.actionCards", remoteActionCards);
+  ctx.provide("remote.pluginRecommendations", remotePluginRecommendations);
+  ctx.provide("remote.desktopFiles", remoteDesktopFiles);
   const officialBoot = typeof import.meta === "undefined"
     || (import.meta as { env?: Record<string, string> }).env?.VITE_DSH_STATIC_BOOT !== "1";
   if (!officialBoot) ctx.provide("modules", modules);

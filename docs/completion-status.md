@@ -6,7 +6,7 @@ This document describes the implementation before the rename. Package names and 
 
 This page describes the pinned source and the limits of its plugins. Deployment and acceptance records were added after the checks took place. Each result applies to the dated build it identifies. All times are Beijing time.
 
-The working tree pins `dsh-v0.2.2-rc.5`. The source review covers seven changed upstream packages, all 16 fork sources and the declared source entries. The primary change is model-aware search provider selection. Workers exposes the official settings UI and its localized unavailable state. Offline providers covered eight routing cases, checking both readiness and dispatch without calling a model or search API. [RC5 upgrade comparison](official-differences.md#rc5-upgrade)
+The working tree pins `dsh-v0.2.3-alpha.4` (`da0d9842537f4ce472691d53ad9467eaa5a0b0a8`). The source review covers the changed upstream packages, all 16 fork sources and the declared source entries, including React 19.3.1, `/client` subpath restructuring, `remote.models`, `ui-session-status` and the unified `PluginsSettingsLink` navigation. [0.2.3-alpha.4 upgrade comparison](official-differences.md#alpha4-upgrade) · [RC5 upgrade comparison](official-differences.md#rc5-upgrade)
 
 This reconstructed revision includes subsequent fixes. Its commit date identifies the upstream adaptation. Later Staging deployments and their acceptance results are archived separately under their actual execution dates.
 
@@ -32,15 +32,15 @@ The local Workers build passed acceptance for the sign-in dialog, account launch
 
 The base provides the workbench and its localized homepage. Plans and checkout are available in the Waffo Pancake workbench panel. Deployment observations below describe the builds tested at the time.
 
-The only official source is `.submodules/deepseek-harness`, pinned to `dsh-v0.2.2-rc.5`, commit `9c2670d3bce5275e0d1610272958121af87787bb`. App entries only boot and dispatch generated compositions; product capabilities live in plugins.
+The only official source is `.submodules/deepseek-harness`, pinned to `dsh-v0.2.3-alpha.4`, commit `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`. App entries only boot and dispatch generated compositions; product capabilities live in plugins.
 
 | Current declaration scope | Count and meaning |
 | --- | --- |
 | Owned runtime components | 87: Client 48, Worker 32, Think 7. This includes enabled, disabled and explicitly unavailable declarations, not 87 available features. |
 | Owned reuse decisions | 16 forks (Client 13, Worker 3), 12 compatibility seams and 59 custom plugins, counted by `dshfast.reuse.mode`. Seams are not forks. |
 | Owned origin classification | 16 `origin: fork` and 71 `origin: custom`; the latter comprises 12 seams and 59 custom plugins. Origin and reuse mode are distinct dimensions. |
-| Official Client declarations | 92: 58 declared enabled and 34 declared disabled. These include API, service and UI plugins, not 58 UI pages. Disabled rows remain inventory without runtime module resolvers. |
-| Official Client replacements | 13 enabled owned forks replace official originals through `replaces`; originals remain disabled. These forks are separate from the 58 enabled official rows. |
+| Official Client declarations | 113: 73 declared enabled and 40 declared disabled. These include API, service and UI plugins, not 73 UI pages. Disabled rows remain inventory without runtime module resolvers. |
+| Official Client replacements | 13 enabled owned forks replace official originals through `replaces`; originals remain disabled. These forks are separate from the 73 enabled official rows. |
 | Display groups | 21 logical bundles cover all 87 owned components. Grouping neither selects production members nor implies dynamic installation support. |
 | Browser support libraries | `client-core`, `client-session-host`, `client-saas-ui` and `client-browser-compat` live under `packages/boot` with `browser-support` metadata. They provide startup, transport, shared UI components and browser compatibility support; they do not independently deliver product features and are not part of the 87 runtime plugins. |
 

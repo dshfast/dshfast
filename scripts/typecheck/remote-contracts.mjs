@@ -18,6 +18,14 @@ const paths = Object.fromEntries(Object.entries(worker.compilerOptions.paths).ma
   values.map(value => value.startsWith(upstreamRoot + sep) ? source + value.slice(upstreamRoot.length) : value),
 ]));
 for (const [name, values] of Object.entries(original.options.paths)) paths[name] = values.map(value => join(source, value));
+const hostStubs = join(output, "typert-host-stubs");
+mkdirSync(hostStubs, { recursive: true });
+const libreOfficeStub = join(hostStubs, "libreoffice-kit.d.ts");
+const libreOfficeEditorStub = join(hostStubs, "libreoffice-kit-editor.d.ts");
+writeFileSync(libreOfficeStub, "export interface Converter {}\nexport interface ConverterOptions { readonly resolveEnginePackage?: unknown }\nexport interface RuntimeInfo {}\n");
+writeFileSync(libreOfficeEditorStub, "import type { ConverterOptions } from '@deepseek-ai/libreoffice-kit';\nexport interface EditorDocument {}\nexport interface EditorEvent {}\nexport interface EditorInfo {}\nexport interface EditorViewport {}\nexport interface PresentationControl {}\nexport interface OpenDocumentOptions { readonly signal?: AbortSignal; readonly options?: ConverterOptions }\n");
+paths["@deepseek-ai/libreoffice-kit"] ??= [libreOfficeStub];
+paths["@deepseek-ai/libreoffice-kit/editor"] ??= [libreOfficeEditorStub];
 const configPath = join(output, "typert-host.json");
 writeFileSync(configPath, JSON.stringify({ extends: join(source, "tsconfig.host.json"), compilerOptions: { paths, typeRoots: [join(app, "node_modules/@types")], types: ["node"] }, files: [], include: [], references: original.projectReferences.map(reference => ({ path: reference.path })) }, null, 2));
 const options = { root: source, hostConfig: configPath, faces: ["host"], checkDiagnostics: false, rejectBuildOutputs: true, mode: "check" };

@@ -4,7 +4,7 @@ import type {InjectFace,PropsRuntime} from '@deepseek-ai/dsh-client-ui-slots';
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client';
 import {translator,type Language} from '@dshfast/client-saas-ui/locales';
 import type {PanelStore} from '@dshfast/client-saas-ui/transport';
-import fieldCss from '@deepseek-ai/dsh-client-ui-primitives/src/settings-form/fields.module.css';
+import fieldCss from '@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/fields.module.css';
 import type {CrispStatus} from './definition.ts';
 import {descriptions} from './copy.ts';
 interface Face{hooks:{status:Pick<PanelStore,'getSnapshot'|'subscribe'>;language:{getSnapshot:()=>{active:string};subscribe:(listener:()=>void)=>()=>void}};ensure:()=>void;reload:()=>void}

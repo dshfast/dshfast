@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
 import test from 'node:test';
+import { withDshName } from '../../../../scripts/conformance/dsh-naming.mjs';
 const root = resolve(import.meta.dirname, '../../../..');
 const source = resolve(root, '.submodules/deepseek-harness/packages/client/ui-schedule');
 const fork = resolve(import.meta.dirname, '..');
 const read = path => readFileSync(path, 'utf8');
 const files = directory => readdirSync(directory, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? files(resolve(directory, entry.name)) : [resolve(directory, entry.name)]);
 
-test('the complete Schedule fork differs only by the optional pre-create Host hook', () => {
+test('the complete Schedule fork matches the pin with the pre-create Host hook and lowercase dsh recommendations', () => {
   const manifest = JSON.parse(read(resolve(fork, 'package.json')));
   const pin = JSON.parse(read(resolve(root, 'dsh-source.lock.json')));
   assert.equal(manifest.dshfast.forkOf.commit, pin.commit);
@@ -23,7 +24,8 @@ test('the complete Schedule fork differs only by the optional pre-create Host ho
         actual = actual.replace(addition, '');
       }
     }
-    assert.equal(actual, read(file), path);
+    const expected = read(file);
+    assert.equal(actual, path === 'src/client/recommendation-locales.ts' ? withDshName(expected, 16) : expected, path);
   }
   assert.equal(read(resolve(fork, 'LICENSE')), read(resolve(root, '.submodules/deepseek-harness/LICENSE')));
   const profile = JSON.parse(read(resolve(root, 'apps/web/composition.profile.json')));

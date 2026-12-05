@@ -46,9 +46,9 @@
       ],
       "reason": "The pinned official account package implements DeepSeek Platform authorization rather than local email verification or recovery. Neither mounting nor forking it supplies email-provider configuration status. This plugin contributes only the public local-email status through the unchanged plugins.bundle.config slot, using the stable official Button and exported settings field styles. It neither sends test mail nor collects secrets. The purchased template was inspected as a behavior reference only; no template source or official implementation is copied.",
       "sourceEntries": [
-        "@deepseek-ai/dsh-client-ui-primitives/src/settings-form/fields.module.css"
+        "@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/fields.module.css"
       ],
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "gaps": [
         "User-requested local email capability adds configuration readiness inside the existing plugin detail configuration seat. The pinned official UI has no local email service surface; the official detail layout and controls remain in use."
       ]

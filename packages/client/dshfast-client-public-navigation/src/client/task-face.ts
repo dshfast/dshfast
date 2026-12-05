@@ -8,6 +8,7 @@ export function publicTaskFace(signIn: () => void): TaskManagerInjected {
   return {
     hooks: { catalog: { getSnapshot: () => snapshot, subscribe: () => () => {} } },
     onNewTask: signIn,
+    onUseRecommendation: () => { signIn() },
     onBeforeCreate: () => { signIn(); return false },
     onRetry: async () => { signIn() },
     onClearEnded: async () => { signIn() },

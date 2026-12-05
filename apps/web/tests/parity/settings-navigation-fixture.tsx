@@ -84,6 +84,7 @@ export function SettingsNavigationFixture({ locale, adapted }: { locale: "en" | 
     useSections={(select: any) => select(sections)} useOnboardingSteps={(select: any) => select(steps)}
     useShortcuts={(select: any) => select([])} useDesktopUpdate={(select: any) => select({ failed: false, opening: false })}
     useConnectionState={(select: any) => select("connected")} useSessions={(select: any) => select({ phase: "ready", byId: { session: { blank: false, retainedBy: { mainView: 1 } } } })}
+    useDocumentPortal={() => ({ children }: { children: React.ReactNode }) => <>{children}</>}
     renderSlot={renderSlot}
   /></section>;
 }

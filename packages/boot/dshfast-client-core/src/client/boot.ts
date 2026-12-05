@@ -1,13 +1,16 @@
 /** Static module transport seam around the unchanged official Web boot implementation. */
 import "@deepseek-ai/dsh-client-ui-theme/src/styles/brand-font.css";
 import "@deepseek-ai/dsh-client-web/src/base.css";
+import * as Cordis from "@deepseek-ai/cordis";
 import { Context, FiberState } from "@deepseek-ai/cordis";
-import { createClientModuleSystem } from "@deepseek-ai/dsh-client-modules/client";
+import * as ClientStore from "@deepseek-ai/dsh-client-store";
+import { createClientModuleSystem, type ClientBundleRegistration } from "@deepseek-ai/dsh-client-modules/client";
 import * as modulesClient from "@deepseek-ai/dsh-client-modules/client";
+import type { DshClientModuleManifest } from "@deepseek-ai/dsh-package-manifest";
 import { bootClient, assertEntriesActive } from "@deepseek-ai/dsh-client-web/src/boot-client.ts";
 import { BootPage } from "@deepseek-ai/dsh-client-web/src/boot-page.ts";
 import { mountClient } from "@deepseek-ai/dsh-client-web/src/mount.ts";
-import { getStaticModules } from "@deepseek-ai/dsh-client-web/src/seed.ts";
+import * as Zod from "zod";
 import type { StaticPluginLoaderConfig, StaticPluginInspection, StaticPluginPhase } from "@dshfast/plugin-loader-static";
 import { controlledComposition, ownerBootSelection } from "./control.ts";
 import { inspectComposition } from "./inspection.ts";
@@ -64,7 +67,7 @@ export async function startClient(base: ClientComposition, container: HTMLElemen
     };
     const target = {
       mode: "queue" as const,
-      pendingQueue: [] as Array<{ id: string; factory: () => Record<string, unknown> }>,
+      pendingQueue: [] as ClientBundleRegistration[],
       load: () => { throw new Error("dshfast: module facade is not initialized"); },
       create: (options: Parameters<typeof createClientModuleSystem>[2]) =>
         createClientModuleSystem(target, { id: "@deepseek-ai/dsh-client-modules", exports: modulesClient as unknown as Record<string, unknown> }, options),
@@ -74,7 +77,12 @@ export async function startClient(base: ClientComposition, container: HTMLElemen
       const namespace = await bootComposition.namespaces[entry.name]!();
       target.pendingQueue.push({ id: entry.name, factory: () => namespace });
     }));
-    const modules = target.create({ boot: graph, staticModules: getStaticModules() });
+    const staticModules: readonly DshClientModuleManifest[] = [
+      { id: "@deepseek-ai/cordis", factory: () => Cordis as unknown as Record<string, unknown> },
+      { id: "zod", factory: () => Zod as unknown as Record<string, unknown> },
+      { id: "@deepseek-ai/dsh-client-store", factory: () => ClientStore as unknown as Record<string, unknown> },
+    ];
+    const modules = target.create({ boot: graph, staticModules });
     const inspect = () => inspectComposition(composition.entries, ctx.get("loader") === undefined ? [] :
       Array.from(ctx.loader.entries(), entry => ({
         name: entry.options.name,
@@ -96,7 +104,7 @@ export async function startClient(base: ClientComposition, container: HTMLElemen
       await next();
     });
     await bootClient({ ctx, modules, manifest: modules.manifest, onEntryState: (name, state) => page.setState(name, state) });
-    assertEntriesActive(ctx, modules);
+    await assertEntriesActive(ctx, modules);
     if (documentEntries === undefined) {
       for (const name of ownerSelection.disableAfterBoot) {
         const runtimeEntry = [...ctx.loader.entries()].find(candidate => candidate.options.name === name);

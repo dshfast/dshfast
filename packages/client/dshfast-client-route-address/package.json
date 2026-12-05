@@ -54,7 +54,7 @@
       "sourceEntries": [
         "@deepseek-ai/dsh-client-ui-workspace/src/client/navigation.ts"
       ],
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb"
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8"
     }
   }
 }

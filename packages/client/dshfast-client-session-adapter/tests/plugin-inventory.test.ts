@@ -82,7 +82,7 @@ assert.ok(bundles.value.some(bundle => bundle.name === "@dshfast/client-gateway-
 assert.ok(bundles.value.some(bundle => bundle.name === "@dshfast/cloudflare-think-fetch" && bundle.optional === true && bundle.readOnlyReason === undefined));
 assert.equal(bundles.value.some(bundle => bundle.name === "@dshfast/client-commands" && bundle.optional), false, "required client shell rows are never optional bundles");
 assert.equal(bundles.value.some(bundle => bundle.name === "@dshfast/cloudflare-worker-http"), false, "read-only Worker packages are not synthetic bundles");
-assert.equal(bundles.value.filter(bundle => bundle.official).length, 18, "the full pinned optional/on-demand discovery catalog is represented");
+assert.equal(bundles.value.filter(bundle => bundle.official).length, 24, "the full pinned optional/on-demand discovery catalog is represented");
 for (const expected of OFFICIAL_BUNDLE_CATALOG) {
   const bundle = bundles.value.find(candidate => candidate.name === expected.name)!;
   assert.equal(bundle.official, true);

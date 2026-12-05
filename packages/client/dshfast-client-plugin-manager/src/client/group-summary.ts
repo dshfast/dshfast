@@ -1,5 +1,5 @@
 /** Stable, type-only contribution point for optional plugin category summaries. */
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /** One visible card and the component identities declared by that card. */
 export interface PluginGroupSummaryEntry {
@@ -16,7 +16,7 @@ export interface PluginGroupSummaryProps {
   readonly className: string
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /** Optional inline summary; the page supplies data and the contributing plugin owns its presentation. */
     'dshfast.plugins.group.summary': {

@@ -1,5 +1,5 @@
 /** Host data seam for the effective provider selection of one Session. */
-import type { ModelCatalog } from '@deepseek-ai/dsh-api-remotes/client';
+import type { ModelCatalog } from '@deepseek-ai/dsh-api-settings-controller/types';
 import { buildFallbackModelCatalog, type FallbackModelAccess } from './model-catalog-fallback.ts';
 
 const REASONS: Record<string, { gateway: string; deepseek: string }> = {

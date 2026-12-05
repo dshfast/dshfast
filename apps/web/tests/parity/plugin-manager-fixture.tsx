@@ -214,10 +214,13 @@ function ManagerFixture({ locale, state, adapted }: { locale: "en" | "zh"; adapt
     useConfigLedger: (select: any) => select((siteFixture?.config ?? countsFixture?.config ?? NO_CONFIG).getSnapshot()),
     usePluginTabs: (select: any) => select(face.hooks.pluginTabs.getSnapshot()),
     useBundleDetails: (select: any) => select(details),
+    useClientSync: (select: any) => select({ syncing: false, failures: [] }),
+    retryClient: () => {},
     useLocale: (select: any) => select({ active: locale }),
     useStore: (select: any) => select(navigation),
     actions: { setView: (view: any) => setNavigation((old: any) => ({ ...old, view })), setTab: (tab: any) => setNavigation((old: any) => ({ ...old, tab })) },
     renderSlot: (name: string, owner: any, options: any) => siteFixture?.renderSlot(name, owner, options) ?? countsFixture?.renderSlot(name, owner, options) ?? options?.fallback ?? null,
+    renderFactorySlot: () => null,
   };
   const Page = useAdapted ? AdaptedPage : OfficialPage;
   return <><span data-neutral-tag-reference style={{ position: 'absolute', left: -10000 }}><Tag tone="neutral">{locale === 'zh' ? '不可用' : 'Unavailable'}</Tag></span>

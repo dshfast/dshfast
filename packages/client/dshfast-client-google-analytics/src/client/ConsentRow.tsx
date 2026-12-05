@@ -1,7 +1,7 @@
 import { Switch } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client';
-import css from '@deepseek-ai/dsh-client-ui-primitives/src/settings-form/fields.module.css';
+import css from '@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/fields.module.css';
 import type { ConversionConsent } from './consent.ts';
 export const NS = 'dshfast.analyticsConsent';
 export const consentLocales = {

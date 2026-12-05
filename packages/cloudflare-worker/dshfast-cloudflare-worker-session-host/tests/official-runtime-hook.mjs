@@ -26,9 +26,13 @@ registerHooks({ resolve(specifier, context, nextResolve) {
   if (specifier.startsWith("@deepseek-ai/")) {
     const name = packageName(specifier), entry = official.get(name), subpath = specifier.slice(name.length);
     if (!entry || !isPackageExported(entry.manifest, subpath ? `.${subpath}` : ".")) throw new Error(`Unexported official test import: ${specifier}`);
-    const target = executable(entry.manifest.exports?.[subpath ? `.${subpath}` : '.']);
-    if (target) {
-      const source = join(entry.directoryPath, target.replace(/^\.\/lib\/(?:types\/)?/u, './src/').replace(/\.js$/u, '.ts'));
+    const key = subpath ? `.${subpath}` : '.';
+    const rawExport = entry.manifest.exports?.[key];
+    const target = executable(rawExport);
+    const typeTarget = typeof rawExport?.types === 'string' ? rawExport.types : undefined;
+    for (const candidate of [target, typeTarget]) {
+      if (!candidate) continue;
+      const source = join(entry.directoryPath, candidate.replace(/^\.\/lib\/(?:types\/)?/u, './src/').replace(/(?:\.d\.ts|\.js)$/u, '.ts'));
       if (existsSync(source)) return { url: pathToFileURL(source).href, shortCircuit: true };
     }
     // Official clientBundle outputs client(.browser|.node).js from the

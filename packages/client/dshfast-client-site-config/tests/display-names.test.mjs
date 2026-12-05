@@ -4,8 +4,11 @@ import { localizeDshName } from '../src/client/title-face.ts';
 
 test('reviewed official messages use the short name before any interpolation', async () => {
   const dictionaries = [
+    ['actionCards', 'action-cards', 'locales', ['settings.description']],
     ['chat', 'chat', 'locale', ['message.failure.interrupted']],
     ['conversation', 'conversation', 'locales', ['error.sessionInUse']],
+    ['creationRecommendations', 'creation-recommendations', 'locales', ['restart-required']],
+    ['pluginRecommendations', 'plugin-recommendations', 'locales', ['version-error', 'restart-required']],
     ['sidebarBrowser', 'sidebar-browser', 'locales', ['error.application-origin']],
   ];
   for (const [namespace, name, file, keys] of dictionaries) {

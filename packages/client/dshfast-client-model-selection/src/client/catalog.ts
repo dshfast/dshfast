@@ -1,7 +1,8 @@
 /** One Session's effective Host-generation model catalog. */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { ModelCatalog, ModelSelection, ModelProviderGroup } from '@deepseek-ai/dsh-api-remotes/client'
+import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
+import type { ModelCatalog, ModelProviderGroup } from '@deepseek-ai/dsh-api-settings-controller/types'
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {} from '@dshfast/client-session-adapter/src/client/session-model-catalog.ts'
 
@@ -10,6 +11,10 @@ export interface ModelCatalogState {
   value: ModelCatalog | null
   status: 'idle' | 'loading' | 'ready' | 'error'
   error: string | null
+}
+
+type LegacySessionCatalogRemote = {
+  modelCatalog?: () => ReturnType<ClientContext['remote']['models']['catalog']>
 }
 
 /** Loads at most one model catalog for the current Host generation. */
@@ -37,8 +42,8 @@ export class ModelCatalogDirectory {
   private disposed = false
 
   /**
-   * @param ctx - the providing plugin's context, whose `remote.session`
-   * namespace carries the Host-generation catalog.
+   * @param ctx - the providing plugin's context, whose `remote.models`
+   * namespace (or `sessionModelCatalog` seam) carries the Host-generation catalog.
    */
   constructor(private readonly ctx: ClientContext, private readonly sessionId?: string) {}
 
@@ -58,8 +63,14 @@ export class ModelCatalogDirectory {
       draft.status = 'loading'
       draft.error = null
     })
+    const accountCatalog = () => {
+      if (this.ctx.remote.models !== undefined) return this.ctx.remote.models.catalog()
+      const legacy = (this.ctx.remote.session as unknown as LegacySessionCatalogRemote | undefined)?.modelCatalog
+      if (legacy !== undefined) return legacy()
+      return Promise.reject(new Error('remote.models.catalog is unavailable'))
+    }
     const request = this.sessionId === undefined
-      ? this.ctx.remote.session.modelCatalog()
+      ? accountCatalog()
       : this.ctx.sessionModelCatalog.load(this.sessionId).then(value => ({ ok: true as const, value }))
     const operation = request.then((response) => {
       if (!response.ok) {

@@ -2,7 +2,7 @@
 
 中文 | [English](README.md)
 
-完整复用固定版本的官方 `@deepseek-ai/dsh-client-ui-workspace` 浏览器源码与语言资源，来源为 `.submodules/deepseek-harness/packages/client/ui-workspace`，提交 `9c2670d3bce5275e0d1610272958121af87787bb`。MIT 许可见 [LICENSE](./LICENSE)。官方原插件保留在组合库存中并禁用，本插件通过 `replaces` 接替。应用入口不承载本能力。
+完整复用固定版本的官方 `@deepseek-ai/dsh-client-ui-workspace` 浏览器源码与语言资源，来源为 `.submodules/deepseek-harness/packages/client/ui-workspace`，提交 `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`。MIT 许可见 [LICENSE](./LICENSE)。官方原插件保留在组合库存中并禁用，本插件通过 `replaces` 接替。应用入口不承载本能力。
 
 会话首页选择器和 `workspace.picker` 工厂共用账号检查。登出会卸载选择流程，异步创建完成后再次核验账号状态。
 

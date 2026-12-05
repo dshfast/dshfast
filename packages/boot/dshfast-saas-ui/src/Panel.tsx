@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { Button, Input, Switch } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client';
-import fieldCss from '@deepseek-ai/dsh-client-ui-primitives/src/settings-form/fields.module.css';
+import fieldCss from '@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/fields.module.css';
 import selectCss from '@deepseek-ai/dsh-client-ui-settings-models/src/client/ModelsSection.module.css';
 import { translator, type Descriptions, type Language } from './locales.ts';
 import css from './Panel.module.css';

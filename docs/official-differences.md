@@ -2,9 +2,28 @@
 
 [中文](official-differences.zh.md) | English
 
-The reference is exclusively the clean local submodule at `dsh-v0.2.2-rc.5`, commit `9c2670d3bce5275e0d1610272958121af87787bb`. Updated 2026-11-18. This describes the working tree; exact build, deployment and test evidence belongs in [completion status](completion-status.md). [中文](official-differences.zh.md)
+The reference is exclusively the clean local submodule at `dsh-v0.2.3-alpha.4`, commit `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`. Updated 2026-12-05. This describes the working tree; exact build, deployment and test evidence belongs in [completion status](completion-status.md). [中文](official-differences.zh.md)
 
 **Whole-product UI/UX and execution equivalence is not established.** Inventory coverage, active fibers, component comparisons and full-product behavior are separate claims. A disabled control honestly exposes a gap; it does not complete the capability or approve a permanent deviation.
+
+<a id="alpha4-upgrade"></a>
+
+## Official plugin changes in 0.2.3-alpha.4
+
+Comparing `dsh-v0.2.2-rc.5` and `dsh-v0.2.3-alpha.4` across `packages/*/*` shows 70 added packages, 9 removed packages and 325 existing packages changed beyond their version number. Among packages declaring `dsh.client`, 19 were added, 2 were removed (`client-ui-settings-plugins` and `client-ui-settings-plugin-inventory`) and 92 existing client packages changed. [Package comparison](evidence/dsh-v0.2.3-alpha.4-packages.tsv)
+
+| Area | Change in 0.2.3-alpha.4 |
+| --- | --- |
+| React 19.3.1 & client subpaths | Upstream upgrades React to `19.3.1` and moves browser TypeScript sources for `ui-primitives`, `ui-slots` and `ui-dockkit` under `src/client/*`, standardizing module augmentations and imports on `/client` and adding `useDocumentPortal`, `useTheme` and `renderFactorySlot` to standard runtime slot props. |
+| Model catalog & session status | Global model catalog and default-model initialization move from `remote.session` onto `remote.models` (`@deepseek-ai/dsh-api-settings-controller`). Session UI status (`ui-session-status`), session panel (`ui-session-panel`), responsive media queries (`ui-responsive`), script realms (`script-realm`, `script-realm-iframe`), action cards (`ui-action-cards`), creation/plugin recommendations and connector accounts join the Web composition. |
+| Settings & plugin management | General settings organizes rows into `settings.general.group` sections (`general`, `display`, `interaction`, `notifications`, `data`, `updates`), and `CurrentVersionRow` reads `useChannel` for Desktop channel unlock. The separate Settings Plugins and Plugin Inventory packages are removed; `ui-plugin-manager` now integrates built-in inventory and registers `PluginsSettingsLink` in Settings to open the main Plugins panel directly. |
+| Session store & permissions | Host session storage splits into `@deepseek-ai/dsh-session-store` and `@deepseek-ai/dsh-session-data`, and `@deepseek-ai/dsh-permission-presets` adds `setPreset` alongside `brandString` branding. |
+
+All 16 recorded forks (13 Client, 3 Worker) and all declared `sourceEntries` were audited and synchronized against `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`. To reproduce the package comparison, run:
+
+```sh
+node scripts/dsh-source/compare-packages.mjs dsh-v0.2.2-rc.5 dsh-v0.2.3-alpha.4
+```
 
 <a id="rc5-upgrade"></a>
 

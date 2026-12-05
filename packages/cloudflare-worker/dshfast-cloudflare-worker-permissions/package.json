@@ -15,7 +15,10 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-brand": "*",
     "@deepseek-ai/dsh-session": "*",
+    "@deepseek-ai/dsh-session-data": "*",
+    "@deepseek-ai/dsh-session-store": "*",
     "@deepseek-ai/dsh-session-projection": "*",
     "@deepseek-ai/dsh-user-approval": "*",
     "@deepseek-ai/dsh-sandbox-policy": "*",
@@ -40,14 +43,17 @@
     "forkOf": {
       "package": "@deepseek-ai/dsh-permission-presets",
       "path": "packages/interaction/permission-presets",
-      "commit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "license": "MIT"
     },
     "reuse": {
       "mode": "fork",
       "official": [
         "@deepseek-ai/dsh-permission-presets",
+        "@deepseek-ai/dsh-brand",
         "@deepseek-ai/dsh-session",
+        "@deepseek-ai/dsh-session-data",
+        "@deepseek-ai/dsh-session-store",
         "@deepseek-ai/dsh-session-projection",
         "@deepseek-ai/dsh-user-approval",
         "@deepseek-ai/dsh-system-prompt"

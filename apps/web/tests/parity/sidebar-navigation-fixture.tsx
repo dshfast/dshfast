@@ -67,7 +67,7 @@ export function SidebarNavigationFixture({ locale, adapted }: { locale: Language
     const workspaceState = { items: [], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null };
     const sessionStatus = new Map(), hostInfo = { home: '/', isLoopback: false };
     const workspaceProps: any = {
-      useWorkspaceActionRequest: (select: any) => select(null), useContextMenuTarget: (select: any) => select(null),
+      useWorkspaceActionRequest: (select: any) => select(null), useContextMenuOpener: (select: any) => select(null),
       useShortcuts: (select: any) => select(emptyShortcuts), useWorkspaceShortcuts: (select: any) => watch(controls.state, select),
       useSessions: (select: any) => select(sessionState),
       useSessionStatus: (select: any) => select(sessionStatus), useSessionRetainInfo: () => undefined,

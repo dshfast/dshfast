@@ -5,9 +5,12 @@ interface BrowserProcess {
   versions?: Record<string, string>;
 }
 
-/** Supply the inert Host fields the official Loader probes. Vite may already
- * have installed an env-only process object before the browser boot seam runs. */
-export function ensureBrowserProcess(scope: { process?: BrowserProcess }): void {
+/** Supply the inert Host fields the official Loader probes, plus the logical
+ * web directory-picker backend advertisement consumed by directory-picker-auto. */
+export function ensureBrowserProcess(scope: {
+  process?: BrowserProcess;
+  __DSH_DIRECTORY_PICKER_BACKEND__?: { readonly kind: string };
+}): void {
   const current = scope.process;
   scope.process = {
     ...current,
@@ -16,4 +19,5 @@ export function ensureBrowserProcess(scope: { process?: BrowserProcess }): void 
     execArgv: current?.execArgv ?? [],
     versions: { ...current?.versions, node: current?.versions?.node ?? "0.0.0" },
   };
+  scope.__DSH_DIRECTORY_PICKER_BACKEND__ ??= { kind: "browse" };
 }

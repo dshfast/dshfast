@@ -52,7 +52,7 @@
     "forkOf": {
       "package": "@deepseek-ai/dsh-client-ui-entry-customization",
       "path": "packages/client/ui-entry-customization",
-      "commit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "license": "MIT"
     },
     "reuse": {
@@ -67,7 +67,7 @@
         "All official menu rows, icons, labels and geometry remain unchanged; no About, Support or Environment entries are added.",
         "Anonymous Creator defers the login request one animation frame so the unchanged official Menu can restore focus to its persistent trigger before the dialog captures it."
       ],
-      "sourceReviewCommit": "9c2670d3bce5275e0d1610272958121af87787bb",
+      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "userApprovedDeviations": [
         {
           "surface": "anonymous entry-customization navigation",
