@@ -34,11 +34,22 @@ export function developmentDate(appRoot, command, productionDate, env = process.
   return date;
 }
 
-/** Only the local auth origin is a mutable text binding. Native Cloudflare
- * .dev.vars handling otherwise supplies secret bindings, not text overrides. */
+export const DEV_VITE_CLIENT_ROUTING = Object.freeze([
+  '/*',
+  '!/@vite/*',
+  '!/@fs/*',
+  '!/@id/*',
+  '!/@react-refresh',
+  '!/node_modules/*',
+  '!/src/*',
+]);
+
+/** Only the local auth origin and Vite dev module routing override Worker
+ * config in serve mode. Native Cloudflare .dev.vars handling otherwise
+ * supplies secret bindings, and production builds retain runWorkerFirst: true. */
 export function developmentWorkerOverrides(appRoot, { command, mode = 'development', consumer = false, compatibilityDate }, env = process.env) {
   if (command !== 'serve') return undefined;
-  const config = { compatibilityDate };
+  const config = { compatibilityDate, assets: { runWorkerFirst: [...DEV_VITE_CLIENT_ROUTING] } };
   if (!consumer) return config;
   const file = [`.dev.vars.${mode}`, '.dev.vars'].map(name => join(appRoot, name)).find(existsSync);
   const values = file ? parseEnv(readFileSync(file, 'utf8')) : env;

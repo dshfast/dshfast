@@ -103,7 +103,30 @@ export class CommandUiRuntime extends Service implements CommandUiContract {
         throw new Error(`command catalog requires a retained session "${sessionId}"`)
       }
       return sessions.using(sessionId, { source: 'commandCatalog' }, async (reference) => {
-        const state = reference.binding.session.getSnapshot()
+        const pendingOpen = (candidate: ReturnType<typeof reference.binding.session.getSnapshot>): boolean =>
+          candidate.openState === 'cold' || candidate.openState === 'loading'
+        let state = reference.binding.session.getSnapshot()
+        if (pendingOpen(state)) {
+          state = await new Promise((resolve) => {
+            let settled = false
+            let stop = (): void => {}
+            const finish = (next: typeof state): void => {
+              if (settled) return
+              settled = true
+              stop()
+              resolve(next)
+            }
+            stop = reference.binding.session.subscribe(() => {
+              const current = reference.binding.session.getSnapshot()
+              if (!pendingOpen(current)) finish(current)
+            })
+            reference.binding.ctx.effect(() => () => {
+              finish(reference.binding.session.getSnapshot())
+            }, 'ui-commands: await session open')
+            const immediate = reference.binding.session.getSnapshot()
+            if (!pendingOpen(immediate)) finish(immediate)
+          })
+        }
         if (state.openState !== 'open') {
           throw state.openError ?? new Error(`session "${sessionId}" is not open`)
         }

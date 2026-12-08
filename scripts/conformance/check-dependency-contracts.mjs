@@ -42,6 +42,15 @@ export function validateDependencyContracts(input) {
   if (input.workspace.peerDependencyRules?.allowedVersions !== undefined || input.workspace.peerDependencyRules?.ignoreMissing !== undefined) failures.push('peer compatibility must not be fabricated or ignored');
   if (!/^19\./.test(input.serverReact) || input.server.dependencies.react !== input.serverReact) failures.push('the server SDK React 19 peer must be explicit and installed separately');
   if (Object.keys(input.workspace.overrides ?? {}).some(name => /(?:^|[>/])react(?:-dom)?(?:@|$)/.test(name))) failures.push('React peer isolation cannot be replaced by an override');
+  for (const spec of Object.keys(input.workspace.patchedDependencies ?? {})) {
+    const at = spec.lastIndexOf('@');
+    const name = at > 0 ? spec.slice(0, at) : spec, expected = at > 0 ? spec.slice(at + 1) : '';
+    const pinned = expected && (
+      [input.app.dependencies?.[name], input.app.devDependencies?.[name], input.server.dependencies?.[name], String(input.workspace.overrides?.[name] ?? '')].includes(expected)
+      || Object.values(input.workspace.overrides ?? {}).includes(`npm:${name}@${expected}`)
+    );
+    if (!pinned) failures.push(`patched dependency ${spec} must have an exact version pin in manifests or workspace overrides so fresh downstream lockfiles do not fail with ERR_PNPM_UNUSED_PATCH`);
+  }
   return failures;
 }
 export function checkDependencyContracts() {

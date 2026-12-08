@@ -1717,20 +1717,59 @@ export async function apply(ctx: Context): Promise<void> {
   ctx.provide("remote.directoryPicker", remoteDirectoryPicker);
   ctx.inject(["modelDirectories", "uiSession"], (scope) => {
     const modelDirectories = scope.modelDirectories as unknown as {
-      directoryFor: (sessionId: string) => { load: () => Promise<unknown> };
+      directoryFor: (sessionId: string) => {
+        load: () => Promise<unknown>;
+        store?: { getSnapshot: () => { status?: string } };
+      };
     };
     const uiSession = scope.uiSession as unknown as {
-      adapter: { current: { getSnapshot: () => { key?: string } } };
+      adapter: {
+        current: {
+          getSnapshot: () => { key?: string };
+          subscribe?: (listener: () => void) => () => void;
+        };
+      };
     };
-    const timer = setInterval(() => {
+    let settled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let unsubscribe: (() => void) | undefined;
+    const clearRetry = () => {
+      if (retryTimer !== undefined) {
+        clearTimeout(retryTimer);
+        retryTimer = undefined;
+      }
+    };
+    const finish = () => {
+      settled = true;
+      clearRetry();
+      unsubscribe?.();
+      unsubscribe = undefined;
+    };
+    const ensureLoaded = () => {
+      if (settled) return;
+      clearRetry();
       const sessionId = uiSession.adapter.current.getSnapshot().key;
       if (sessionId === undefined) return;
       try {
-        void modelDirectories.directoryFor(sessionId).load().then(() => clearInterval(timer)).catch(() => {});
+        const directory = modelDirectories.directoryFor(sessionId);
+        const status = directory.store?.getSnapshot().status;
+        if (status === "loading" || status === "ready" || status === "selecting") {
+          finish();
+          return;
+        }
+        void directory.load().then(finish).catch(() => {});
+        finish();
       } catch {
-        // the session scope is not ready yet
+        // the session scope is not ready yet; retry briefly on scope initialization
+        retryTimer = setTimeout(ensureLoaded, 25);
       }
-    }, 1000);
-    return () => clearInterval(timer);
+    };
+    unsubscribe = uiSession.adapter.current.subscribe?.(ensureLoaded);
+    ensureLoaded();
+    return () => {
+      settled = true;
+      clearRetry();
+      unsubscribe?.();
+    };
   });
 }

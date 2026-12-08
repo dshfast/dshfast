@@ -96,7 +96,7 @@
     "js-yaml": "^4.3.2",
     "puppeteer-core": "^25.16.0",
     "typescript": "6.0.3",
-    "vite": "^8.3.6"
+    "vite": "^8.4.1"
   },
   "dshfast": {
     "reuse": {

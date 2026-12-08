@@ -16,6 +16,7 @@ const mutations = [
   ['a nested application workspace', value => { value.nestedWorkspaceFiles.push('pnpm-workspace.yaml'); }],
   ['a second application lockfile', value => { value.nestedWorkspaceFiles.push('pnpm-lock.yaml'); }],
   ['an incomplete root dependency lock', value => { value.lockImporters = ['.']; }],
+  ['an unpinned patched transitive dependency', value => { delete value.workspace.overrides['mdast-util-gfm-autolink-literal']; }],
 ];
 for (const [label, mutate] of mutations) test(`dependency contracts reject ${label}`, () => {
   const input = structuredClone(actual); mutate(input); assert.ok(validateDependencyContracts(input).length > 0, 'regressed dependency contract must fail');

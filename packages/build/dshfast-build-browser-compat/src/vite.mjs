@@ -15,6 +15,9 @@ export function browserCompatibility({ appRoot, sourceRoot }) {
   const require = createRequire(join(appRoot, "package.json"));
   const pdfRoot = dirname(require.resolve("pdfjs-dist/package.json"));
   const previewRoot = join(sourceRoot, "packages/client/ui-sidebar-documentpreview");
+  const primitivesClientRoot = join(sourceRoot, "packages/client/ui-primitives/src/client");
+  const menuPath = join(primitivesClientRoot, "Menu.tsx");
+  const submenuPath = join(primitivesClientRoot, "useMenuSubmenu.ts");
   const workerPath = join(previewRoot, "src/client/excel/worker.ts");
   const assets = Object.fromEntries([["cMapUrl", "cmaps"], ["standardFontDataUrl", "standard_fonts"], ["wasmUrl", "wasm"]].map(([kind, folder]) => [kind,
     Object.fromEntries(readdirSync(join(pdfRoot, folder)).filter(name => !name.startsWith("LICENSE")).sort().map(name => [name, readFileSync(join(pdfRoot, folder, name)).toString("base64")])),
@@ -60,9 +63,47 @@ export function browserCompatibility({ appRoot, sourceRoot }) {
       return `export default ${JSON.stringify(built.outputFiles[0].text)};`;
     },
     transform(code, id) {
-      if (id.split("?")[0] !== join(previewRoot, "src/client/pdf/assets.ts")) return null;
-      // Replace the build-owned value in the module that consumes it, without a global runtime shim.
-      return { code: code.replace("assets: PdfAssetMap = __DSH_PDFJS_ASSETS__", `assets: PdfAssetMap = ${JSON.stringify(assets)}`), map: null };
+      const cleanId = id.split("?")[0];
+      if (cleanId === join(previewRoot, "src/client/pdf/assets.ts")) {
+        // Replace the build-owned value in the module that consumes it, without a global runtime shim.
+        return { code: code.replace("assets: PdfAssetMap = __DSH_PDFJS_ASSETS__", `assets: PdfAssetMap = ${JSON.stringify(assets)}`), map: null };
+      }
+      if (cleanId === menuPath) {
+        const target = [
+          "    if (!open || !portal || anchorRef === undefined) {",
+          "      setExternalAnchor(null)",
+          "      return",
+          "    }",
+          "    const element = anchorRef.current",
+          "    setExternalAnchor(element)",
+        ].join("\n");
+        if (!code.includes(target)) {
+          throw new Error("Pinned ui-primitives Menu.tsx externalAnchor effect changed; review pin-upgrade compatibility");
+        }
+        const replacement = [
+          "    if (!open || !portal || anchorRef === undefined) {",
+          "      if (externalAnchor !== null) setExternalAnchor(null)",
+          "      return",
+          "    }",
+          "    const element = anchorRef.current",
+          "    if (externalAnchor !== element) setExternalAnchor(element)",
+        ].join("\n");
+        return { code: code.replace(target, replacement), map: null };
+      }
+      if (cleanId === submenuPath) {
+        const needsPageTarget = "if (!visible || panel === null || parent === null || trigger === null) { setNeedsPage(null); return }";
+        const expandedTarget = "      pendingFocus.current = null\n      setExpanded(null)";
+        if (!code.includes(needsPageTarget) || !code.includes(expandedTarget)) {
+          throw new Error("Pinned ui-primitives useMenuSubmenu.ts reset effect changed; review pin-upgrade compatibility");
+        }
+        return {
+          code: code
+            .replace(needsPageTarget, "if (!visible || panel === null || parent === null || trigger === null) { if (needsPage !== null) setNeedsPage(null); return }")
+            .replace(expandedTarget, "      pendingFocus.current = null\n      if (expanded !== null) setExpanded(null)"),
+          map: null,
+        };
+      }
+      return null;
     },
     configResolved({ publicDir }) {
       // Older builds left the full dependency inventory in this Vite input directory.

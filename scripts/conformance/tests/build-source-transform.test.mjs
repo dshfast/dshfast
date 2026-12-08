@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerHooks, createRequire } from 'node:module';
+import { browserCompatibility } from '../../../packages/build/dshfast-build-browser-compat/src/vite.mjs';
 import { sourceDecorators } from '../../../packages/build/dshfast-build-browser-compat/src/decorators.mjs';
 import { sourcePackageMetadata } from '../../../packages/build/dshfast-build-browser-compat/src/package-metadata.mjs';
 import { checkWorkerOutput } from '../../../packages/build/dshfast-build-browser-compat/src/check-worker-output.mjs';
@@ -114,4 +115,22 @@ test('deployable output syntax gate rejects leftover decorators and missing outp
     writeFileSync(join(bundle, 'chunks/broken.mjs'), 'export const invalid = ;');
     assert.throws(() => checkWorkerOutput(root), /broken\.mjs/);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('pinned ui-primitives Menu and useMenuSubmenu guard redundant null state resets and fail closed on drift', () => {
+  const compat = browserCompatibility({ appRoot, sourceRoot });
+  const menuPath = join(sourceRoot, 'packages/client/ui-primitives/src/client/Menu.tsx');
+  const submenuPath = join(sourceRoot, 'packages/client/ui-primitives/src/client/useMenuSubmenu.ts');
+  const menuSource = readFileSync(menuPath, 'utf8');
+  const submenuSource = readFileSync(submenuPath, 'utf8');
+
+  const menuOut = compat.transform(menuSource, menuPath);
+  assert.ok(menuOut?.code.includes('if (externalAnchor !== null) setExternalAnchor(null)'));
+  assert.ok(menuOut?.code.includes('if (externalAnchor !== element) setExternalAnchor(element)'));
+  assert.throws(() => compat.transform('export function Menu() {}', menuPath), /Menu\.tsx externalAnchor effect changed/);
+
+  const submenuOut = compat.transform(submenuSource, submenuPath);
+  assert.ok(submenuOut?.code.includes('if (needsPage !== null) setNeedsPage(null)'));
+  assert.ok(submenuOut?.code.includes('if (expanded !== null) setExpanded(null)'));
+  assert.throws(() => compat.transform('export function useMenuSubmenu() {}', submenuPath), /useMenuSubmenu\.ts reset effect changed/);
 });

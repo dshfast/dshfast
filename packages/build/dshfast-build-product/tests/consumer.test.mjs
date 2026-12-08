@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, realpathSyn
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
-import { developmentWorkerOverrides, selectDevelopmentDate } from '../src/development.mjs';
+import { DEV_VITE_CLIENT_ROUTING, developmentWorkerOverrides, selectDevelopmentDate } from '../src/development.mjs';
 import { dshSource, defineDshViteConfig } from '../src/vite.mjs';
 import { createDshCloudflareConfig } from '../src/cloudflare.mjs';
 import { buildContext, generatedModulePath, generatedPath, outputPath } from '../../../../scripts/build/product-paths.mjs';
@@ -175,12 +175,17 @@ test('only development auth origin reads local configuration; production and fea
   write('apps/web/.dev.vars', 'AUTH_BASE_URL="http://localhost:5173"\nAUTH_SIGNUP_ENABLED=true\nPLATFORM_AI_ENABLED=true\n');
   const options = { command: 'serve', consumer: true, compatibilityDate: '2026-10-23' };
   assert.deepEqual(developmentWorkerOverrides(app, options), {
-    compatibilityDate: '2026-10-23', env: { AUTH_BASE_URL: { type: 'text', value: 'http://localhost:5173' } },
+    compatibilityDate: '2026-10-23',
+    assets: { runWorkerFirst: [...DEV_VITE_CLIENT_ROUTING] },
+    env: { AUTH_BASE_URL: { type: 'text', value: 'http://localhost:5173' } },
   });
   write('apps/web/.dev.vars.preview', 'AUTH_BASE_URL=http://localhost:5199');
   assert.equal(developmentWorkerOverrides(app, { ...options, mode: 'preview' }).env.AUTH_BASE_URL.value, 'http://localhost:5199');
   write('apps/web/.dev.vars', 'AUTH_BASE_URL=not-a-url');
   assert.equal(developmentWorkerOverrides(app, { ...options, command: 'build' }), undefined);
   assert.throws(() => developmentWorkerOverrides(app, options), /Invalid URL/);
-  assert.deepEqual(developmentWorkerOverrides(app, { ...options, consumer: false }), { compatibilityDate: '2026-10-23' });
+  assert.deepEqual(developmentWorkerOverrides(app, { ...options, consumer: false }), {
+    compatibilityDate: '2026-10-23',
+    assets: { runWorkerFirst: [...DEV_VITE_CLIENT_ROUTING] },
+  });
 });

@@ -204,6 +204,60 @@ export function dshSource(options = {}) {
 }
 
 
+export const SHARED_CONFIG_RUNTIME_FILES = Object.freeze([
+  'packages/boot/dshfast-payment-catalog/src/index.ts',
+  'packages/boot/dshfast-plugin-management/src/fetch-policy.ts',
+  'packages/cloudflare-worker/dshfast-cloudflare-worker-email/src/mailbox.ts',
+]);
+
+const DEFAULT_FS_DENY = [
+  '.env',
+  '.env.*',
+  '*.{crt,pem,key,p12,pfx,cer,der,p8,jks}',
+  '.npmrc',
+  '.yarnrc',
+  '.yarnrc.yml',
+  '**/.git/**',
+  '.dev.vars',
+  '.dev.vars.*',
+  'deployment.local.json',
+  'cloudflare.config.ts',
+  'cloudflare.config.*',
+];
+
+function sharedConfigRuntimeAccess(baseRoot, normalizePath) {
+  const allowed = new Set();
+  for (const relativePath of SHARED_CONFIG_RUNTIME_FILES) {
+    const resolvedPath = resolve(baseRoot, relativePath);
+    allowed.add(normalizePath(resolvedPath));
+    if (existsSync(resolvedPath)) allowed.add(normalizePath(realpathSync(resolvedPath)));
+  }
+  const canonical = entry => {
+    if (typeof entry !== 'string' || entry.includes('*') || entry.includes('{')) return entry;
+    const normalized = normalizePath(entry);
+    if (!normalized.startsWith('/') && !/^[A-Za-z]:\//u.test(normalized)) return entry;
+    if (!existsSync(entry)) return normalized;
+    return normalizePath(realpathSync(entry));
+  };
+  return {
+    name: 'dshfast:shared-config-runtime-fs',
+    apply: 'serve',
+    config: {
+      order: 'post',
+      handler(config) {
+        const current = Array.isArray(config.server?.fs?.deny) ? config.server.fs.deny : DEFAULT_FS_DENY;
+        const filtered = current.filter(entry => !allowed.has(normalizePath(String(entry))) && !allowed.has(canonical(entry)));
+        for (const required of ['.dev.vars', '.dev.vars.*', 'deployment.local.json', 'cloudflare.config.ts', 'cloudflare.config.*']) {
+          if (!filtered.includes(required)) filtered.push(required);
+        }
+        config.server ??= {};
+        config.server.fs ??= {};
+        config.server.fs.deny = filtered;
+      },
+    },
+  };
+}
+
 export async function defineDshViteConfig(options = {}) {
   const context = sourceContext(options);
   const { appRoot, productRoot, baseRoot, sourceRoot, packagesRoots, generatedRemoteRoot } = context;
@@ -215,7 +269,7 @@ export async function defineDshViteConfig(options = {}) {
     if (typeof target !== 'string' || !target.startsWith('./')) throw new Error(`Missing import export for build tool: ${name}`);
     return import(pathToFileURL(resolve(packageRoot, target)).href);
   };
-  const [{ default: react }, { cloudflare }, { defineConfig }] = await Promise.all([
+  const [{ default: react }, { cloudflare }, { defineConfig, normalizePath }] = await Promise.all([
     importTool('@vitejs/plugin-react'), importTool('@cloudflare/vite-plugin'), importTool('vite'),
   ]);
   const appManifest = JSON.parse(readFileSync(join(appRoot, 'package.json'), 'utf8'));
@@ -242,7 +296,7 @@ export async function defineDshViteConfig(options = {}) {
     sourceDecorators({ appRoot }), cloudflare({ viteEnvironment: { name: "worker" }, types: { generate: false },
       ...(localConfig ? { config: localConfig } : {}),
       ...(context.isolated && command === 'serve' ? { remoteBindings: options.remoteBindings ?? false } : {}),
-    }), dshComposition({ root: productRoot, app: context.appId }), dshSource({ productRoot, appRoot, app: context.appId }), react()],
+    }), dshComposition({ root: productRoot, app: context.appId }), dshSource({ productRoot, appRoot, app: context.appId }), react(), sharedConfigRuntimeAccess(baseRoot, normalizePath)],
   define: {
     // The official localized title contract reads published site values through
     // the locale Host seam; a build-time override would create a second source.

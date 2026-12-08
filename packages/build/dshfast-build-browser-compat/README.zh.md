@@ -10,4 +10,4 @@ Node resolver 兼容仅在 Vite `client` 环境启用，Worker 保留真实 `nod
 
 应用 `build` 在 `cf build` 后运行本包 `check-worker-output`，对实际部署目录中的每个 Worker JavaScript 模块执行 `node --check`。该门禁不执行 Cloudflare 导入；真实启动仍由 `acceptance:local` 验证。回归位于 `scripts/conformance/tests/build-source-transform.test.mjs`，随 `check:conformance` 执行。
 
-`sourcePackageMetadata` 只对已登记的官方 LLM `src/attribution.ts` 中确定的 `createRequire(import.meta.url)('../package.json')` 读取做构建期求值。版本来自固定子模块实际导出的 package.json，并作为构建监听依赖；官方 identity、User-Agent 和 header 函数保持原样，不依赖 Worker 内不存在的源文件路径。读取形式、包名或导出契约变化会拒绝构建，升级 pin 时必须重审。回归在没有 Node 模块解析和文件父路径的生成模块中执行真实归因函数。
+`sourcePackageMetadata` 只对已登记的官方 LLM `src/attribution.ts` 中确定的 `createRequire(import.meta.url)('../package.json')` 读取做构建期求值。版本来自固定子模块实际导出的 package.json，并作为构建监听依赖；官方 identity、User-Agent 和 header 函数保持原样，不依赖 Worker 内不存在的源文件路径。读取形式、包名或导出契约变化会拒绝构建，升级 pin 时必须重审。回归在没有 Node 模块解析和文件父路径的生成模块中执行真实归因函数。在 Vite `client` 环境中，`browserCompatibility` 还对锁定 `ui-primitives` 的 `Menu.tsx` 与 `useMenuSubmenu.ts` 副作用内等值重置 `setState` 增加等值前置守卫，避免 React 19 双缓冲 `alternate.lanes` 非零时在连续同步输入期间排入冗余 `DefaultLane` 更新；若上游源码结构变化将显式拒绝构建以便升级重审。
