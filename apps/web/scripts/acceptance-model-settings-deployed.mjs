@@ -7,7 +7,10 @@ import { join, resolve } from "node:path";
 import puppeteer from "puppeteer-core";
 import { remoteAcceptanceConfig, chromeExecutable, closeAcceptanceBrowser, waitForHostReadiness } from "./acceptance-config.mjs";
 import { prefixFor } from "../../../packages/boot/dshfast-locale-path/src/index.ts";
+import { registerOfficialSourceHooks } from "../../../scripts/build/official-source-hook.mjs";
 
+registerOfficialSourceHooks();
+const modelsCopy = await import("@deepseek-ai/dsh-client-ui-settings-models/src/client/locales.ts");
 const { base, credentials } = remoteAcceptanceConfig();
 const expectedVersion = process.env.DSH_EXPECTED_DEPLOYMENT_VERSION;
 assert.ok(expectedVersion, "DSH_EXPECTED_DEPLOYMENT_VERSION is required");
@@ -167,7 +170,7 @@ const externalGap = async () => page.evaluate(() => {
   const measured = row => {
     if (!row) return null;
     const head = row.querySelector('[class*="rowHead"]');
-    const editor = row.querySelector('[class*="editor"]');
+    const editor = row.querySelector(':scope > [class*="editor"], [role="region"] > [class*="editor"]');
     return head && editor ? Math.round(editor.getBoundingClientRect().top - head.getBoundingClientRect().bottom) : null;
   };
   return { official: measured(official), gateway: measured(gateway) };
@@ -192,27 +195,31 @@ try {
     const compactShot = join(output, `gateway-compact-${locale}-light-1440-${suffix}.png`);
     await page.screenshot({ path: compactShot }); screenshots.push(compactShot);
     // DeepSeek editor remains the original official form, including endpoint/catalog.
-    await clickOfficialButton(locale === "zh" ? "编辑" : "Edit");
+    const words = modelsCopy[locale];
+    await clickOfficialButton(words.edit);
     await page.waitForSelector('[role="dialog"] input[type="password"]', { timeout: 20_000 });
     const editorText = await page.$eval('[role="dialog"]', element => element.innerText);
     assert.match(editorText, /API|密钥|API key/u);
     assert.doesNotMatch(editorText, /Anthropic Messages|cordis\.patch\.yml/u);
-    await page.evaluate(label => {
-      const dialog = document.querySelector('[role="dialog"]');
-      const summary = [...(dialog?.querySelectorAll('summary') ?? [])].find(item => (item.textContent ?? "").trim() === label);
-      summary?.click(); summary?.parentElement?.setAttribute('open', '');
-    }, locale === "zh" ? "自定义设置" : "Customized settings");
-    await page.waitForFunction(() => [...document.querySelectorAll('[role="dialog"] input[aria-label]')].some(input => /Base URL|API 地址/u.test(input.getAttribute('aria-label') ?? '')), { timeout: 20_000 });
-    const modelInputs = await page.$$eval('input[aria-label]', inputs => inputs.map(input => ({ label: input.getAttribute('aria-label'), disabled: input.disabled })));
-    assert.ok(modelInputs.some(input => /Base URL|API 地址/u.test(input.label ?? '') && input.disabled === false), `${locale}: DeepSeek endpoint stays editable`);
-    assert.ok(modelInputs.some(input => /Model ID|模型 ID/u.test(input.label ?? '') && input.disabled === false), `${locale}: DeepSeek model directory stays editable`);
+    const official = '[role="dialog"] li:has(+ [data-gateway-row])';
+    const endpoint = `${official} input[aria-label=${JSON.stringify(words.baseUrl)}]`;
+    await clickOfficialButton(words.customized);
+    await page.waitForSelector(endpoint, { visible: true, timeout: 20_000 });
+    assert.ok(await page.$eval(endpoint, input => !input.disabled && !input.readOnly), `${locale}: DeepSeek endpoint stays editable`);
+    const rows = await page.$$(`${official} button[title=${JSON.stringify(words.modelAdvanced)}][aria-expanded="false"]`);
+    assert.ok(rows.length > 0, `${locale}: DeepSeek model options are available`);
+    for (const row of rows) await row.click();
+    const modelIds = `${official} input[aria-label^=${JSON.stringify(words.modelId + " ")}]`;
+    await page.waitForSelector(modelIds, { visible: true, timeout: 20_000 });
+    const editable = await page.$$eval(modelIds, inputs => inputs.filter(input => !input.disabled && !input.readOnly && input.getClientRects().length > 0).length);
+    assert.equal(editable, rows.length, `${locale}: DeepSeek model directory stays editable`);
     const editShot = join(output, `deepseek-editor-${locale}-${suffix}.png`);
     await page.screenshot({ path: editShot }); screenshots.push(editShot);
     // DeepSeek -> Gateway: the official edit closes Gateway; Gateway -> DeepSeek
     // is exercised immediately after, so both directions are checked.
     assert.equal(await gatewayExpanded(), false, `${locale}: DeepSeek editor keeps Gateway collapsed`);
     const officialGap = await externalGap();
-    assert.equal(officialGap.official, 12, `${locale}: official editor external gap is 12px`);
+    assert.equal(officialGap.official, 16, `${locale}: official editor external gap is 16px`);
     await clickGatewayButton(locale === "zh" ? "详情" : "Details");
     await page.waitForFunction(() => document.querySelector('[data-gateway-row] [role="region"]')?.hasAttribute('hidden') === false, { timeout: 20_000 });
     assert.equal(await deepSeekEditing(), false, `${locale}: Gateway Details closes official DeepSeek editor`);
@@ -249,10 +256,10 @@ try {
     await setTheme("light");
     await page.setViewport({ width: 1440, height: 900 });
     // Gateway -> DeepSeek again while Gateway is open: mutual exclusion.
-    await clickOfficialButton(locale === "zh" ? "编辑" : "Edit");
+    await clickOfficialButton(words.edit);
     await page.waitForSelector('[role="dialog"] input[type="password"]', { timeout: 20_000 });
     assert.equal(await gatewayExpanded(), false, `${locale}: official Edit closes an open Gateway Details`);
-    await clickOfficialButton(locale === "zh" ? "取消" : "Cancel");
+    await clickOfficialButton(words.cancel);
     // Reopen Settings: both cards return collapsed.
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector('[role="dialog"] nav'), { timeout: 20_000 });

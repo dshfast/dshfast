@@ -2,7 +2,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { Translate } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@dshfast/client-site-config/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
@@ -43,7 +42,7 @@ import { launcherAction } from './reconcile.ts'
 
 export const name = '@dshfast/client-account-launcher'
 export const Config = z.object({}).default({})
-export const inject = ['slots', 'locale', 'layout', 'theme', 'configForms', 'shortcuts', 'sidebarRightTabs', 'settingsSchema', 'siteConfig']
+export const inject = ['slots', 'locale', 'theme', 'configForms', 'shortcuts', 'sidebarRightTabs', 'settingsSchema', 'siteConfig']
 
 /** Minimal account view shape read from the shared remote seam. */
 interface AccountViewLike {
@@ -82,7 +81,6 @@ export function apply(ctx: Context): void {
   const localeLabels = ctx.locale.bind('settings.locale') as unknown as Translate
   const themeLabels = ctx.locale.bind('settings.theme') as unknown as Translate
   const modelsLabels = ctx.locale.bind('settings.models') as unknown as Translate
-  const pluginManagerLabels = ctx.locale.bind('pluginManager') as unknown as Translate
   const agentPresetLabels = ctx.locale.bind('settings.agentPreset') as unknown as Translate
   const permissionLabels = ctx.locale.bind('settings.permission') as unknown as Translate
   const chatLabels = ctx.locale.bind('chat') as unknown as Translate
@@ -98,7 +96,6 @@ export function apply(ctx: Context): void {
     assertBoundLabels(localeLabels, ['language.title'], 'settings.locale')
     assertBoundLabels(themeLabels, ['appearance.title', 'fontSize.text.title', 'fontSize.unit'], 'settings.theme')
     assertBoundLabels(modelsLabels, ['nav', 'title'], 'settings.models')
-    assertBoundLabels(pluginManagerLabels, ['settingsEntry'], 'pluginManager')
     assertBoundLabels(agentPresetLabels, ['nav', 'sectionIntro', 'builtInGroup', 'customGroup', 'inUse', 'setDefault', 'unavailableBadge', 'noDescription', 'view', 'close', 'modeExplanation', 'howToUse'], 'settings.agentPreset')
     assertBoundLabels(permissionLabels, ['title', 'description', 'unavailable'], 'settings.permission')
     assertBoundLabels(chatLabels, ['settings.transcript.title', 'settings.links.title', 'settings.performance.title'], 'chat')
@@ -249,7 +246,6 @@ export function apply(ctx: Context): void {
       account: officialLabels,
       settings: settingsLabels,
       models: modelsLabels,
-      pluginManager: pluginManagerLabels,
       agentPreset: agentPresetLabels,
       language: localeLabels,
       theme: themeLabels,
@@ -287,11 +283,6 @@ export function apply(ctx: Context): void {
       schema: createSettingsSchemaOperations(ctx.settingsSchema),
       gatewayT: (key: string) => (gatewayCopy[activeLocale as keyof typeof gatewayCopy] ?? gatewayCopy.en)[key as keyof typeof gatewayCopy.en] ?? key,
       signIn: () => { requestLogin() },
-    },
-    openPlugins: () => {
-      const navigation = ctx.get('pluginNavigation') as { openList?: () => void } | undefined
-      if (navigation?.openList !== undefined) navigation.openList()
-      else ctx.layout.selectPanel('plugins' as MainPanelId)
     },
     presets: {
       t: agentPresetLabels,

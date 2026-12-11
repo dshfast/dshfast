@@ -27,7 +27,7 @@
     "forkOf": {
       "package": "@deepseek-ai/dsh-client-ui-settings-models",
       "path": "packages/client/ui-settings-models",
-      "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "commit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "license": "MIT"
     },
     "client": {
@@ -42,7 +42,7 @@
         "@deepseek-ai/dsh-client-ui-settings-models"
       ],
       "reason": "Complete marked fork of the pinned official Models settings package. DeepSeek provider UI/editor and configuration semantics stay official; the fork adds only a read-only provider row for the independent operator-managed Cloudflare AI Gateway provider, rendering its official provider-card instead of the unknown-namespace YAML editor. The anonymous Models surface additionally reuses this component through a minimal controller face and an optional public-declarations presentation. Public rows are visible without asserting owner configuration, all editors remain read-only, and the unchanged Add provider button can request authentication through an explicit Host callback. Default live rendering and operations remain unchanged.",
-      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "sourceReviewCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "sourceEntries": [
         "@deepseek-ai/dsh-client-ui-settings-models/src/client/ModelsSection.tsx",
         "@deepseek-ai/dsh-client-ui-settings-models/src/client/ProviderEditor.tsx"

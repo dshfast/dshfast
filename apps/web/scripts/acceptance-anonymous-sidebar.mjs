@@ -135,7 +135,10 @@ async function verifyAnonymousModels(locale, mode) {
   await clickText('[role="dialog"] nav button', words.nav); await visible(root);
   assert.deepEqual(await page.$$eval(`${root} [data-public-provider]`, rows => rows.map(row => row.dataset.publicProvider)), ['deepseek-official', 'cloudflare-ai-gateway']);
   assert.equal(await page.$eval(`${root} h2`, element => element.textContent.trim()), words.title);
-  await page.click(`${deepseek} details[class*="customized"] > summary`);
+  const advanced = `${deepseek} section[aria-label=${JSON.stringify(words.customized)}]`;
+  await clickText(`${advanced} button[aria-controls][aria-expanded="false"]`, words.customized);
+  await visible(`${advanced} button[aria-controls][aria-expanded="true"]`);
+  await visible(`${advanced} input[aria-label=${JSON.stringify(words.baseUrl)}]`);
   const fields = await page.$eval(deepseek, (provider, names) => Object.fromEntries(names.map(name => {
     const input = [...provider.querySelectorAll('input')].find(input => input.getAttribute('aria-label') === name);
     return [name, input ? { value: input.value, placeholder: input.placeholder, disabled: input.disabled } : null];
@@ -220,7 +223,12 @@ try {
           report.shortcuts = { primary, keys: ['Alt+N', 'Alt+K', 'Alt+O'], sharedLogin: true, privateRequests: 0 };
         }
         const nav = await page.$$eval('nav button[aria-label]', rows => rows.map(row => row.getAttribute('aria-label')));
-        assert.deepEqual(nav, [pluginCopy[locale].panel, scheduleCopy[locale].panel, sidebar['panels.more']], `${locale}/${mode}: original navigation order`);
+        const schedule = scheduleCopy[locale].panel;
+        assert.deepEqual(nav, [
+          pluginCopy[locale].panel, schedule,
+          ...(mode === 'collapsed' ? [] : [sidebar['panels.unpin'].replace('{name}', schedule)]),
+          sidebar['panels.more'],
+        ], `${locale}/${mode}: original navigation order`);
         await clickPanel(pluginCopy[locale].panel, '[data-plugin-panel]');
         await page.waitForFunction(() => document.querySelectorAll('[data-plugin-package]').length >= 7);
         assert.ok(await page.$$eval('[data-plugin-package]', rows => rows.length >= 7), 'public installed inventory remains browsable');
@@ -359,7 +367,7 @@ try {
   const accountRows = await page.$$eval('[role="menuitem"]', rows => rows.map(row => ({ text: row.textContent.trim(), disabled: row.matches(':disabled') || row.getAttribute('aria-disabled') === 'true' })));
   assert.deepEqual(accountRows, [{ text: accountCopy.en.settings, disabled: false }, { text: accountCopy.en.contactUs, disabled: true }, { text: accountCopy.en.signIn, disabled: false }]);
   await (await page.$$('[role="menuitem"]'))[0].click(); await visible('[role="dialog"] nav');
-  assert.equal(await page.$$eval('[role="dialog"] nav button', rows => rows.length), 5);
+  assert.equal(await page.$$eval('[role="dialog"] nav button', rows => rows.length), 4);
   await (await page.$$('[role="dialog"] nav button'))[0].click(); await visible('[data-anonymous-account-page]');
   const platformAccount = await page.$eval('[data-anonymous-platform-account]', platform => ({
     presentation: platform.querySelector('section')?.getAttribute('data-account-presentation'),

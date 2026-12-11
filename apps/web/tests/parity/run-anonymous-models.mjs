@@ -54,11 +54,13 @@ try {
     await adapted.waitForSelector(`${provider} input[type="password"]`);
     const compareEditor = async (stage, setup) => {
       const box = await adapted.$eval(editor, element => { const rect = element.getBoundingClientRect(); return { x: rect.x + scrollX, y: rect.y + scrollY, width: rect.width, height: rect.height }; });
-      await reference.evaluate(frame => window.__ANONYMOUS_MODELS_PARITY__.setFrame(frame), { ...box, setup });
+      const cardTop = await adapted.$eval(provider, element => element.getBoundingClientRect().top + scrollY);
+      await reference.evaluate(frame => window.__ANONYMOUS_MODELS_PARITY__.setFrame(frame), { cardTop, setup });
       for (const page of [reference, adapted]) { await page.mouse.move(0, 0); await page.evaluate(() => { window.scrollTo(0, 0); document.activeElement instanceof HTMLElement && document.activeElement.blur(); }); await settle(page); }
       const actual = await surface(adapted, editor), official = await surface(reference, referenceEditor);
       assert.deepEqual(actual, official, `${label}/${stage}: direct pinned readonly ProviderEditor DOM and styles`);
       const referenceBox = await reference.$eval(referenceEditor, element => { const rect = element.getBoundingClientRect(); return { x: rect.x + scrollX, y: rect.y + scrollY, width: rect.width, height: rect.height }; });
+      assert.deepEqual(referenceBox, box, `${label}/${stage}: the editor occupies the same card area`);
       const pair = await stableCompare(`${label}/${stage}`,
         () => stableScreenshot(reference, { clip: referenceBox, captureBeyondViewport: true }),
         () => stableScreenshot(adapted, { clip: box, captureBeyondViewport: true }));
@@ -86,7 +88,10 @@ try {
     assert.equal(state.configuredDots, 0); assert.equal(state.enabledFields, 0);
     await clickLabel(adapted, provider, state.officialCopy.apply);
     assert.deepEqual(await adapted.evaluate(() => window.__ANONYMOUS_MODELS_PARITY__.calls), []);
-    for (const [page, selector] of [[reference, referenceEditor], [adapted, editor]]) await page.$eval(`${selector} summary`, element => element.click());
+    for (const [page, selector] of [[reference, referenceEditor], [adapted, editor]]) {
+      await clickLabel(page, selector, state.officialCopy.customized);
+      await page.waitForSelector(`${selector} select[aria-labelledby$="-retry-failure-label"]`, { visible: true });
+    }
     stages.push(await compareEditor('customized', true));
     const retry = await adapted.$eval(`${editor} select[aria-labelledby$="-retry-failure-label"]`, select =>
       ({ disabled: select.disabled, options: [...select.options].map(option => option.textContent) }));

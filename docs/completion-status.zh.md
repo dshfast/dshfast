@@ -2,13 +2,19 @@
 
 中文 | [English](completion-status.md)
 
-本文记录更名前的实现。文中的包名和源码路径采用当前拼写；部署版本、测试结果及哈希值对应当时的构建。
+本页记录当前实现和历次验收结果。历史条目中的包名和源码路径采用当前拼写，构建标识与验收结果对应当时的版本。时间均为北京时间。
 
-本页记录固定版本的源码及插件能力边界。部署与验收结果在实际检查后补录，每项结果只适用于所标明日期的构建。时间均为北京时间。
+当前工作树固定在 `dsh-v0.3.0-alpha.1`（`741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`）。Worker 已接入新版 SessionData，Web 已同步预设、模型设置和插件管理。详见[本次升级对照](official-differences.zh.md#v030-alpha1-upgrade)及[上次升级对照](official-differences.zh.md#alpha4-upgrade)。
 
-当前工作树固定在 `dsh-v0.2.3-alpha.4`（`da0d9842537f4ce472691d53ad9467eaa5a0b0a8`）。已逐项核对上游变更包、16 个派生来源及固定源码入口，涵盖 React 19.3.1、`/client` 子路径迁移、`remote.models`、`ui-session-status` 以及统一的 `PluginsSettingsLink` 跳转契约。[0.2.3-alpha.4 升级对照](official-differences.zh.md#alpha4-upgrade) · [rc.5 升级对照](official-differences.zh.md#rc5-upgrade)
+## 2026-12-12 本地验证
 
-本历史版本包含后续补入的修复。提交时间仅用于标识本次上游适配。后续 Staging 部署和验收按实际执行时间单独留档。
+Web 生产构建使用 Node 26.13.0 和 pnpm 12.16.1，通过仓库检查。严格类型检查覆盖 490 个客户端文件和 137 个 Worker/Think 文件，全部 17 个可部署 JavaScript 模块通过语法检查。Web 组合覆盖 79 个官方包，其中 66 个直接启用，13 个由已登记的派生包替换。
+
+本地 Worker 使用 D1、R2 和以 SQLite 存储的 Durable Objects，本地运行时兼容日期为 `2026-10-30`。Chromium 中英文验收覆盖会话恢复、权限变更、插件管理和五份官方预设声明。启用编程工具时菜单显示六项，关闭后显示四项。当前仅可运行 Cloudflare Think。
+
+`acceptance:parity` 列出的 23 组浏览器测试分项运行，全部通过。其中插件管理覆盖 84 个用例，会话菜单和文件工具栏的 10 个用例完成 34 次逐像素比对。独立侧栏对照另通过 12 种布局、主题和语言组合。
+
+账号入口通过八种语言验收。匿名侧栏的 30 组检查未发出私有请求，也未建立 WebSocket 连接。浏览器测试确认官方 CodeMirror 预览能加载 TypeScript 语法，键盘输入不会改写内容，并验证了 PDF 和表格渲染。登录、全局设置、SaaS、SEO 和离线分析验收均通过。本次未部署，也未调用真实模型。
 
 ## rc.4 Staging 历史记录
 
@@ -32,15 +38,15 @@ rc.4 本地侧栏验收覆盖中英文、明暗主题和展开、折叠、移动
 
 底座对外提供工作台及其各语言首页。套餐与结账由工作台的 Waffo Pancake 支付面板提供。下方历史验收记录对应当时测试的构建。
 
-官方来源仅为 `.submodules/deepseek-harness`，固定在 `dsh-v0.2.3-alpha.4`，提交 `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`。App 入口只启动和分发生成的组合；产品能力位于插件包中。
+官方来源仅为 `.submodules/deepseek-harness`，固定在 `dsh-v0.3.0-alpha.1`，提交 `741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`。App 入口只启动和分发生成的组合；产品能力位于插件包中。
 
 | 当前声明口径 | 数量与含义 |
 | --- | --- |
 | 自有运行时组件 | 87 个：Client 48、Worker 32、Think 7。涵盖启用、禁用及明确不可用的声明，不等于 87 项可用功能。 |
 | 自有复用方式 | 16 个 fork（Client 13、Worker 3）、12 个兼容接缝、59 个自建插件。按 `dshfast.reuse.mode` 统计；接缝不归类为 fork。 |
 | 自有来源分类 | `origin: fork` 16 个、`origin: custom` 71 个；后者包含 12 个接缝和 59 个自建插件。`origin` 与复用方式是不同维度。 |
-| 官方 Client 声明 | 113 个：73 个声明启用、40 个声明禁用；包含 API、服务及 UI 插件，不能称为 73 个 UI 页面。禁用行保留清单，不生成运行时模块解析器。 |
-| 官方 Client 替换 | 13 个启用的自有 fork 通过 `replaces` 替换官方原件；原件保留禁用。它们不包含在上述 73 个官方启用行内。 |
+| 官方 Client 声明 | 共 118 个条目，启用 74 个，禁用 44 个。包含 API、服务和 UI 插件。禁用项只保留清单，不生成运行时模块解析器。 |
+| 官方 Client 替换 | 13 个启用的自有 fork 通过 `replaces` 替换官方原件；原件保留禁用。它们不包含在上述 74 个官方启用行内。 |
 | 展示分组 | 21 个逻辑插件包，完整覆盖 87 个自有组件；分组不决定生产组合成员，也不意味着可以动态安装。 |
 | 浏览器支持库 | `client-core`、`client-session-host`、`client-saas-ui`、`client-browser-compat` 位于 `packages/boot`，标记 `browser-support`，提供启动、传输、共享 UI 组件及浏览器兼容支持；不独立交付产品功能，不计入 87 个运行时插件。 |
 
@@ -59,7 +65,7 @@ Schedule 现由完整标记的 `@dshfast/client-schedule` fork 提供，已不�
 | 会话、模型与权限 | 官方会话界面连接 Workers/Think；持久化模型与 effort；Gateway 与 BYOK 路由分离；权限、审批、存储隔离由服务端执行。 | Think 不是完整官方 Agent 执行器；模型推理、计费、恢复和历史证据必须按具体测试与部署说明，不能由侧栏验收推导。 |
 | 会话标题栏操作 | 原样挂载官方 Markdown 复制、ZIP 下载和反馈菜单；Worker 接缝提供账号隔离的已保存事件与获准附件读取，本地应用入口保持可见。 | rc.4 将“在应用中打开”放在会话标题栏和会话行的菜单中。桌面启动与反馈提交仍不可用；ZIP 要求符合官方生命周期格式，不满足要求的旧日志明确失败，不补造原生事件或子会话。 |
 | 工作区与文件 | 持久逻辑目录、工作区隔离、普通文件上传及官方浏览器预览。 | 不提供原生进程文件系统；图片处理、Agent PDF/Office 理解、PTY/终端执行仍有明确缺口。 |
-| 自动化与预设 | Durable 调度与官方任务界面；四个官方预设声明可读，Cloudflare Think 为实际默认组合。 | 官方 Standard/PTC/Minimal/Cordis 执行未接入；声明可读不等于可启动。匿名任务页不读取私有任务。 |
+| 自动化与预设 | Durable 调度与官方任务界面；五个官方预设声明可读，Cloudflare Think 为实际默认组合。 | 官方 Standard/Chat/PTC/Minimal/Cordis 执行未接入；声明可读不等于可启动。匿名任务页不读取私有任务。 |
 | 子代理 | 保留 `cloudflare:think:subagent` 声明和兼容导出，并标记 `availability: unavailable`。 | 不注册 `delegate_task`，执行入口拒绝；不能把组件计数或兼容导出写成子代理已实现。 |
 
 14 项 SaaS 能力共新增 28 个运行时组件，已包含在 2026-11-18 00:49（北京时间）的 Staging 部署中。外部供应商默认关闭。[SaaS 插件指南](saas-plugins.zh.md)

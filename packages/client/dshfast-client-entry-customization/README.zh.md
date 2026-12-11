@@ -2,7 +2,7 @@
 
 中文 | [English](README.md)
 
-固定版本官方 `@deepseek-ai/dsh-client-ui-entry-customization` 的完整浏览器 fork。来源为 `.submodules/deepseek-harness/packages/client/ui-entry-customization`，提交 `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`，MIT 许可证。
+固定版本官方 `@deepseek-ai/dsh-client-ui-entry-customization` 的完整浏览器 fork。来源为 `.submodules/deepseek-harness/packages/client/ui-entry-customization`，提交 `741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`，MIT 许可证。
 
 保留官方左侧栏、会话视图和右侧栏的三个槽及全部菜单结构、图标和文案。未登录时“浏览更多插件”直接打开已挂载的公开插件目录，“创建你的插件”先打开登录弹窗。没有增加关于、支持或环境入口。
 

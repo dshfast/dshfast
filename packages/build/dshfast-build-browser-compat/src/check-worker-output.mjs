@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 
 export function checkWorkerOutput(outputRoot) {
   const workersRoot = join(outputRoot, 'workers');
-  if (!existsSync(workersRoot)) throw new Error(`Missing Cloudflare Worker output: ${workersRoot}`);
+  if (!existsSync(workersRoot)) throw new Error(`Missing Cloudflare Workers build output: ${workersRoot}`);
   const modules = [];
   const visit = directory => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {

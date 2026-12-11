@@ -49,7 +49,14 @@ export function SessionMenuFixture({ locale, adapted }: { locale: 'en' | 'zh'; a
     HTMLAnchorElement.prototype.click = function () { downloads.push({ url: this.href, filename: this.download }); };
     const feedbackUi = { openSession: (id: string) => { feedback.push(id); } };
     const services = new Map<string, unknown>([['feedbackUi', feedbackUi]]);
-    const sessions = createSnapshotStore({ byId: { [sessionId]: { cwd: '/workspace' as string | undefined } } });
+    const sessionsAt = (cwd?: string, workingDirectory?: string) => ({
+      ids: [sessionId], phase: 'ready',
+      projectionsBySession: workingDirectory === undefined ? {} : {
+        [sessionId]: { state: 'ready', error: null, values: { workingDirectory } },
+      },
+      byId: { [sessionId]: { id: sessionId, displayTitle: 'files', running: false, retainedBy: {}, blank: false, updatedAt: 0, cwd } },
+    });
+    const sessions = createSnapshotStore(sessionsAt('/workspace'));
     const controller = new OpenInAppController(async (_input, init) => {
       launches.push(JSON.parse(String(init?.body)));
       return Response.json({ ok: true });
@@ -99,7 +106,8 @@ export function SessionMenuFixture({ locale, adapted }: { locale: 'en' | 'zh'; a
     }
     const toastInjected = toast.options.inject(), dialogInjected = dialog.options.inject();
     const setNativeState = (state: string) => {
-      sessions.set({ byId: { [sessionId]: { cwd: state === 'missing-directory' ? undefined : '/workspace' } } });
+      sessions.set(state === 'projected' ? sessionsAt(undefined, '/checkout')
+        : sessionsAt(state === 'missing-directory' ? undefined : '/workspace'));
       controller.apps.set(state === 'loading' ? null : state === 'unavailable' ? [] : ['vscode']);
     };
     (window as any).__SESSION_MENU__ = {
@@ -117,16 +125,24 @@ export function SessionMenuFixture({ locale, adapted }: { locale: 'en' | 'zh'; a
     };
     const filesProps = {
       sessionId, useSessions: observe(sessions), useStore: (select: any) => select({ byPane: {} }),
-      useTabInfo: () => ({ panel: { id: 'files' }, tab: { id: 'files', actions: { bindCommands: () => () => {} } } }),
-      useContextMenu: () => ({ getTriggerProps: () => ({}) }), placeBeside: () => {}, renderFactorySlot: () => null,
-      t: (key: string) => filesCopy[locale][key as keyof typeof filesCopy.en],
-      renderSlot: (name: string, owner: object) => entries.filter(e => e.options.name === name).map(({ component: Action, options }) => {
-        const { hooks, ...methods } = options.inject();
-        const bindings = Object.fromEntries(Object.entries(hooks).map(([key, store]) => [
-          'use' + key[0].toUpperCase() + key.slice(1), observe(store),
-        ]));
-        return <Action key={options.id} {...owner} {...methods} {...bindings} t={bind(options.locale)} />;
+      useTabInfo: () => ({
+        panel: { id: 'files', isFloating: false },
+        tab: { id: 'files', navigation: { address: 'sidebar://files', revision: 1 }, actions: { bindCommands: () => () => {} } },
       }),
+      useContextMenu: () => ({ getTriggerProps: () => ({}) }), placeBeside: () => {}, reveal: () => {}, renderFactorySlot: () => null,
+      t: (key: string) => filesCopy[locale][key as keyof typeof filesCopy.en],
+      // FilesBody uses the renderer's slot anchors to reveal the toolbar when an action renders.
+      renderSlot: (name: string, owner: object) => <div data-slot={name} style={{ display: 'contents' }}>
+        {entries.filter(e => e.options.name === name).map(({ component: Action, options }) => {
+          const { hooks, ...methods } = options.inject();
+          const bindings = Object.fromEntries(Object.entries(hooks).map(([key, store]) => [
+            'use' + key[0].toUpperCase() + key.slice(1), observe(store),
+          ]));
+          return <div key={options.id} data-slot-item="" style={{ display: 'contents' }}>
+            <Action {...owner} {...methods} {...bindings} t={bind(options.locale)} />
+          </div>;
+        })}
+      </div>,
     };
     return { header, menu, dialog, toast, filesProps, headerFace: header.options.inject(), menuFace: menu.options.inject(),
       menuStore: menu.options.store.create(), toastInjected, dialogInjected, bind, renderSlot, dispose: () => {

@@ -2,9 +2,29 @@
 
 中文 | [English](official-differences.md)
 
-对照源只使用 `.submodules/deepseek-harness` 的 `dsh-v0.2.3-alpha.4`（`da0d9842537f4ce472691d53ad9467eaa5a0b0a8`）。更新于 2026-12-05。本文记录工作树能力；具体构建、部署和验收版本以 [完成状态](completion-status.zh.md) 为准。[English](official-differences.md)
+对照源只使用 `.submodules/deepseek-harness` 的 `dsh-v0.3.0-alpha.1`（`741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`）。更新于 2026-12-12。本文记录工作树能力；具体构建、部署和验收版本以 [完成状态](completion-status.zh.md) 为准。[English](official-differences.md)
 
 **尚不能声称整个产品已达到官方 dsh 的 100% UI/UX 和执行语义等价。** 清单覆盖、实际插件激活、组件对照和完整产品行为是不同层次的证据。禁用入口只是如实呈现缺口，不等于完成该功能，也不构成保留差异的批准。
+
+<a id="v030-alpha1-upgrade"></a>
+
+## 升级到 0.3.0-alpha.1
+
+与 `dsh-v0.2.3-alpha.4` 的[逐包对照表](evidence/dsh-v0.3.0-alpha.1-packages.tsv)记录了 17 个新增包、7 个移除包和 201 个除版本号以外有变化的包。其中声明 `dsh.client` 的包分别为 6、1 和 41 个。16 个派生包中，预设、模型设置、插件管理、通用设置、右侧栏和会话控制器这 6 个上游包的 `src/` 有变化。另外复核了 156 个直接引用的官方源码路径，其中 13 个对应文件发生变化。
+
+| 范围 | DshFast 的处理 |
+| --- | --- |
+| Worker 会话状态 | 权限插件先挂载官方 SessionData 服务，再注册会话存储和投影。新建与重放日志使用同一服务。Session Host 继续独占持久化日志，无需迁移数据。 |
+| Think | 提示词使用官方配置校验和动态人设解析。列表、实时会话和控制流都标明固定的 `dshfast-think`。Think 沿用现有执行流程，未依赖上游移除的 Agent 工厂。 |
+| Agent 预设 | 生成器检查 Web 组合的预设顺序，提取 Standard、Chat、PTC、Minimal 和 Cordis 的真实声明，供只读查看。随附指南描述官方用法，当前部署仅执行 Cloudflare Think。查询已运行的预设前会校验会话访问权。 |
+| 设置与插件 | 插件管理从侧栏打开，同时读取插件包与组件。读取被拒时再检查清单。权限与会话日志分别归入显示和数据分组。同步模型设置、预设菜单和右侧栏全屏状态。 |
+| 浏览器与宿主 | 浏览器按需使用官方 `ui-device-info`。源码预览使用 Web 应用锁定的 CodeMirror 和 Lezer。设备在线状态及登出需要设备服务，历史对话导入需要经过授权的文件暂存及导入服务，两项服务均未开启。对话导入已退出可选插件目录。改名后的 Exec Host 和新增实验性客户端保留在禁用清单。 |
+
+本地具备两个发布标签时，可在仓库根目录复现对照结果。
+
+```sh
+node scripts/dsh-source/compare-packages.mjs dsh-v0.2.3-alpha.4 dsh-v0.3.0-alpha.1
+```
 
 <a id="alpha4-upgrade"></a>
 
@@ -119,7 +139,7 @@ Staging 的部署与验收结果按实际测试日期和 Worker 版本记录。[
 | 浏览器固定返回 owner 访问许可 | 启用原样官方 Typert registry 和 RemoteAccess 插件；隔离挂载的原样 Gateway 管理生成契约及唯一连接生命周期。收到鉴权 Host 的 owner baseline 前不授权，断连按官方协议恢复，卸载撤回命名空间和订阅。旧自写启动器保留为禁用库存。 |
 | 认证限流只在单个 isolate 内存生效 | Better Auth 的正式数据库限流适配器使用现有 D1 表；跨 isolate、重启、窗口过期竞争及存储失败测试。限流范围是认证 HTTP 请求的 IP/路径，不冒充所有产品 API 的配额。 |
 | Cron 不支持、每日/每周任务夏令时有误差 | 复用官方 `Cron` 和时区/本地时间解析；Cron 支持持久化、编辑、手动运行、迟到执行及重启，夏令时缺失时刻跳过、重复时刻只取较早一次。 |
-| 预设设置整个 section 被禁用 | 完整标记 fork 官方 ui-agent-preset，保留全部官方行为；恢复官方四条内置模式及其真实声明：官方组件渲染名称/简介；当前部署不执行的官方模式显示中性灰不可用状态及本地化原因，只有真实声明加载失败才保留官方红色 broken 卡片；四份 pinned 声明可只读查看；`dshfast-think` 是独立的真实固定默认项，不伪装成官方 Standard。只禁用真正不可用的操作：Cloudflare Think 模式的声明查看、Creator 入口（缺 Cordis Host runner）以及预设切换。 |
+| 预设设置整个 section 被禁用 | 完整标记 fork 官方 ui-agent-preset，保留全部官方行为；恢复官方五条内置模式及其真实声明：官方组件渲染名称/简介；当前部署不执行的官方模式显示中性灰不可用状态及本地化原因，只有真实声明加载失败才保留官方红色 broken 卡片；五份 pinned 声明可只读查看；`dshfast-think` 是独立的真实固定默认项，不伪装成官方 Standard。只禁用真正不可用的操作：Cloudflare Think 模式的声明查看、Creator 入口（缺 Cordis Host runner）以及预设切换。 |
 | 上下文细分缺少证据仍给估算数字 | 只展示真实已记录的统计。旧记录缺失的 token 分类不通过固定常数猜测。 |
 
 ## 真正受当前纯 Worker 部署约束的能力
@@ -142,7 +162,7 @@ Staging 的部署与验收结果按实际测试日期和 Worker 版本记录。[
 | 图片输入与模型视觉 | 官方 attachment-local 使用 Sharp、完整解码和精确归一化验证。Cloudflare Images/WASM 提供实现路径，但当前尚无通过同等 EXIF、动画、alpha、颜色空间、像素/字节预算及批次原子入库验收的适配器。 | 官方文件入口仍在；图片限额为零，服务器明确拒绝。普通文件可上传，不能把 base64 当已完成图像处理。 |
 | Agent 读取 PDF/Office 内容 | 浏览器官方预览已实现；Agent 侧仅能按授权读取原始文件。缺少可验证的解析/转换服务和模型上下文适配。 | 不把预览成功或原始字节读取称为文档理解。 |
 | 完整子代理、父子会话轨迹与取消树 | Think facet 与官方 Agents 的 Session 身份、凭据、inbox/step、所有权、持久 settlement、后代取消协议未完整接通。Worker/DO 可以承载并发子代理，限制是当前架构集成。 | 不注册虚假的 `delegate_task`；仅保留历史存储兼容导出，当前历史数据可读尚无验收证明；执行明确拒绝。 |
-| 官方多预设执行、读取真实 child-root 声明 | 目录与声明读取已修复：四条官方模式以官方内置分组显示并标注真实执行缺口，四份 pinned YAML 可只读查看。实际运行仍是 Cloudflare Think 模式组合，未挂官方 Cordis child-root 执行生命周期；Coding Tools 关闭时 PTC/极简按官方行为隐藏。 | 不合成看似正确的 YAML；声明查看不等于能启动该模式。选择/创建官方 id 在 Remote、Host 与 legacy fallback 均显式拒绝，绝不静默别名成 Think。 |
+| 官方多预设执行、读取真实 child-root 声明 | 目录与声明读取已修复：五条官方模式以官方内置分组显示并标注真实执行缺口，五份 pinned YAML 可只读查看。实际运行仍是 Cloudflare Think 模式组合，未挂官方 Cordis child-root 执行生命周期；Coding Tools 关闭时 PTC/极简按官方行为隐藏。 | 不合成看似正确的 YAML；声明查看不等于能启动该模式。选择/创建官方 id 在 Remote、Host 与 legacy fallback 均显式拒绝，绝不静默别名成 Think。 |
 | 插件安装、卸载、切换、运行时代码及生产 HMR | 当前为静态 literal composition；缺少受隔离的构建/加载器、持久 profile、依赖图失效与回滚。Dynamic Workers 有可行路径，但当前未接；本地 Vite HMR 与生产插件 HMR 是不同能力。 | 真实客户端 inventory/origin/fiber 可检查；没有冒充 Worker/Think 的运行库存，管理动作不可用。 |
 | 官方通用 jobs/goals/runs、队列 steer | 现有清理/调度/恢复任务不等于官方后台 Session 任务。Think 引擎没有全部官方下一步骤输入和任务控制协议。 | 不用空数据或维护任务冒充成功的官方功能；支持的队列编辑/删除与不支持的 steer 分开处理。 |
 | 任意未注册 cwd/无工作区会话 | 当前会话归属使用持久逻辑 Workspace，未实现官方全部无工作区目录语义。 | 不将用户指定的不存在目录静默改到默认工作区。 |
@@ -173,12 +193,12 @@ Cloudflare 官方明确支持 [Images 原始字节处理](https://developers.clo
 | 偏离 | 官方原状 | 本实现与边界 |
 | --- | --- | --- |
 | 匿名「更多」账号入口（自创 UI） | 匿名侧栏底部没有账号入口，也没有设置齿轮 | 新插件 `@dshfast/client-account-launcher` 在官方 single 槽 `sidebar.settings` 以 `priority: 1` 影子注册：官方或我们的设置外壳用默认 `priority: 0`，永远能注册并成为 winner（最低 priority 渲染），本项被遮挡后 dispose，外壳离开后重新注册。只在 `GET /api/auth/get-session` 明确 `null` 后注册；已登录不注册，官方 `AccountMenu` 独占。复用官方 `Menu` + `MenuItemButton`、`AccountMenu.module.css`、官方图标与 `settings.account` 8 语言词表，只有三项菜单结构与登录导航是自写的。未改 `remoteAccess`、未新增访问策略、未新增公开端点。 |
-| 匿名设置面板（完整官方形态） | 设置项打开官方 800×800 设置外壳，5 个分区与 12 行经 Host 设置文档持久化（`settings/describe` / `settings/mutate`）；匿名没有该访问权 | 复用本仓标记 fork `@dshfast/client-settings-navigation` 里已导出的官方 `SettingsPanel`（800×800、188px 两栏、遮罩、焦点陷阱），只给 row 数据加可选 `disabled` / `disabledReason` / `icon`（官方 section 不设置，登录态渲染路径不变，有单测与已登录验收）。左导航 5 个分区全显示且**全部可切换**（P12，见下）；右栏 12 行：**9 行真实可用**（语言/外观/字号走官方组件 + 匿名本地设置文档；工作步骤展示走官方 `TranscriptViewPolicy`、链接打开/性能用量走官方 `ui-chat` 配置表单、回车行为走官方 `ComposerSubmissionPolicy` + `ui-conversation` 配置表单、开发者工具走 `configForms.developerTools`、快捷键走官方 `ctx.shortcuts` + `shell.overlay` 已注册 store，键位存官方 `dsh.keybindings.v1`）、**1 行只读可用**（当前版本取自所选应用的 `package.json`）、**2 行禁用**（权限、会话日志，`fieldset disabled` + hover 原因）。匿名期间 `/api/settings/*` 请求为 0；Esc 关闭后焦点回到「更多」触发按钮；已登录时本入口不渲染，官方设置接管。匿名 settings 槽图在 access gate 内，政策行按 Architect 批准路线用官方类 + 官方 `configForms` 服务。 |
+| 匿名设置面板 | 登录后由官方设置外壳通过 Host 保存配置。 | 匿名面板复用 824×800 设置外壳，提供账号、通用设置、模型与 Agent 预设四个分区。通用偏好保存在本地。权限与会话日志显示禁用原因。登录后由官方设置接管，并显示远程连接分区。 |
 | 意见反馈匿名置灰 | 官方反馈入口指向 DeepSeek Messages 会话日志扩展所需的上游外链表单 | 匿名态可见但 `disabled`（`aria-disabled` + tooltip），原因 8 语言本地化（「登录后可用。」/ “Available after sign-in.”），不链接上游表单。CEO 2026-11-14 决定：等法务确认上游表单后再放开。 |
 
 匿名账号最新方案（ADR-0005 §21）：新增完整标记的 `@dshfast/client-settings-account` fork。默认官方行为保持；显式 `full-unavailable` Host 展示参数让真实未登录快照显示完整身份卡和余额、赠金、用量、充值区域，原 CSS 与词典不变。平台操作灰禁且无链接地址，不伪造账号、金额或授权状态。独立 DshFast 登录行仍在下方。此用户批准的扩展覆盖 §20 的居中占位方案，不恢复先前四条自建账单行，不开放私有数据权限。
 
-其余三个分区只读：**模型**复用已有官方 Models fork 的卡片与只读编辑器，使用与 Host 共用的公开 schema/defaults；凭据及 Gateway 账号状态保持未知，详情可展开，添加提供商触发登录，无私有读取或网络模型发现。此项覆盖历史 R29 自建列表（ADR §22）；**内置插件**直渲官方 `PluginInventorySettingsTab`（`./src/*` 已登记 `sourceEntries`），`list` 接只读 seam `remote.pluginInventory`（本地 client Loader 清单 + pinned 声明行，零网络），匿名 `hooks.clientSync` 用 `{syncing:false, failures:[]}` 空快照 stub、`retryClient` no-op（R30）；**Agent 预设**直渲本仓 fork 的官方 `AgentPresetSection` + `AgentPresetSectionController`（fork 新增导出，controller 接受显式 `remote.agentPresets` face），4 个官方模式带本地化 `unavailable` 原因、Cloudflare Think 为当前默认，列表与 composer 匿名菜单同为 5 项；「设为默认」4 项 `aria-disabled`、默认项原生 `disabled`，没有可用选择控件（R31），`makeDefault` 只做防御性拒绝不调 `remote.settings`。面板全程 0 次 `settings/*`、`account/*`、`pluginManager/*`、`llm/*`、`credentials/*` 请求；`settings.section` / `settings.general.item` 匿名 entries 实测仍为 **0**（面板把实时计数写到 `data-anonymous-settings-sections` / `data-anonymous-settings-general-items` 供验收断言）。
+访客可只读查看模型与 Agent 预设。模型使用公开的配置定义和默认值，无需读取凭据或联网发现模型。添加提供商时会提示登录。预设页面列出五个官方模式及本地化不可用原因，默认固定为 Cloudflare Think。关闭开发者工具后隐藏 PTC 与极简模式。访客可从侧栏浏览插件。打开匿名设置不改变已有官方注册项，也不请求私有数据。
 
 ### 复用与来源条目
 
@@ -200,11 +220,10 @@ Cloudflare 官方明确支持 [Images 原始字节处理](https://developers.clo
 | `@deepseek-ai/dsh-client-ui-settings-session-log` | `src/client/UploadRow.tsx`、`src/client/upload-preference.ts` | 会话日志行与 stub 类型 |
 | `@deepseek-ai/dsh-client-ui-chat` | `src/client/transcript-view.ts`、`src/client/performance-usage.ts`、`src/client/settings/LinkOpeningRow.tsx` | 工作步骤展示/性能用量/链接打开的真实官方策略 |
 | `@deepseek-ai/dsh-client-ui-conversation` | `src/client/input/submission-policy.ts`、`src/submission-settings.ts` | 繁忙时发送行为的官方策略与命名空间 |
-| `@deepseek-ai/dsh-client-ui-settings-plugin-inventory` | `src/client/PluginInventorySettingsTab.tsx` | 内置插件只读清单 tab（匿名面板直渲；`settings.plugins.tab` 槽在 access gate 内没有 registrant） |
 
 Agent 预设分区不新增 `sourceEntries`：`AgentPresetSection` 与 `AgentPresetSectionController` 由本仓已标记 fork `@dshfast/client-agent-preset` 导出（该 fork 的 `dshfast.reuse.gaps` 记录了这一导出扩展与显式 `remote.agentPresets` face 的适配）。
 
-以上设置相关入口已对照 `dsh-v0.2.2-rc.5`（`9c2670d3bce5275e0d1610272958121af87787bb`）。两个包的 `sourceReviewCommit` 均指向该提交。每次升级固定版本都需复查这些 `./src/*` 条目。
+以上设置相关入口已对照 `dsh-v0.3.0-alpha.1`（`741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`）。两个包的 `sourceReviewCommit` 均指向该提交。每次升级固定版本都需复查这些 `./src/*` 条目。
 
 ## 历史部署验收（2026-11-10 记录，非当前版本）
 

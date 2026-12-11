@@ -23,6 +23,8 @@ assert.ok(expectedVersion, "DSH_EXPECTED_DEPLOYMENT_VERSION is required for depl
 const suffix = Date.now().toString(36);
 const cookieName = "__Secure-better-auth.session_token";
 const { declarations } = await loadOfficialDeclarations();
+const officialPresetIds = Object.keys(declarations);
+assert.deepEqual(officialPresetIds, ["standard", "chat", "ptc", "minimal", "cordis"]);
 const output = resolve(import.meta.dirname, "../../../.artifacts/acceptance/preset-deployed");
 mkdirSync(output, { recursive: true });
 
@@ -71,7 +73,8 @@ const canonical = await rpc("session/create", { title: `Preset deployed canonica
 const canonicalSession = canonical.sessionId;
 const unspecified = await rpc("session/create", { title: `Preset deployed default ${suffix}` });
 const defaultSession = unspecified.sessionId;
-for (const id of ["standard", "ptc", "minimal", "cordis"]) {
+const createdSessions = [canonicalSession, defaultSession];
+for (const id of officialPresetIds) {
   const refused = await rpc("session/create", { title: `rejected ${id} ${suffix}`, agentPreset: id }, true);
   assert.equal(refused.code, "gateway/endpoint-unavailable", `${id}: must be refused, not aliased`);
 }
@@ -170,14 +173,14 @@ try {
       throw new Error(`${locale}: Coding Tools setting did not become ${String(enabled)}`);
     };
 
-    // Coding Tools on: full official five-row catalog and declarations.
+    // Coding Tools on: full official six-row catalog and declarations.
     await setCodingTools(true);
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForSelector('[contenteditable="true"], textarea, [role="textbox"]', { timeout: 120_000 });
     await openSettingsPresets();
-    await page.waitForFunction(() => document.querySelectorAll("li[data-agent-preset-id]").length === 5, { timeout: 8_000 }).catch(() => undefined);
-    const fivePresetCards = await presetCards();
-    assert.deepEqual(fivePresetCards, ["standard", "ptc", "minimal", "cordis", "dshfast-think"], `${locale}: five preset rows`);
+    await page.waitForFunction(() => document.querySelectorAll("li[data-agent-preset-id]").length === 6, { timeout: 8_000 }).catch(() => undefined);
+    const presetCardIds = await presetCards();
+    assert.deepEqual(presetCardIds, [...officialPresetIds, "dshfast-think"], `${locale}: six preset rows`);
     const expectedThinkName = locale === "zh" ? "Cloudflare Think 模式" : "Cloudflare Think";
     assert.ok((await page.$eval('li[data-agent-preset-id="dshfast-think"]', element => element.textContent ?? "")).includes(expectedThinkName), `${locale}: Settings default card uses the Cloudflare Think name`);
     const grayCards = await page.$$eval("li[data-agent-preset-id]", elements => elements.map(element => ({
@@ -188,7 +191,7 @@ try {
       text: element.textContent ?? "",
       pressed: element.querySelector('button[aria-pressed]')?.getAttribute("aria-disabled"),
     })));
-    for (const card of grayCards.slice(0, 4)) {
+    for (const card of grayCards.slice(0, -1)) {
       assert.equal(card.availability, "unavailable", `${locale}:${card.id}: platform limitation is gray unavailable`);
       assert.equal(card.alert, false, `${locale}:${card.id}: must not be a role=alert load failure`);
       assert.match(card.className, /cardUnavailable/u);
@@ -201,7 +204,7 @@ try {
     const settingsGrayShot = join(output, `settings-gray-${locale}-${suffix}.png`);
     await page.screenshot({ path: settingsGrayShot }); screenshots.push(settingsGrayShot);
     const declarationDigests = {};
-    for (const id of ["standard", "ptc", "minimal", "cordis"]) {
+    for (const id of officialPresetIds) {
       await page.evaluate(id => document.querySelector(`li[data-agent-preset-id="${id}"] button[data-tip]`)?.click(), id);
       await page.waitForSelector('[role="dialog"] pre', { visible: true, timeout: 20_000 });
       const content = await page.$eval('[role="dialog"] pre', element => element.textContent);
@@ -257,8 +260,9 @@ try {
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForSelector('[contenteditable="true"], textarea, [role="textbox"]', { timeout: 120_000 });
     await openSettingsPresets();
-    await page.waitForFunction(() => document.querySelectorAll("li[data-agent-preset-id]").length === 3, { timeout: 8_000 }).catch(() => undefined);
-    assert.deepEqual(await presetCards(), ["standard", "cordis", "dshfast-think"], `${locale}: Coding Tools off shows three rows`);
+    await page.waitForFunction(() => document.querySelectorAll("li[data-agent-preset-id]").length === 4, { timeout: 8_000 }).catch(() => undefined);
+    const filteredCards = await presetCards();
+    assert.deepEqual(filteredCards, ["standard", "chat", "cordis", "dshfast-think"], `${locale}: Coding Tools off shows four rows`);
     await page.keyboard.press("Escape");
     await setCodingTools(true);
 
@@ -266,6 +270,7 @@ try {
     // The preset seat filters against the Session's frozen composition config,
     // so create the composer Session after the Coding Tools setting is on.
     const composerSession = (await rpc("session/create", { title: `Preset deployed composer ${suffix}` })).sessionId;
+    createdSessions.push(composerSession);
     await loadSession(composerSession);
     const chipLabel = locale === "zh" ? "Cloudflare Think 模式" : "Cloudflare Think";
     await page.waitForFunction(label => [...document.querySelectorAll('button[aria-haspopup="menu"]')].some(button => (button.textContent ?? "").includes(label)), { timeout: 30_000 }, chipLabel);
@@ -278,14 +283,14 @@ try {
         }, chipLabel);
         await page.mouse.click(point.x, point.y);
         try {
-          await page.waitForFunction(() => document.querySelectorAll('[role="menuitem"]').length === 5, { timeout: 5_000 }).catch(() => undefined);
-          if ((await page.$$('[role="menuitem"]')).length === 5) return;
+          await page.waitForFunction(() => document.querySelectorAll('[role="menuitem"]').length === 6, { timeout: 5_000 }).catch(() => undefined);
+          if ((await page.$$('[role="menuitem"]')).length === 6) return;
         } catch { /* retry real pointer activation */ }
       }
       throw new Error(`${locale}: composer preset menu did not stay open`);
     };
     await openComposerMenu();
-    if ((await page.$$('[role="menuitem"]')).length !== 5) {
+    if ((await page.$$('[role="menuitem"]')).length !== 6) {
       // A persisted settings push can land just after this page's first boot;
       // reassert the private account's on state and reload once before judging.
       await page.keyboard.press("Escape");
@@ -299,13 +304,13 @@ try {
       const rect = element.getBoundingClientRect();
       return { text: element.textContent ?? "", disabled: element.matches(":disabled") || element.getAttribute("aria-disabled") === "true", point: { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } };
     }));
-    assert.equal(menu.length, 5, `${locale}: composer must show five rows`);
-    for (const [index, id] of ["standard", "ptc", "minimal", "cordis"].entries()) {
+    assert.equal(menu.length, 6, `${locale}: composer must show six rows`);
+    for (const [index, id] of officialPresetIds.entries()) {
       assert.equal(menu[index].disabled, true, `${locale}: composer ${id} must be disabled`);
       assert.ok(menu[index].text.length > 20, `${locale}: composer ${id} must explain the gap`);
     }
-    assert.equal(menu[4].disabled, false, `${locale}: Cloudflare Think must be enabled`);
-    assert.ok(menu[4].text.includes(expectedThinkName), `${locale}: composer menu uses the Cloudflare Think name`);
+    assert.equal(menu.at(-1).disabled, false, `${locale}: Cloudflare Think must be enabled`);
+    assert.ok(menu.at(-1).text.includes(expectedThinkName), `${locale}: composer menu uses the Cloudflare Think name`);
     const composerMenuShot = join(output, `composer-menu-${locale}-${suffix}.png`);
     await page.screenshot({ path: composerMenuShot }); screenshots.push(composerMenuShot);
     await page.mouse.click(menu[0].point.x, menu[0].point.y);
@@ -323,7 +328,7 @@ try {
     await page.waitForFunction(label => [...document.querySelectorAll('button[aria-haspopup="menu"]')].some(button => (button.textContent ?? "").includes(label)), { timeout: 30_000 }, chipLabel);
     const screenshot = join(output, `preset-${locale}-${suffix}.png`);
     await page.screenshot({ path: screenshot }); screenshots.push(screenshot);
-    results.push({ locale, thinkName: expectedThinkName, brand, inventory: { fork, original }, presetCards: fivePresetCards, unavailableRows: 4, brokenRows: 0, composerRows: 5, composerCodingToolsOffRows: 3, creatorDisabled: true, reloadDefault: "dshfast-think", declarationDigests });
+    results.push({ locale, thinkName: expectedThinkName, brand, inventory: { fork, original }, presetCards: presetCardIds, unavailableRows: grayCards.filter(card => card.availability === "unavailable").length, brokenRows: 0, composerRows: menu.length, settingsCodingToolsOffRows: filteredCards.length, creatorDisabled: true, reloadDefault: "dshfast-think", declarationDigests });
   }
 } finally {
   // Restore the private account's Coding Tools preference and archive only the
@@ -332,7 +337,7 @@ try {
   if (typeof initialLocale === "string" && initialLocale !== "") {
     await hostCall("settingsUpdate", { ns: "locale", patch: { preference: initialLocale } }).catch(() => undefined);
   }
-  for (const sessionId of [canonicalSession, defaultSession]) await hostCall("workspaceSetFlags", { sessionId, archived: true }).catch(() => undefined);
+  for (const sessionId of createdSessions) await hostCall("workspaceSetFlags", { sessionId, archived: true }).catch(() => undefined);
   await closeAcceptanceBrowser(browser);
 }
 assert.deepEqual(consoleErrors, [], "browser console errors");

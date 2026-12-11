@@ -19,7 +19,7 @@
 - 官方 `AccountMenu.module.css`（经包 `exports` 的 `./src/*` 面 import，不复制）：`.root/.trigger/.label/.anchor/.signedOutMenu`，含 32px More 行与折叠态 36×36。
 - 官方 `IconEllipsisOutlineMedium` / `IconSettingsOutlineMedium` / `IconPaperPlaneOutlineMedium` / `IconUserOutlineMedium`。
 - 官方 `settings.account` 8 语言词表（`more/settings/contactUs/signIn/menu`）。绑定失败会显式抛错，不静默显示原始 key。
-- 匿名设置面板：复用本仓 fork `@dshfast/client-settings-navigation` 已导出的官方 `SettingsPanel`（800×800 两栏壳、遮罩、焦点陷阱），右栏直渲 12 个官方 General 行组件（`LanguageRow` / `AppearanceRow` / `FontSettingsGroup` / `PermissionRow` / `TranscriptViewRow` / `DeveloperToolsRow` / `ShortcutsRow` / `LinkOpeningRow` / `EnterBehaviorRow` / `PerformanceUsageRow` / `UploadRow` / `CurrentVersionRow`，均经 `./src/*` 面），store 用官方工厂与官方 `bindSnapshotSelector`（`ui-renderer/src/client/bind.ts`）；5 个分区标签取官方 `settings.account` / `settings` / `settings.models` / `settings.plugins` / `settings.agentPreset` 词表，行文案取各自官方命名空间，绑不上显式抛错。
+- 匿名设置面板：复用本仓 fork `@dshfast/client-settings-navigation` 已导出的官方 `SettingsPanel`（824×800 两栏壳、遮罩、焦点陷阱），右栏直渲 12 个官方 General 行组件（`LanguageRow` / `AppearanceRow` / `FontSettingsGroup` / `PermissionRow` / `TranscriptViewRow` / `DeveloperToolsRow` / `ShortcutsRow` / `LinkOpeningRow` / `EnterBehaviorRow` / `PerformanceUsageRow` / `UploadRow` / `CurrentVersionRow`，均经 `./src/*` 面），store 用官方工厂与官方 `bindSnapshotSelector`（`ui-renderer/src/client/bind.ts`）；4 个分区标签取官方 `settings.account` / `settings` / `settings.models` / `settings.agentPreset` 词表，行文案取各自官方命名空间，绑不上显式抛错。
 
 ## 行为
 
@@ -40,7 +40,7 @@
 ```bash
 node --experimental-strip-types --test packages/client/dshfast-client-account-launcher/tests/*.test.ts
 pnpm --dir apps/web build
-node apps/web/scripts/acceptance-account-launcher.mjs   # 隔离实例：菜单 8 语言 × 深浅、面板 8 语言 × 深浅、5 分区 × zh/en × 深浅、导航 8 语言、hover/滚底等、已登录回归
+node apps/web/scripts/acceptance-account-launcher.mjs   # 隔离实例：菜单 8 语言 × 深浅、面板 8 语言 × 深浅、4 分区 × zh/en × 深浅、导航 8 语言、hover/滚底等、已登录回归
 ```
 
 回归范围包括返回地址、菜单状态、8 语言账号身份与不可用说明、模型声明文案、官方命名空间绑定失败和影子注册决策。账号页另验证官方分支保真、旧四灰行移除、独立本地登录入口及匿名零私有请求；具体执行结果按发布记录，不沿用旧用例数量。
@@ -49,13 +49,13 @@ node apps/web/scripts/acceptance-account-launcher.mjs   # 隔离实例：菜单 
 
 - 匿名壳门禁（非本卡 401 等）不在本包，属 P9。
 - 意见反馈外链属上游表单，匿名态不链接；`reuse.gaps` 已登记。
-- 长语言（de/ru/es/ja/pt）的「内置插件 / Agent 预设」分区标签按官方单行省略号截断，属上游本地化问题，本包不额外改宽度或换行。
+- Agent 预设的长标签沿用官方导航栏的单行省略样式。
 
 ## 匿名设置面板（完整官方形态，9 行真实可用）
 
-「设置」项复用本仓 fork `@dshfast/client-settings-navigation` 里**已导出的官方 `SettingsPanel`**（800×800、`188px + minmax(0,1fr)` 两栏、遮罩、焦点陷阱、Esc），不另起壳。该面板仅新增可选 row 字段 `disabled` / `disabledReason` / `icon`（默认不设置，登录态渲染路径不变，有单测与已登录验收覆盖）。
+「设置」项复用本仓 fork `@dshfast/client-settings-navigation` 里**已导出的官方 `SettingsPanel`**（824×800、`212px + minmax(0,1fr)` 两栏、遮罩、焦点陷阱、Esc），不另起壳。该面板仅新增可选 row 字段 `disabled` / `disabledReason` / `icon`（默认不设置，登录态渲染路径不变，有单测与已登录验收覆盖）。
 
-- 左导航 5 个分区全部显示、**全部可切换**（可键盘选中），顺序与官方注册一致：账号 −10 / 通用 0 / 模型 10 / 插件 15 / Agent 预设 20。标签取官方 5 个命名空间；不可用原因下沉到内容区，导航行不再整行置灰。
+- 左侧导航按官方顺序显示账号、通用设置、模型和 Agent 预设，均可通过键盘切换。插件管理从侧栏打开，登录后还可看到远程连接。
 - **账号与余额**：通过完整标记的 `@dshfast/client-settings-account` fork 的稳定 `/client` 导出，使用 `full-unavailable` Host 展示合同。账号身份、账号信息、余额、赠金、用量和充值沿用完整官方布局及词典，状态仍是 `signed-out`、`attempt: null`，无私有资料或虚构金额。平台操作置灰且无导航地址；下方独立的 DshFast 账号行使用官方按钮，仅该按钮请求本地登录。用户本轮要求覆盖此前居中占位方案，见 [ADR-0005 §21](../../../docs/dshfast-ADR-0005-anonymous-more-menu.zh.md)。
 - 右栏「通用」**12 行**：**9 行可改 + 1 行只读可用（当前版本，取自所选应用的 `package.json`）+ 2 行禁用**（`permission` 宿主权限策略、`session-log` 需账号上传），顺序与官方一致。
 - 9 个可改行的驱动（全部官方实现）：
@@ -66,19 +66,18 @@ node apps/web/scripts/acceptance-account-launcher.mjs   # 隔离实例：菜单 
   - **链接打开方式**：官方 `ui-chat` 配置表单的 `linkOpening`（本地 store 先行、表单 best-effort 持久化，与官方行同一模式）。
   - **繁忙时发送行为**：官方 `ComposerSubmissionPolicy` + `ui-conversation` 配置表单（与 composer 使用同一表单）。
   - **性能与用量**：官方 `PerformanceUsagePolicy` + `ui-chat` 配置表单。
-- 说明：匿名态 settings 槽图不存在（外壳在 `whenAccess('settings/describe')` 内），官方行没有注册实例可读；上述 4 项按 Architect 批准的路线使用**官方类 + 官方 `configForms` 服务**（同一配置表单、同一持久化链路），不新增交互与存储格式。
+- 登录后使用的设置外壳需要 `settings/describe` 权限。登录前，`SettingsSectionView` 工厂也会声明公开分区和分组。匿名偏好使用官方策略类与 `configForms`，保留原有存储格式。
 
-### 模型 / 内置插件 / Agent 预设（只读）
+### 模型 / Agent 预设（只读）
 
-三页都只读，数据只来自「本地声明 + 已有只读 seam」，不调用 `remote.settings` / `remote.llm` / `remote.credentials` / `remote.pluginManager`。
+两页仅使用公开声明和本地只读服务，不调用 `remote.settings`、`remote.llm`、`remote.credentials` 或 `remote.pluginManager`。
 
 - **模型**： 匿名模型设置复用已有官方模型插件 fork 的卡片、只读配置表单和展开交互。公开模型及表单默认值与 Host 共用一份声明；凭据和 Gateway 账号状态保持未知，不再显示推断的“未配置”。添加提供商和底部登录按钮打开本地认证，查看详情无需登录；不读取私有配置或发送模型发现请求。
-- **内置插件**：直渲官方 `PluginInventorySettingsTab`（`./src/*`，已登记 `sourceEntries`）。注入面：`list` 用已有只读 seam `remote.pluginInventory`（本地 client Loader 清单 + pinned Think 声明行，零网络）、`presets` 名称走官方 `presetDisplayText`、`resolveText` 走 `ctx.locale`；匿名没有 Host client 同步，`hooks.clientSync` 用 `{ syncing: false, failures: [] }` 空快照 stub，`retryClient` no-op（R30）。标题/说明取官方 `settings.plugins`，tab 文案取官方 `settings.pluginInventory`；没有写按钮。
-- **Agent 预设**：直渲本仓 fork 的官方 `AgentPresetSection` + 官方 `AgentPresetSectionController`（本仓 fork 新增导出），roster 取本地只读 `remote.agentPresets`：4 个 pinned 官方模式带本地化 `unavailable` 原因（中性灰卡片 + 「不可用」徽标 + 原因文本），Cloudflare Think 是当前默认；与 composer 匿名菜单同为 **5 项**。4 个官方模式的「设为默认」为 `aria-disabled`，Think 行已是默认（原生 `disabled`），**没有可用的「设为默认」控件**；`makeDefault` 只做防御性拒绝（把 `selectUnavailable` 原因写进 store，不调 `remote.settings`）。Think 行没有官方 Cordis 声明可读，「查看配置」禁用并给出本地化原因。
-- 守卫：面板在渲染时读取 `ctx.slots.entries('settings.section')` / `('settings.general.item')` 并写到 `data-anonymous-settings-sections` / `data-anonymous-settings-general-items`；验收断言两者均为 **0**（匿名不注册任何 settings 槽条目）。
+- **Agent 预设**复用标记过的 `AgentPresetSection` 和 `AgentPresetSectionController`，通过本地只读服务 `remote.agentPresets` 获取列表。Cloudflare Think 是固定默认选项，没有可查看的官方 Cordis 配置。5 个官方模式显示本地化的不可用说明。关闭开发者工具后，输入框和设置同时隐藏 PTC 与 Minimal。选择操作不会向宿主写入数据。
+- 浏览器测试会对比访问各分区前后的 `settings.section` 和 `settings.general.group` 注册数量。本地测试环境已有 3 个分区和 6 个分组。匿名面板独立展示 4 个公开分区和 12 行通用设置，切换面板不会新增注册或请求私有数据。
 - 禁用的官方行使用 stub 快照（不接 Host，控件全部禁用），显示官方默认值；`reuse.gaps` 已登记。
 - 写路径：`ui-chat` / `ui-conversation` / `ui-settings` 纳入匿名本地设置文档白名单（官方 schema/default、不存 secret、零网络）；Esc 关闭并把焦点还给「更多」触发按钮。
-- 面板不向官方 settings 槽位注册任何假 section/行：5 个分区与 12 行的数据都在本包自己的 row 数组里。
+- 面板不向官方 settings 槽位注册任何假 section/行：4 个分区与 12 行的数据都在本包自己的 row 数组里。
 
 ### 本地设置文档边界
 

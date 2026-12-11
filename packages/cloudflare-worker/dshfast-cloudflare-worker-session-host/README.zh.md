@@ -60,7 +60,7 @@ RPC 桥：
 
 - 包：`@deepseek-ai/dsh-api-session-controller`
 - 路径：`packages/api/session-controller`
-- commit：`da0d9842537f4ce472691d53ad9467eaa5a0b0a8`
+- commit：`741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`
 - license：MIT
 - 官方源码只存在于 `.submodules/deepseek-harness`；本包只做 Workers-native 适配。
 
@@ -229,7 +229,7 @@ Gateway 的账号/会话开关与部署开关共同约束目录、选择、普�
 
 官方 `directoryPicker/list` 与 `directoryPicker/createDirectory` 由同一 owner SQLite 的逻辑目录表提供，复用官方 `DirectoryListing` 类型。Host 负责绝对路径规范化、面包屑、隐藏项和子目录路径，单层最多返回 1000 项并如实设置 `truncated`。现有 Workspace 路径及祖先无需迁移即可浏览；创建目录不会提前注册侧栏 Workspace，选择后由官方 `workspace/create` 注册。并发重名创建返回 `directory-picker/exists`，缺失父目录和非法路径明确失败。`directoryPicker/pick` 不支持原生操作系统选择器，返回 `directory-picker/unavailable`。这是逻辑工作区，非宿主机器文件系统，差异记录在 reuse metadata。
 
-固定 Agent composition 仅接受 `standard`；`session/create` 在写入前拒绝其它 preset，不回显伪成功。
+Host 使用固定的 `dshfast-think` 预设。`session/create` 默认使用该预设，在写入前拒绝其他预设。会话列表、跟随和控制流投影返回相同的 `agentPreset`，并将 `agentPresetSelectable` 设为 `false`。空白会话也遵循此规则。
 
 ```sh
 node --import ./tests/official-runtime-hook.mjs --experimental-strip-types tests/remote-directories.test.ts

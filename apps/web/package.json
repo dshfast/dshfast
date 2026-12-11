@@ -21,6 +21,12 @@
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.85",
     "@better-auth/api-key": "1.7.18",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/language-data": "6.5.2",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.0",
     "@fortune-sheet/core": "1.0.4",
     "@fortune-sheet/react": "1.0.4",
     "@js-temporal/polyfill": "^0.5.1",
@@ -29,6 +35,7 @@
     "@lexical/react": "0.49.0",
     "@lexical/text": "0.49.0",
     "@lexical/utils": "0.49.0",
+    "@lezer/highlight": "1.2.5",
     "@platformatic/vfs": "^0.5.0",
     "@shikijs/langs": "^4.6.0",
     "@standard-schema/spec": "^1.1.0",
@@ -104,13 +111,14 @@
       "official": [
         "@deepseek-ai/dsh-client-web"
       ],
-      "reason": "App entry only boots generated composition; source entry imports below belong to the local rendered comparison fixture and load pinned official reference components unchanged. The build-only preset declaration extractor reuses the pinned official definitionComposition projection from that source entry instead of reimplementing enabled/conditional/group semantics; the runtime bundle does not import it. Category-count browser acceptance uses the exported source configLedgerSource because the stable client entry exports its types but not this value. This test-only reader connects real official configuration slots to the page ledger; it does not copy or replace the official implementation. Account fixtures use the pinned AccountAvatar and unchanged AccountSection stylesheet to specify the user-approved anonymous full layout independently; default fork states are compared directly with the original component. Session-menu fixtures compare the official shared menu button and overlay, export dialog and toast against the production plugin registrations. Their values and the native Session submenu registration are available through source exports. Browser controllers stay official and use controlled HTTP, clipboard and download carriers. Native-open fixtures compare the availability wrapper with the official shared Session submenu, because stable entrypoints export their types but not the implementations; the deployment-only disabled fieldset is recorded separately from upstream available-state equivalence.",
+      "reason": "App entry only boots generated composition; source entry imports below belong to the local rendered comparison fixture and load pinned official reference components unchanged. The build-only preset declaration extractor reuses the pinned official definitionComposition projection from that source entry instead of reimplementing enabled/conditional/group semantics; the runtime bundle does not import it. Category-count browser acceptance uses the exported source configLedgerSource because the stable client entry exports its types but not this value. This test-only reader connects real official configuration slots to the page ledger; it does not copy or replace the official implementation. Account fixtures use the pinned AccountAvatar, AccountNotices and unchanged AccountSection stylesheet to specify the user-approved anonymous full layout independently; default fork states are compared directly with the original component. Session-menu fixtures compare the official shared menu button and overlay, export dialog and toast against the production plugin registrations. Their values and the native Session submenu registration are available through source exports. Browser controllers stay official and use controlled HTTP, clipboard and download carriers. Menu fixtures bind the renderer document portal to their document because the public renderer only exposes the slot hook. The settings fixtures use the original SettingsSectionView factory and remote connection labels to compare navigation with the pinned UI. Native-open fixtures compare the availability wrapper with the official shared Session submenu, because stable entrypoints export their types but not the implementations; the deployment-only disabled fieldset is recorded separately from upstream available-state equivalence.",
       "sourceEntries": [
         "@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/fields.module.css",
         "@deepseek-ai/dsh-api-remote-access/src/client/mount.ts",
         "@deepseek-ai/dsh-api-session-controller/src/client/sessions/service.ts",
         "@deepseek-ai/dsh-client-connection/src/client/rpc.ts",
         "@deepseek-ai/dsh-client-locale/src/locales/index.ts",
+        "@deepseek-ai/dsh-client-remote-connection/src/client/locales.ts",
         "@deepseek-ai/dsh-client-ui-account-notifications/src/client/AccountNotifications.tsx",
         "@deepseek-ai/dsh-client-ui-account-notifications/src/client/locales.ts",
         "@deepseek-ai/dsh-client-ui-agent-preset/src/client/AgentPresetSeat.tsx",
@@ -141,12 +149,15 @@
         "@deepseek-ai/dsh-client-ui-plugin-manager/src/client/header-scroll.ts",
         "@deepseek-ai/dsh-client-ui-plugin-manager/src/client/locales.ts",
         "@deepseek-ai/dsh-client-ui-plugin-manager/src/client/manager-store.ts",
+        "@deepseek-ai/dsh-client-ui-renderer/src/client/document-portal.tsx",
         "@deepseek-ai/dsh-client-ui-renderer/src/client/bind.ts",
         "@deepseek-ai/dsh-client-ui-schedule/src/client/TaskManagerPage.tsx",
         "@deepseek-ai/dsh-client-ui-settings-account/src/client/AccountMenu.tsx",
+        "@deepseek-ai/dsh-client-ui-settings-account/src/client/AccountNotices.tsx",
         "@deepseek-ai/dsh-client-ui-settings-account/src/client/AccountSection.tsx",
         "@deepseek-ai/dsh-client-ui-settings-account/src/client/locales.ts",
         "@deepseek-ai/dsh-client-ui-settings-general/src/client/CurrentVersionRow.tsx",
+        "@deepseek-ai/dsh-client-ui-settings-general/src/client/SettingsSectionView.tsx",
         "@deepseek-ai/dsh-client-ui-settings-general/src/client/locales.ts",
         "@deepseek-ai/dsh-client-ui-settings-session-log/src/client/UploadRow.tsx",
         "@deepseek-ai/dsh-client-ui-sidebar-right/src/client/session-view.ts",
@@ -195,7 +206,7 @@
         "@deepseek-ai/dsh-client-ui-open-in-app/src/client/OpenTargetButton.tsx",
         "@deepseek-ai/dsh-client-ui-open-in-app/src/client/locales.ts"
       ],
-      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8"
+      "sourceReviewCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90"
     }
   },
   "packageManager": "pnpm@12.16.1",

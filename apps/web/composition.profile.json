@@ -467,6 +467,13 @@
       "order": 100
     },
     {
+      "name": "@deepseek-ai/dsh-client-ui-device-info",
+      "module": "@deepseek-ai/dsh-client-ui-device-info/client",
+      "id": "client:ui-device-info",
+      "origin": "upstream",
+      "order": 100
+    },
+    {
       "name": "@deepseek-ai/dsh-client-remote-connection",
       "module": "@deepseek-ai/dsh-client-remote-connection/client",
       "id": "client:remote-connection",

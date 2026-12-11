@@ -44,7 +44,7 @@ Cloudflare's Durable Objects may retain old code for a short period after deploy
 
 ## Release scope
 
-Only Cloudflare Worker is deployed in this round for review purposes. There is no authorization for submitting or pushing changes via Git, nor for publishing on GitHub. The configuration of the Template repository on GitHub should be finalized after being reviewed by users.
+This review covers deployment to Cloudflare Workers only. There is no authorization for submitting or pushing changes via Git, nor for publishing on GitHub. The configuration of the Template repository on GitHub should be finalized after being reviewed by users.
 
 ## Build and evidence for this review
 

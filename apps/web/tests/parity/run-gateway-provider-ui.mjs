@@ -141,6 +141,7 @@ try {
         editable: [...(row?.querySelectorAll('input, textarea, select, [contenteditable="true"]') ?? [])].length,
         providerId: panel?.querySelector('[class*="editorRoute"]')?.textContent ?? '',
         statusRole: panel?.querySelector('[role="status"]') !== null,
+        officialRowGap: getComputedStyle(document.querySelector('[data-testid="official-reference"] li')).rowGap,
         externalGap: (() => {
           const head = row?.querySelector('[class*="rowHead"]');
           const editor = panel?.querySelector('[class*="editor"]');
@@ -159,7 +160,8 @@ try {
     assert.equal(state.providerId, "cloudflare-ai-gateway", `${locale}: provider id is secondary detail`);
     assert.equal(state.editable, 0, `${locale}: no fake editable form`);
     assert.equal(state.statusRole, true, `${locale}: status announced`);
-    assert.equal(state.externalGap, 12, `${locale}: rowCard header/editor external gap is 12px`);
+    assert.equal(state.officialRowGap, "16px", `${locale}: pinned official card spacing`);
+    assert.equal(`${state.externalGap}px`, state.officialRowGap, `${locale}: Gateway header/editor spacing matches the official provider card`);
     for (const key of ["padding", "background", "borderRadius", "gap"]) assert.equal(state.editor?.[key], state.officialEditor?.[key], `${locale}: editor ${key} parity`);
     assert.match(state.detailText, /Status|状态/u); assert.match(state.detailText, /Authentication|认证/u); assert.match(state.detailText, /Models|模型/u);
     assert.match(state.detailText, /DeepSeek-V4\.1-Flash/u); assert.match(state.detailText, /DeepSeek-V4-Pro/u);

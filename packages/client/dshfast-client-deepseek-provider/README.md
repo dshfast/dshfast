@@ -26,7 +26,7 @@ The controller contract contains only the `store` and `load` consumed by the com
 
 ## Provenance and validation
 
-The sole upstream source is `packages/client/ui-settings-models` in the pinned submodule, commit `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`, under MIT. The full `src/` and `locale/` trees and license are retained. The provider editor uses the original CSS. Think exposes no owner-selectable retry mode, so the official retry selector is disabled and shows a localized deployment-managed label. The Host rejects retry-policy edits while allowing credential and endpoint settings.
+The sole upstream source is `packages/client/ui-settings-models` in the pinned submodule, commit `741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`, under MIT. The full `src/` and `locale/` trees and license are retained. The provider editor uses the original CSS. Think exposes no owner-selectable retry mode, so the official retry selector is disabled and shows a localized deployment-managed label. The Host rejects retry-policy edits while allowing credential and endpoint settings.
 
 [host-adaptations.json](host-adaptations.json) records earlier Gateway, Loader and copy changes under `baselineChanges`, and this public-presentation contract under `changes`. Run `node --test packages/client/dshfast-client-deepseek-provider/tests/*.test.mjs` to reverse these adaptations and compare every source and resource byte for byte. Application acceptance additionally compares actual official rendering and interaction. These new parameters do not imply support for Platform billing, arbitrary providers or anonymous model calls.
 

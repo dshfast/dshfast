@@ -23,7 +23,7 @@ Host 可通过 `presentation: 'public-declarations'` 传入只含公开提供商
 
 ## 来源与验证
 
-唯一上游来源为固定子模块 `packages/client/ui-settings-models`，提交 `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`，许可证 MIT。完整保留 `src/`、`locale/` 和许可证，沿用官方 CSS 和提供商编辑器。Think 未开放账号级重试策略时，原版重试选择器以禁用状态显示“由部署管理”。服务端拒绝修改重试策略，账号仍可编辑已有密钥和端点。
+唯一上游来源为固定子模块 `packages/client/ui-settings-models`，提交 `741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`，许可证 MIT。完整保留 `src/`、`locale/` 和许可证，沿用官方 CSS 和提供商编辑器。Think 未开放账号级重试策略时，原版重试选择器以禁用状态显示“由部署管理”。服务端拒绝修改重试策略，账号仍可编辑已有密钥和端点。
 
 [host-adaptations.json](host-adaptations.json) 将既有 Gateway、Loader 和文案差分记在 `baselineChanges`，本轮公开展示合同记在 `changes`。运行 `node --test packages/client/dshfast-client-deepseek-provider/tests/*.test.mjs`，反向应用差分后按字节核对全部源码和资源。应用验收另外比较官方组件的实际渲染与交互；新增参数不意味着平台计费、任意提供商或匿名模型调用已实现。
 

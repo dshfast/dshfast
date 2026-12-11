@@ -1,4 +1,4 @@
-# Cloudflare Worker 邮件插件
+# Cloudflare Workers 邮件插件
 
 中文 | [English](README.md)
 

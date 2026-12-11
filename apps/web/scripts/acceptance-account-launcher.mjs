@@ -20,6 +20,8 @@ import {
 import { fixedAgentPresetCopy } from "../../../packages/boot/dshfast-agent-presets/src/availability.ts";
 registerOfficialSourceHooks();
 const officialAccountCopy = await import('@deepseek-ai/dsh-client-ui-settings-account/src/client/locales.ts');
+const officialConnectionCopy = await import('@deepseek-ai/dsh-client-remote-connection/src/client/locales.ts');
+const officialPresetCopy = await import('@deepseek-ai/dsh-client-ui-agent-preset/src/client/locales.ts');
 const officialModelsCopy = await import('@deepseek-ai/dsh-client-ui-settings-models/src/client/locales.ts');
 
 // Exact official settings.account labels for the two review locales; other
@@ -205,8 +207,12 @@ try {
   await waitCollapsedRail();
   await page.screenshot({ path: join(output, "anonymous-zh-collapsed.png") });
 
-  // Anonymous settings panel: official 800×800 shell, five sections, twelve General rows.
-  const SECTIONS = ["account", "general", "models", "plugins", "agent-presets"];
+  // Anonymous settings panel: official 824×800 shell, four sections, twelve General rows.
+  const SECTIONS = ["account", "general", "models", "agent-presets"];
+  const expectedSectionLabels = locale => [
+    officialAccountCopy[locale].nav, settingsCopy[locale]["general.nav"],
+    officialModelsCopy[locale].nav, officialPresetCopy[locale].nav,
+  ];
   const GENERAL_ROWS = ["permission", "language", "appearance", "font-size", "transcript-view", "developer-tools", "shortcuts", "link-opening", "composer-enter", "performance-usage", "session-log", "current-version"];
   const DISABLED_ROWS = ["permission", "session-log"];
   const EDITABLE_ROWS = ["language", "appearance", "font-size", "transcript-view", "developer-tools", "shortcuts", "link-opening", "composer-enter", "performance-usage"];
@@ -267,9 +273,9 @@ try {
         })(document.querySelector('[data-anonymous-row="current-version"]').parentElement),
       };
     });
-    assert.equal(panel.width, 800, `${locale}: official 800px settings panel`);
-    assert.equal(panel.sections.length, SECTIONS.length, `${locale}: five sections rendered`);
-    assert.deepEqual(panel.sections.map(row => row.disabled), [null, null, null, null, null], `${locale}: all five sections are switchable`);
+    assert.equal(panel.width, 824, `${locale}: official 824px settings panel`);
+    assert.deepEqual(panel.sections.map(row => row.label), expectedSectionLabels(locale), `${locale}: four sections match the pinned settings navigation`);
+    assert.deepEqual(panel.sections.map(row => row.disabled), SECTIONS.map(() => null), `${locale}: all four sections are switchable`);
     assert.equal(panel.sections[1].current, "true", `${locale}: General is the active section`);
     assert.ok(panel.sections.every(row => row.icon), `${locale}: every section renders its official icon`);
     if (EXPECTED[locale] !== undefined) {
@@ -301,8 +307,7 @@ try {
     assert.equal(structure.languageSelectors, 1, `${locale}: official language row`);
     assert.equal(structure.themeCubes, 3, `${locale}: official appearance cubes`);
     assert.ok(structure.stepperArrows >= 2, `${locale}: official font stepper`);
-    // Every row keeps the official separator; the font group must not lose its
-    // bottom border because a wrapper became its parent's last child.
+    // The official font group owns its separator. Its collapsed row adds no second border.
     const separators = await page.evaluate(() => {
       const general = document.querySelector('[data-anonymous-row="current-version"]').parentElement;
       const children = [...general.children];
@@ -313,11 +318,12 @@ try {
         const style = getComputedStyle(element);
         return { width: style.borderBottomWidth, line: style.borderBottomStyle, color: style.borderBottomColor };
       };
-      return { language: border(language), fontLast: border(fonts.lastElementChild) };
+      return { language: border(language), fontGroup: border(fonts), fontLast: border(fonts.lastElementChild) };
     });
-    assert.ok(Number.parseFloat(separators.fontLast.width) > 0, `${locale}: font row keeps its bottom separator`);
-    assert.equal(separators.fontLast.line, "solid", `${locale}: font separator stays an official solid border`);
-    assert.equal(separators.fontLast.color, separators.language.color, `${locale}: font separator uses the same border token`);
+    assert.ok(Number.parseFloat(separators.fontGroup.width) > 0, `${locale}: font group keeps its bottom separator`);
+    assert.equal(separators.fontGroup.line, "solid", `${locale}: font separator stays an official solid border`);
+    assert.equal(separators.fontGroup.color, separators.language.color, `${locale}: font separator uses the same border token`);
+    assert.equal(separators.fontLast.width, "0px", `${locale}: the collapsed font row has no duplicate separator`);
     observations.push({ locale, sections: panel.sections.map(row => row.label), rows: panel.rows.length, disabledRows: DISABLED_ROWS.length, version, separators });
     return panel;
   };
@@ -338,7 +344,7 @@ try {
   }
   await setMedia("light");
 
-  // A+B: five sections switch; anonymous Account exposes the full official layout plus separate local sign-in.
+  // A+B: four sections switch; anonymous Account exposes the full official layout plus separate local sign-in.
   const switchSection = async index => {
     await page.evaluate(position => { document.querySelectorAll('[role="dialog"] nav button')[position].click(); }, index);
     await settle(400);
@@ -378,9 +384,13 @@ try {
     await page.waitForSelector(`${provider} input[type="password"]`, { hidden: true });
     await clickLabel(provider, official.edit);
     await page.waitForSelector(`${provider} input[type="password"]`);
-    await page.$eval(`${provider} summary`, element => element.click());
+    await clickLabel(provider, official.customized);
+    for (const row of await page.$$(`${provider} button[aria-expanded="false"][aria-label]`)) {
+      if (await row.evaluate((button, title) => button.title === title, official.modelAdvanced)) await row.click();
+    }
     const expanded = await page.$eval(provider, (root, copy) => ({
-      open: root.querySelector('details')?.open,
+      open: [...root.querySelectorAll('button[aria-controls][aria-expanded="true"]')].some(button =>
+        button.textContent.trim() === copy.customized && document.getElementById(button.getAttribute('aria-controls'))?.hidden === false),
       controls: [...root.querySelectorAll('input, select, textarea')].map(element => ({ disabled: element.disabled, value: element.value, label: element.getAttribute('aria-label') })),
       modelIds: [...root.querySelectorAll('input[aria-label]')].filter(element => element.getAttribute('aria-label').startsWith(copy.modelId)).map(element => element.value),
       saveDisabled: [...root.querySelectorAll('button')].find(element => element.textContent.trim() === copy.apply)?.disabled,
@@ -419,7 +429,7 @@ try {
     await page.goto(urlFor(locale), { waitUntil: "domcontentloaded", timeout: 60000 });
     await openPanel(locale);
     const requestMark = forbiddenPanelTraffic.length;
-    for (const index of [0, 2, 3, 4, 1, 0]) {
+    for (const index of [0, 2, 3, 1, 0]) {
       await switchSection(index);
       const state = await page.evaluate(() => ({
         active: document.querySelector('[role="dialog"] nav button[aria-current="true"]')?.textContent.trim() ?? null,
@@ -544,7 +554,8 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll("button")].some(element => /cloudflare think/iu.test(element.textContent ?? "")), { timeout: 45000 });
   const presetBefore = await presetMenu();
   assert.equal(presetBefore.clicked, true, "the composer preset trigger is present");
-  assert.equal(presetBefore.items.length, 5, "developer tools on: all five presets are listed");
+  assert.equal(presetBefore.items.length, OFFICIAL_AGENT_PRESET_IDS.length + 1, "developer tools on: all six presets are listed");
+  assert.ok(presetBefore.items.some(text => text.startsWith(officialPresetCopy.en.presetChatName)), "Chat mode appears in the official roster");
   assert.ok(presetBefore.items.some(text => /PTC mode/u.test(text)) && presetBefore.items.some(text => /Minimal mode/u.test(text)), "coding-tool presets are listed while developer tools are on");
   await openPanel("en");
   const chooseOption = async (row, buttonIndex, itemIndex) => {
@@ -583,7 +594,7 @@ try {
   await page.keyboard.press("Escape");
   await settle(400);
   const presetAfter = await presetMenu();
-  assert.equal(presetAfter.items.length, 3, "developer tools off: coding-tool presets leave the official list");
+  assert.equal(presetAfter.items.length, 4, "developer tools off: coding-tool presets leave the official list");
   assert.ok(!presetAfter.items.some(text => /PTC mode|Minimal mode/u.test(text)), "PTC and Minimal are filtered when developer tools are off");
   observations.push({ developerToolsEffect: { before: presetBefore.items, after: presetAfter.items } });
   await openPanel("en");
@@ -757,15 +768,9 @@ try {
   assert.deepEqual(afterReload, { lang: "zh", colorScheme: "dark", contentFontSize: "15px" }, "panel preferences survive a reload");
   observations.push({ panelPersistence: afterReload });
 
-  // P12 C–E: all five sections open with real content, the owner APIs stay
-  // silent, and the settings ledger stays empty (guard).
-  const P12_SECTIONS = [
-    { id: "account", index: 0 },
-    { id: "general", index: 1 },
-    { id: "models", index: 2 },
-    { id: "plugins", index: 3 },
-    { id: "agent-presets", index: 4 },
-  ];
+  // Visiting public sections must leave the official settings registrations
+  // unchanged and never contact the private owner APIs.
+  const P12_SECTIONS = SECTIONS.map((id, index) => ({ id, index }));
   const contentHash = () => page.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]');
     // The shell's content column is the panel's last child; the nav rail also
@@ -784,13 +789,9 @@ try {
     };
   });
   const waitSectionReady = async (id) => {
-    if (id === "plugins") {
-      await page.waitForFunction(() => document.querySelectorAll("[data-anonymous-plugins] [data-plugin-entry]").length > 0,
-        { timeout: 15000 });
-    }
     if (id === "agent-presets") {
-      await page.waitForFunction(() => document.querySelectorAll("[data-anonymous-presets] [data-agent-preset-id]").length === 5,
-        { timeout: 15000 });
+      await page.waitForFunction(count => document.querySelectorAll("[data-anonymous-presets] [data-agent-preset-id]").length === count,
+        { timeout: 15000 }, OFFICIAL_AGENT_PRESET_IDS.length + 1);
     }
   };
   const sectionMatrix = [];
@@ -800,6 +801,12 @@ try {
     await page.goto(urlFor(locale), { waitUntil: "domcontentloaded", timeout: 60000 });
     await openPanel(locale);
     const requestMark = forbiddenPanelTraffic.length;
+    const readLedger = () => page.$eval("[data-anonymous-settings-sections]", general => ({
+      sections: Number(general.dataset.anonymousSettingsSections),
+      groups: Number(general.dataset.anonymousSettingsGeneralItems),
+      rows: general.children.length,
+    }));
+    const before = await readLedger();
     const capture = async (scheme) => {
       const rows = [];
       for (const section of P12_SECTIONS) {
@@ -822,28 +829,9 @@ try {
     const models = modelObservations.find(observation => observation.locale === locale);
     assert.ok(models?.loginGate && models.privateRequests === 0);
 
-    // D — plugins: the official inventory tab renders real rows, no sync error.
-    await switchSection(3);
-    await waitSectionReady("plugins");
-    const plugins = await page.evaluate(() => {
-      const page = document.querySelector("[data-anonymous-plugins]");
-      return {
-        heading: page.querySelector("h2")?.textContent?.trim() ?? null,
-        entries: page.querySelectorAll("[data-plugin-entry]").length,
-        presetId: page.querySelector('[data-plugin-scope="preset"]')?.getAttribute("data-preset-id") ?? null,
-        syncFailure: page.querySelector("[data-client-sync-failure]") !== null,
-        loadError: page.querySelector('[class*="failure"] [role="alert"]')?.textContent?.trim() ?? null,
-      };
-    });
-    assert.equal(plugins.heading !== null, true, `${locale}: built-in plugins page has its official heading`);
-    assert.ok(plugins.entries > 0, `${locale}: the read-only inventory row list is non-empty`);
-    assert.equal(plugins.presetId, FIXED_AGENT_PRESET_ID, `${locale}: the selected preset group is the fixed Think composition`);
-    assert.equal(plugins.syncFailure, false, `${locale}: the anonymous client-graph stub reports no sync failure`);
-    assert.equal(plugins.loadError, null, `${locale}: the inventory read does not surface an error state`);
-
     // E — agent presets: the pinned roster matches the composer menu, every
     // selection control is unavailable (the default row) or aria-disabled.
-    await switchSection(4);
+    await switchSection(SECTIONS.indexOf("agent-presets"));
     await waitSectionReady("agent-presets");
     const presets = await page.evaluate(() => ({
       cards: [...document.querySelectorAll("[data-anonymous-presets] [data-agent-preset-id]")].map(card => ({
@@ -858,11 +846,11 @@ try {
     }));
     assert.deepEqual(presets.cards.map(card => card.id).sort(),
       [...OFFICIAL_AGENT_PRESET_IDS, FIXED_AGENT_PRESET_ID].sort(),
-      `${locale}: the roster lists the four official modes and the fixed Think composition`);
+      `${locale}: the roster lists the five official modes and the fixed Think composition`);
     assert.equal(presets.alert, null, `${locale}: the preset roster reads without an error alert`);
     const unavailableCards = presets.cards.filter(card => card.availability === "unavailable");
     assert.equal(unavailableCards.length, OFFICIAL_AGENT_PRESET_IDS.length,
-      `${locale}: the four official modes are unavailable here`);
+      `${locale}: the five official modes are unavailable here`);
     const presetReason = fixedAgentPresetCopy(locale).unavailableReason;
     for (const card of unavailableCards) {
       assert.equal(card.ariaDisabled, "true", `${locale}: ${card.id} cannot be selected`);
@@ -887,29 +875,24 @@ try {
     // appearance row flips the theme before the second screenshot pass.
     await openPanel(locale);
     await switchSection(1);
-    const guard = await page.evaluate(() => {
-      const general = document.querySelector("[data-anonymous-settings-sections]");
-      return {
-        sections: Number(general?.getAttribute("data-anonymous-settings-sections")),
-        generalItems: Number(general?.getAttribute("data-anonymous-settings-general-items")),
-        rows: general?.children.length ?? 0,
-      };
-    });
-    assert.equal(guard.sections, 0, `${locale}: the anonymous page registers zero settings.section entries`);
-    assert.equal(guard.generalItems, 0, `${locale}: the anonymous page registers zero settings.general.item entries`);
-    assert.equal(guard.rows, 12, `${locale}: General still shows its twelve rows`);
+    const guard = await readLedger();
+    assert.deepEqual(guard, before, `${locale}: visiting anonymous settings does not register extra sections or groups`);
+    // SettingsSectionView declares a public factory even when settings/describe
+    // is private. Its six General groups are independent of the twelve public rows.
+    assert.deepEqual(guard, { sections: 3, groups: 6, rows: GENERAL_ROWS.length },
+      `${locale}: the public factory keeps its original sections and groups`);
     await page.evaluate(() => { document.querySelectorAll('[role="dialog"] button[aria-pressed]')[1].click(); });
     await page.waitForFunction(() => document.documentElement.style.colorScheme === "dark", { timeout: 5000 });
     const darkRows = await capture("dark");
     assert.equal(forbiddenPanelTraffic.length, requestMark,
       `${locale}: opening and switching every section issued no owner-API request`);
-    sectionMatrix.push({ locale, light: lightRows, dark: darkRows, models, plugins, presets, guard });
+    sectionMatrix.push({ locale, light: lightRows, dark: darkRows, models, presets, guard });
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => document.querySelector('[role="dialog"]') === null, { timeout: 5000 });
   }
   observations.push({ p12Sections: sectionMatrix });
 
-  // Navigation snapshots for all eight locales (the five-row ledger is stable).
+  // Navigation snapshots for all eight locales (the four-row ledger is stable).
   for (const locale of LOCALE_IDS) {
     await page.evaluate(() => localStorage.clear());
     await setMedia("light");
@@ -1014,8 +997,8 @@ try {
       anonymousRows: dialog.querySelectorAll("[data-anonymous-row]").length,
     };
   });
-  assert.equal(officialPanel.width, 800, "signed-in official settings keeps the 800px shell");
-  assert.equal(officialPanel.sections.length, 5, "signed-in official settings keeps five sections");
+  assert.equal(officialPanel.width, 824, "signed-in official settings keeps the 824px shell");
+  assert.deepEqual(officialPanel.sections.map(row => row.label), [...expectedSectionLabels("en"), officialConnectionCopy.en.title], "signed-in navigation follows the official sections without a plugin shortcut");
   assert.equal(officialPanel.sections.filter(row => row.disabled !== null).length, 0, "no official section is disabled by the anonymous extension");
   assert.equal(officialPanel.anonymousRows, 0, "official settings never renders anonymous rows");
   await page.keyboard.press("Escape");

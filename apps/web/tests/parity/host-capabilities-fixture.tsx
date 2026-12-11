@@ -27,6 +27,7 @@ function prepare(locale: "en" | "zh", mode: "default" | "built-in" | "broken" = 
     : mode === "broken"
       ? [
           { id: "standard", isDefault: false, broken: "Fixture declaration failed to load." },
+          { id: "chat", isDefault: false, broken: "Fixture declaration failed to load." },
           { id: "ptc", isDefault: false, broken: "Fixture declaration failed to load." },
           { id: "minimal", isDefault: false, broken: "Fixture declaration failed to load." },
           { id: "cordis", isDefault: false, broken: "Fixture declaration failed to load." },
@@ -34,6 +35,7 @@ function prepare(locale: "en" | "zh", mode: "default" | "built-in" | "broken" = 
         ]
       : [
           { id: "standard", isDefault: false, unavailable: copy.unavailableReason },
+          { id: "chat", isDefault: false, unavailable: copy.unavailableReason },
           { id: "ptc", isDefault: false, unavailable: copy.unavailableReason },
           { id: "minimal", isDefault: false, unavailable: copy.unavailableReason },
           { id: "cordis", isDefault: false, unavailable: copy.unavailableReason },
@@ -69,15 +71,16 @@ function prepare(locale: "en" | "zh", mode: "default" | "built-in" | "broken" = 
   const fake: any = {
     effect: root.effect.bind(root),
     locale: { getSnapshot: () => ({ active: locale }),
-      register(ns: string, language: string, dictionary: any) { (dictionaries[ns] ??= {})[language] = dictionary; return () => {}; },
+      register(ns: string, dictionary: any) { dictionaries[ns] = dictionary; return () => { delete dictionaries[ns]; }; },
       bind: (ns: string) => (key: string, values: Record<string, unknown> = {}) => String(dictionaries[ns]?.[locale]?.[key] ?? common[locale][key as keyof typeof common.en] ?? key).replace(/\{([^}]+)\}/g, (_, name) => String(values[name] ?? "")),
     },
     uiWorkspace: { listDirectory: (path?: string, signal?: AbortSignal) => unwrap(directory.list(path, signal)), createDirectory: (path: string, name: string) => unwrap(directory.createDirectory(path, name)) },
     slots: {
-      inject: (_name: string, callback: () => any) => root.effect(callback),
-      register(spec: any, component: any) { const entry = { component, options: spec, spec, inject: spec.inject }; entries.push(entry); return () => { entries.splice(entries.indexOf(entry), 1); }; },
-      entries: (slot: string) => entries.filter(entry => entry.spec.name === slot),
-      subscribe: () => () => {},
+      registerFactory(spec: any, component: any) {
+        const entry = { component, spec, inject: spec.inject };
+        entries.push(entry);
+        return () => { entries.splice(entries.indexOf(entry), 1); };
+      },
     },
   };
   browseApply(fake);
@@ -97,11 +100,11 @@ export function HostCapabilitiesFixture({ locale, adapted, surface, state }: { l
   const [view, setView] = React.useState<{ id: string; title: string; content: string } | null>(null);
   (window as any).__CAPABILITIES__ = fixture;
   if (surface === "directory") {
-    const entry = fixture.entries.find(entry => entry.spec.name === "sidebar.workspaces.directoryFlow");
+    const entry = fixture.entries.find(entry => entry.spec.name === "directory.browser.web");
     const Flow = adapted ? entry.component : BrowseDirectoryFlow;
     return <section><Flow {...entry.inject()} open busy={false} onCancel={() => {}} onError={() => {}} onPicked={(path: string) => fixture.calls.push({ endpoint: "workspace/picked", args: { path } })} /></section>;
   }
-  const commonProps = { t: fixture.t, load: async () => {}, useDeveloperTools: (selector: any) => selector(true) };
+  const commonProps = { t: fixture.t, useMediaQuery: (query: string) => window.matchMedia(query).matches, load: async () => {}, useDeveloperTools: (selector: any) => selector(true) };
   const seatProps: any = { ...commonProps, sessionId: undefined, useSessionRetainInfo: (selector: any) => selector(undefined),
     useAgentPresetSeat: (selector: any) => selector(fixture.seatState),
     select: async () => { fixture.calls.push({ endpoint: "agentPresets/select" }); }, dismissRefusal: () => {}, introduced: () => {},

@@ -30,7 +30,7 @@ node --experimental-strip-types packages/client/dshfast-client-session-adapter/t
 
 补充验证：`node --experimental-strip-types packages/client/dshfast-client-session-adapter/tests/chat-feedback.test.ts`、`node packages/client/dshfast-client-session-adapter/tests/feedback-contract.test.mjs`、`node --experimental-strip-types packages/client/dshfast-client-session-adapter/tests/plugin-inventory.test.ts`。
 
-目录选择复用原样官方 browse 插件，目录读取/创建按原参数调用 Host；创建文件夹与注册工作区分开，原生系统选择器明确不可用。工作区文件只来自真实 Host 文件服务，不再以虚拟对话文件掩盖失败。智能体目录只描述Cloudflare Think 模式组合，切换和读取官方声明不可用且官方控件可见禁用。账号读取/退出检查真实 HTTP 结果；账单服务返回官方允许的缺失值，由可用性接缝禁用账单入口。`node --experimental-strip-types packages/client/dshfast-client-session-adapter/tests/host-capabilities.test.ts` 覆盖这些失败与传输契约。
+目录选择复用原样官方 browse 插件，目录读取/创建按原参数调用 Host；创建文件夹与注册工作区分开，原生系统选择器明确不可用。工作区文件只来自真实 Host 文件服务，不再以虚拟对话文件掩盖失败。智能体目录展示包括 Chat 在内的五个官方预设，用户可读取其声明。此部署仅运行 Cloudflare Think，官方预设控件保持可见并禁用。查询当前预设时先核实会话访问权限，再返回固定的 Think 标识。账号读取/退出检查真实 HTTP 结果；账单服务返回官方允许的缺失值，由可用性接缝禁用账单入口。`node --experimental-strip-types packages/client/dshfast-client-session-adapter/tests/host-capabilities.test.ts` 覆盖这些失败与传输契约。
 
 文件引用遍历的 Host 故障及取消会保留失败，不返回伪造的空/部分成功结果。上传保持官方 FileUploadRuntime、后台 Worker 与进度逻辑，encoded 文件及历史附件走真实 Host RPC；历史图片的 base64 由官方 Session 客户端解码。未配置图像处理 binding，因此图片数量上限为零，原官方 picker/drop 本地化拒绝图片；Host 同样返回 `IMAGE_PROCESSOR_UNAVAILABLE`，共享文件入口仍用于普通文件，不宣称视觉能力。验证：`node --experimental-strip-types packages/client/dshfast-client-session-adapter/tests/attachment-remote.test.ts` 和 `node apps/web/tests/parity/run-upload.mjs`；后者是受控 HTTP 下的真实官方浏览器协议测试，真实 R2 回执消费另由 Host 验收覆盖。
 模型和推理强度完整传给 Host，仅投影真实确认值。旧 Host 若忽略请求中的 effort，接缝明确拒绝；不把输入回显当作执行成功。`tests/model-selection-remote.test.ts` 覆盖透传、确认值、缺失确认及传输异常；`tests/owner-invalidations.test.ts` 覆盖跨客户端通知、重连、去重、坏帧及生命周期。

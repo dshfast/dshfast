@@ -57,6 +57,19 @@ try {
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   await page.goto(origin);
   await page.waitForFunction(() => typeof window.checkPreview === "function");
+  const source = "const message: string = 'DshFast';";
+  await page.evaluate(text => window.mountSource(text), source);
+  // Language data is fetched as a separate browser chunk. A plain text fallback
+  // would display the same content even if the grammar could not be resolved.
+  await page.waitForSelector('.cm-editor .tok-keyword, [data-highlight-failed]');
+  assert.equal(await page.$('[data-highlight-failed]'), null, "TypeScript grammar loaded");
+  const preview = '.cm-content[aria-label="TypeScript preview"][aria-readonly="true"]';
+  await page.click(preview);
+  await page.keyboard.type("ignored");
+  assert.equal(await page.$eval(preview, node => node.textContent), source);
+  await page.evaluate(() => window.disposeSource());
+  assert.equal(await page.$('.cm-editor'), null);
+  cases.push({ surface: "source-preview", typescriptHighlight: true, readOnly: true });
   const workbook = new Excel.Workbook(), sheet = workbook.addWorksheet("Example"); sheet.addRow(["DshFast", 42]);
   workbook.addWorksheet("Second").addRow(["Selected second sheet"]);
   const workbookBytes = [...new Uint8Array(await workbook.xlsx.writeBuffer())];
@@ -176,5 +189,5 @@ try {
     await p.close();
   }
   await writeFile(resolve(root, ".artifacts/browser-compat-report.json"), JSON.stringify({ ok: true, cases }, null, 2));
-  console.log(`browser source compatibility: ${cases.length} cases passed (real PDF/Excel workers and localized registration policy)`);
+  console.log(`browser source compatibility: ${cases.length} cases passed (CodeMirror, real PDF/Excel workers and localized registration policy)`);
 } finally { await closeAcceptanceBrowser(browser); await server?.close(); }

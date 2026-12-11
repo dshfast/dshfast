@@ -1,10 +1,15 @@
 /** Actual Cordis SlotRegistry + full settings apply: raw inventory and rendered navigation differ. */
 import React, { useMemo, useSyncExternalStore } from "react";
 import { Context } from "@deepseek-ai/cordis";
+import { useDocumentPortal } from "./document-portal.ts";
 import { SlotRegistry } from "@deepseek-ai/dsh-client-ui-renderer/client";
 import { createSnapshotStore } from "@deepseek-ai/dsh-client-store";
 import { apply as officialApply } from "@deepseek-ai/dsh-client-ui-settings-general/client";
 import { apply as adaptedApply } from "../../../../packages/client/dshfast-client-settings-navigation/src/client/index.ts";
+import { SettingsSectionView } from "@deepseek-ai/dsh-client-ui-settings-general/src/client/SettingsSectionView.tsx";
+import { SettingsSectionView as ForkSettingsSectionView } from "../../../../packages/client/dshfast-client-settings-navigation/src/client/SettingsSectionView.tsx";
+import { apply as permissionAvailability } from "../../../../packages/client/dshfast-client-permission-availability/src/client/index.tsx";
+import { apply as logAvailability } from "../../../../packages/client/dshfast-client-settings/src/client/index.tsx";
 import * as accountCopy from "@deepseek-ai/dsh-client-ui-settings-account/src/client/locales.ts";
 import * as presetCopy from "@deepseek-ai/dsh-client-ui-agent-preset/src/client/locales.ts";
 import { AccountSection } from "@deepseek-ai/dsh-client-ui-settings-account/src/client/AccountSection.tsx";
@@ -49,6 +54,9 @@ export function SettingsNavigationFixture({ locale, adapted }: { locale: "en" | 
     if (adapted) {
       // Run the real availability plugins, including their subscribe/re-register lifecycle.
       accountAvailability(ctx);
+      // Test the inactive permission fallback only in this isolated registry.
+      permissionAvailability(ctx);
+      logAvailability(ctx);
       slots.register({ name: "settings.onboarding", id: "capability", order: 0, priority: -1 } as never, (() => null) as never);
     }
     const registration = slots.entriesOfSlot("sidebar.settings")[0]!;
@@ -58,6 +66,9 @@ export function SettingsNavigationFixture({ locale, adapted }: { locale: "en" | 
     const source = (injected as any).hooks.sections;
     const onboarding = (injected as any).hooks.onboardingSteps;
     (window as any).__NAV_PARITY__ = { source, onboarding, labels,
+      open: shell.actions.open,
+      close: shell.actions.close,
+      groupItems: (name: string) => slots.entriesOfSlot(name as never).map(row => ({ id: row.options.id, order: row.options.order })),
       rawSections: () => slots.entries("settings.section").map(entry => entry.options.id),
       rawOnboarding: () => slots.entries("settings.onboarding").map(entry => entry.options.id),
       removeAccount: () => { accountDisposer(); },
@@ -79,12 +90,17 @@ export function SettingsNavigationFixture({ locale, adapted }: { locale: "en" | 
     if (name === "settings.close") return locale === "zh" ? "关闭" : "Close";
     return options.fallback ?? null;
   };
+  const SectionView = adapted ? ForkSettingsSectionView : SettingsSectionView;
+  const renderFactorySlot = (name: string, props: { id: string; close: () => void }) => {
+    if (name !== "settings.section.view") throw new Error(`Unexpected Settings factory: ${name}`);
+    return <SectionView {...props} renderSlot={renderSlot} />;
+  };
   return <section style={{ position: "absolute", left: 20, bottom: 24, width: 240 }}><Shell
     {...setup.injected} wide t={setup.t} useStore={(select: any) => select(state)} actions={setup.shell.actions}
     useSections={(select: any) => select(sections)} useOnboardingSteps={(select: any) => select(steps)}
     useShortcuts={(select: any) => select([])} useDesktopUpdate={(select: any) => select({ failed: false, opening: false })}
     useConnectionState={(select: any) => select("connected")} useSessions={(select: any) => select({ phase: "ready", byId: { session: { blank: false, retainedBy: { mainView: 1 } } } })}
-    useDocumentPortal={() => ({ children }: { children: React.ReactNode }) => <>{children}</>}
+    useDocumentPortal={useDocumentPortal} renderFactorySlot={renderFactorySlot}
     renderSlot={renderSlot}
   /></section>;
 }

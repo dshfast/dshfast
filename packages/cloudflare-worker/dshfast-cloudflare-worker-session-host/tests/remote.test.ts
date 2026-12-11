@@ -116,7 +116,7 @@ assert.deepEqual(toOfficialSummary({
   blank: false,
   cwd: "/work",
   workspaceId: "w1",
-  projections: { kind: "cached", values: { title: "Hello", agentPreset: "dshfast-think" } },
+  projections: { kind: "cached", values: { title: "Hello", agentPreset: "dshfast-think", agentPresetSelectable: false } },
 });
 assert.deepEqual(toOfficialState({ running: true }), { cursor: 0, active: true, running: true, queue: null, pendingInput: [] });
 const projections = toOfficialProjections({ _dshfastProjectionRevision: 12, usage: { inputTokens: 3 } });

@@ -3,6 +3,7 @@ import { Context } from '@deepseek-ai/cordis';
 import { brandString } from '@deepseek-ai/dsh-brand';
 import { buildSessionHeader, checkSessionLog, SessionId, type Session, type SessionEvent } from '@deepseek-ai/dsh-session';
 import { ArraySessionData } from '@deepseek-ai/dsh-session-data';
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted';
 import SessionStore, { Session as StoreSession } from '@deepseek-ai/dsh-session-store';
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection';
 import ApprovalService from '@deepseek-ai/dsh-user-approval';
@@ -80,6 +81,9 @@ export async function createPermissionRuntime(): Promise<PermissionRuntime> {
     }
   }
   try {
+    // The Host owns the journal transaction. No separate persistence backend
+    // is mounted here, so SessionData only manages the in-memory state.
+    await ctx.plugin(PersistedSessionDataService);
     await ctx.plugin(SessionStore);
     await ctx.plugin(SessionProjectionRegistry);
     await ctx.plugin(SystemPrompt, { includeHarnessIdentity: false, includeRuntimeContext: true });
@@ -92,9 +96,10 @@ export async function createPermissionRuntime(): Promise<PermissionRuntime> {
   const hydrate = (id: string, events: readonly SessionEvent[] | null): Session => {
     if (events !== null) validatePolicyFacts(events);
     const sessionId = SessionId(id);
-    const data = events === null
-      ? new ArraySessionData(checkSessionLog(sessionId, undefined, undefined, undefined, 'snapshot'))
-      : new ArraySessionData(checkSessionLog(sessionId, buildSessionHeader(sessionId), structuredClone(events), undefined, 'detached'));
+    const log = events === null
+      ? checkSessionLog(sessionId, undefined, undefined, undefined, 'snapshot')
+      : checkSessionLog(sessionId, buildSessionHeader(sessionId), structuredClone(events), undefined, 'detached');
+    const data = new ArraySessionData(log, ctx.sessionData);
     return StoreSession.fromData(data, { mode: events === null ? 'create' : 'restore' });
   };
   const read = (session: Session): PermissionSnapshot => ({

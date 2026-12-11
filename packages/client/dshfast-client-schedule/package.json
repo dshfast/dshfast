@@ -70,7 +70,7 @@
     "forkOf": {
       "package": "@deepseek-ai/dsh-client-ui-schedule",
       "path": "packages/client/ui-schedule",
-      "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "commit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "license": "MIT"
     },
     "reuse": {
@@ -79,7 +79,7 @@
         "@deepseek-ai/dsh-client-ui-schedule"
       ],
       "reason": "Schedule recommendations use lowercase dsh in all eight languages. Its exported TaskManagerPage opens manual creation entirely within component state and exposes no pre-create Host callback; an anonymous account cannot supply private workspace choices. A complete runtime fork adds only optional onBeforeCreate() to the injected Host contract and checks it before creating a local manual draft. The unchanged private registration omits the hook and preserves official behavior. The separate public-navigation plugin supplies the anonymous login gate, without label/DOM interception, fabricated catalog reads, or private RemoteAccess grants. Every copied source/resource is compared byte-for-byte with the pin after accounting for the hook and the 16 reviewed name changes.",
-      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "sourceReviewCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "userApprovedDeviations": [
         {
           "surface": "anonymous task creation",

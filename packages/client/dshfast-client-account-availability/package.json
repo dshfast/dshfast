@@ -31,7 +31,7 @@
       ],
       "reason": "Wrap the stable AccountSection export of our complete marked ui-settings-account fork. Its default rendering and live account hooks preserve the pinned official identity and account menu. This compatibility seam supplies unavailable billing status and native disabled semantics with anchor navigation guards. Only unavailable Platform account and billing operations are dimmed and locally explained; no profile, balance or working billing link is fabricated. The fork is necessary for the separately approved anonymous full-layout Host presentation contract; this seam copies no official source.",
       "sourceEntries": [],
-      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "sourceReviewCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "gaps": [
         "The local BetterAuth identity has no DeepSeek Platform balance, bonus wallets, account-profile page, usage page or top-up service. Official account details remain visible; all Platform links are disabled with localized explanations.",
         "The official AccountView requires absolute link strings even when unavailable; the Host carries inert local-origin compatibility values, and the seam blocks pointer, keyboard, auxiliary-click and context-menu navigation."

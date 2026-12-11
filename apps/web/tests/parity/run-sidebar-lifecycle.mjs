@@ -14,6 +14,6 @@ try {
  page.on('pageerror',error=>errors.push(error.message));page.on('console',message=>{if(message.type()==='error')errors.push(message.text())});
  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?surface=sidebar-lifecycle`,{waitUntil:'networkidle0'});
  await page.waitForFunction(()=>window.__SIDEBAR_LIFECYCLE__!==undefined,{timeout:15000});
- const report=await page.evaluate(()=>window.__SIDEBAR_LIFECYCLE__);assert.equal(report.ok,true,report.error);assert.equal(report.cases.length,5);assert.deepEqual(errors,[]);
- await mkdir(output,{recursive:true});await writeFile(resolve(output,'sidebar-lifecycle-report.json'),JSON.stringify(report,null,2));console.log('sidebar lifecycle: 5 actual official SessionReference cases passed');
+ const report=await page.evaluate(()=>window.__SIDEBAR_LIFECYCLE__);assert.equal(report.ok,true,report.error);assert.equal(report.cases.length,5);assert.equal(report.fullscreen,true);assert.deepEqual(errors,[]);
+ await mkdir(output,{recursive:true});await writeFile(resolve(output,'sidebar-lifecycle-report.json'),JSON.stringify(report,null,2));console.log('sidebar lifecycle: 5 official SessionReference cases and desktop/narrow fullscreen history passed');
 }finally{await closeAcceptanceBrowser(browser);await server?.close();}

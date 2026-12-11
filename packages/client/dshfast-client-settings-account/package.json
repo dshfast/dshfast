@@ -64,7 +64,7 @@
     "forkOf": {
       "package": "@deepseek-ai/dsh-client-ui-settings-account",
       "path": "packages/client/ui-settings-account",
-      "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "commit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "license": "MIT"
     },
     "reuse": {
@@ -73,7 +73,7 @@
         "@deepseek-ai/dsh-client-ui-settings-account"
       ],
       "reason": "The pinned AccountSection exports the official complete account cards only through its credential or active-attempt branches. Its genuine signed-out branch returns a centered sign-in prompt, with no exported presentation option for unavailable account cards. The user requested those complete cards remain visible while unavailable, with a separate DshFast sign-in action below. A complete runtime fork adds only optional presentation=full-unavailable for genuine signed-out state with no attempt. It retains the default auto behavior, original registration, dictionaries, assets and CSS; no credential or attempt is fabricated, no private read is added, and unavailable Platform anchors have no navigation target or Host click handler. The local sign-in extension remains in the separate account-launcher plugin. A type-only AccountOnboarding import follows the deployed client-deepseek-provider replacement to share its settings.models namespace, avoiding a duplicate augmentation from the disabled original.",
-      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "sourceReviewCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "userApprovedDeviations": [
         {
           "surface": "unavailable anonymous Platform account settings",

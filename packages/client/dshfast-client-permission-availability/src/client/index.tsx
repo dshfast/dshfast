@@ -57,8 +57,8 @@ export function apply(ctx: Context): void {
     name: "conversation.input.permission", locale: "permission.access",
     inject: () => ({ availability }),
   }, UnavailablePermissionSelect));
-  ctx.slots.inject("settings.general.item", () => ctx.slots.register({
-    name: "settings.general.item", id: "permission", order: -20, locale: "settings.permission",
+  ctx.slots.inject("settings.general.group.display.item", () => ctx.slots.register({
+    name: "settings.general.group.display.item", id: "permission", order: 0, locale: "settings.permission",
     inject: () => ({ availability }),
   }, UnavailablePermissionRow));
 }

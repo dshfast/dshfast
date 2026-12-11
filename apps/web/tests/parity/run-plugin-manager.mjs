@@ -315,7 +315,9 @@ try {
 
     const readonly = await open(locale, 'readonly', 'adapted');
     assert.equal(await readonly.page.$$eval('[data-plugin-package]', elements => elements.length), 0);
-    assert.equal(await readonly.page.evaluate(() => window.__PLUGIN_PARITY__.calls.some(call => call.endpoint.startsWith('pluginManager/'))), false, 'unavailable management must not call mutation/read manager endpoints');
+    const reads = await readonly.page.evaluate(() => window.__PLUGIN_PARITY__.calls.map(call => call.endpoint));
+    assert.deepEqual(reads, ['pluginManager/listBundles', 'pluginManager/listPlugins', 'pluginInventory/list'],
+      'a refused manager read checks inventory exactly once and performs no mutations');
     assert.deepEqual(readonly.errors, []);
     cases.push({ locale, state: 'readonly' });
     await readonly.page.close();
@@ -367,7 +369,7 @@ try {
     }
   }
   const lock = JSON.parse(await readFile(resolve(app, '../../dsh-source.lock.json'), 'utf8'));
-  await writeFile(resolve(output, 'plugin-manager-report.json'), JSON.stringify({ ok: true, upstream: lock.commit, scope: 'Pinned official page versus the marked availability fork and real inventory seam. Explicitly asserted approved deployment-unavailable differences are excluded only for core text/geometry/pixel comparisons of en/zh main, every More viewport and representative details. Native states and real request/operation/metadata/runtime failures retain full unmasked official parity. A separate marked runtime failure asserts the fail-closed switch, normalizes only that reference disabled property, and compares every error label, message and pixel. Also covers all 18 catalog candidates, neutral Tag styling, disabled controls, no fabricated runtime, mutation refusal, all owned bundles covering every independently composed component, three independently writable bundles, read-only ownership/refusal coverage, the unified two-component Gateway detail with unmasked official parity and localized readonly component explanations, single-revision Gateway group toggles, unavailable management and built-in wrappers. No whole-app or deployed Host claim.', official: { all: oracle.bundles.map(bundle => bundle.name), main: oracle.main, more: oracle.more, hiddenByOfficialUi: oracle.hidden }, cases }, null, 2));
+  await writeFile(resolve(output, 'plugin-manager-report.json'), JSON.stringify({ ok: true, upstream: lock.commit, scope: 'Pinned official page versus the marked availability fork and real inventory seam. Explicitly asserted approved deployment-unavailable differences are excluded only for core text/geometry/pixel comparisons of en/zh main, every More viewport and representative details. Native states and real request/operation/metadata/runtime failures retain full unmasked official parity. A separate marked runtime failure asserts the fail-closed switch, normalizes only that reference disabled property, and compares every error label, message and pixel. Also covers all pinned catalog candidates, neutral Tag styling, disabled controls, no fabricated runtime, mutation refusal, all owned bundles covering every independently composed component, three independently writable bundles, read-only ownership/refusal coverage, the unified two-component Gateway detail with unmasked official parity and localized readonly component explanations, single-revision Gateway group toggles, unavailable management and built-in wrappers. No whole-app or deployed Host claim.', official: { all: oracle.bundles.map(bundle => bundle.name), main: oracle.main, more: oracle.more, hiddenByOfficialUi: oracle.hidden }, cases }, null, 2));
   console.log(`plugin manager non-empty official catalog/reference/management: ${cases.length} Chromium cases passed`);
 } finally {
   await closeAcceptanceBrowser(browser); await server?.close();

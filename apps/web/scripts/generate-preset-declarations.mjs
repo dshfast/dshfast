@@ -1,8 +1,9 @@
 #!/usr/bin/env node
+import { OFFICIAL_AGENT_PRESET_IDS } from "../../../packages/boot/dshfast-agent-presets/src/index.ts";
 import { createRequire } from "node:module";
 import { buildContext, cliProductRoot, outputPath } from "../../../scripts/build/product-paths.mjs";
 /**
- * Extract the four official Agent preset declarations from the pinned upstream
+ * Extract the official Agent preset declarations from the pinned upstream
  * submodule into a build-generated client module. The extractor parses
  * `config.plugins` with the pinned loader's declared YAML dialect
  * (JSON_SCHEMA + the vendor JsExpr type) and dumps it with the same js-yaml
@@ -18,7 +19,7 @@ import { registerOfficialSourceHooks } from "../../../scripts/build/official-sou
 import { readThinkPresetRows } from "../../../scripts/composition/think-composition.mjs";
 
 /** Official preset ids covered by the shipped bundle declarations. */
-export const OFFICIAL_PRESET_IDS = ["standard", "ptc", "minimal", "cordis"];
+export const OFFICIAL_PRESET_IDS = OFFICIAL_AGENT_PRESET_IDS;
 const ROOT = resolve(import.meta.dirname, "../../..");
 const TARGET = "packages/client/dshfast-client-session-adapter/src/client/official-preset-declarations.generated.ts";
 
@@ -43,7 +44,7 @@ function evaluateExpression(expression) {
 }
 
 /**
- * Read the pinned package exports and produce the four official documents.
+ * Read the pinned package exports and produce the official documents.
  * @param {string} [root] repository root.
  * @returns {Promise<{ lock: any, declarations: Record<string, { source: string, content: string }>, generated: string }>}.
  */
@@ -66,6 +67,11 @@ export async function loadOfficialDeclarations(root = ROOT) {
   const expected = "./presets/*.patch.yml";
   if (packageJson.name !== "@deepseek-ai/dsh-web-app" || packageJson.exports?.[expected] !== expected) {
     throw new Error("pinned @deepseek-ai/dsh-web-app does not export ./presets/*.patch.yml");
+  }
+  const patches = packageJson.dsh.bundle.patch.filter(path => path.startsWith("./presets/"));
+  const expectedPatches = OFFICIAL_PRESET_IDS.map(id => `./presets/${id}.patch.yml`);
+  if (patches.length !== expectedPatches.length || patches.some((path, index) => path !== expectedPatches[index])) {
+    throw new Error("official Web preset declarations changed; review their order and Workers availability");
   }
   const declarations = {};
   const officialRows = {};
@@ -99,7 +105,7 @@ export interface OfficialPresetDeclaration {
   readonly content: string;
 }
 
-/** The four shipped preset declarations, keyed by official preset id. */
+/** The shipped preset declarations, keyed by official preset id. */
 export const OFFICIAL_PRESET_DECLARATIONS = ${JSON.stringify(declarations, null, 2)} as const;
 
 /** One composition row read from a pinned declaration or generated Think metadata. */
@@ -117,7 +123,7 @@ export const OFFICIAL_PRESET_ROWS: Record<string, readonly GeneratedPresetRow[]>
 export const THINK_PRESET_ROWS: readonly GeneratedPresetRow[] = ${JSON.stringify(thinkRows, null, 2)};
 
 /** Official preset ids that the declarations cover. */
-export const OFFICIAL_PRESET_IDS = ["standard", "ptc", "minimal", "cordis"] as const;
+export const OFFICIAL_PRESET_IDS = ${JSON.stringify(OFFICIAL_PRESET_IDS)} as const;
 `;
   return { lock, declarations, officialRows, thinkRows, generated };
 }
@@ -131,10 +137,10 @@ async function main() {
       console.error("official preset declarations are stale; run node apps/web/scripts/generate-preset-declarations.mjs");
       process.exit(1);
     }
-    console.log(`official preset declarations: 4 documents, ${Object.values(officialRows).reduce((count, rows) => count + rows.length, 0)} declaration rows and ${thinkRows.length} Think rows match ${lock.tag} (${lock.commit.slice(0, 12)})`);
+    console.log(`official preset declarations: ${OFFICIAL_PRESET_IDS.length} documents, ${Object.values(officialRows).reduce((count, rows) => count + rows.length, 0)} declaration rows and ${thinkRows.length} Think rows match ${lock.tag} (${lock.commit.slice(0, 12)})`);
   } else {
     await writeFile(target, generated);
-    console.log(`official preset declarations: wrote 4 documents, ${Object.values(officialRows).reduce((count, rows) => count + rows.length, 0)} declaration rows and ${thinkRows.length} Think rows from ${lock.tag}`);
+    console.log(`official preset declarations: wrote ${OFFICIAL_PRESET_IDS.length} documents, ${Object.values(officialRows).reduce((count, rows) => count + rows.length, 0)} declaration rows and ${thinkRows.length} Think rows from ${lock.tag}`);
   }
 }
 

@@ -75,14 +75,23 @@ if (live.ok) {
   assert.ok("readOnlyReason" in live.value[0], "upstream/required rows stay read-only");
   assert.ok("readOnlyReason" in live.value[2], "a client row without an L1 pack is read-only, not switchable");
 }
-const bundles = await remotes.manager.listBundles();
+const bundles = await remotes.manager.listBundles({});
 assert.equal(bundles.ok, true);
 if (!bundles.ok) throw new Error("bundles read failed");
+const names = [OFFICIAL_BUNDLE_CATALOG[0]!.name, GATEWAY_CLIENT_MODULE, GATEWAY_CLIENT_MODULE, "@unknown/absent"];
+assert.deepEqual(await remotes.manager.listBundles({ names }), {
+  ok: true, value: bundles.value.filter(bundle => names.includes(bundle.name)),
+}, "filtered reads preserve full listing records and order, omitting duplicate and absent names");
+assert.deepEqual(await remotes.manager.listBundles({ names: [] }), { ok: true, value: [] });
 assert.ok(bundles.value.some(bundle => bundle.name === "@dshfast/client-gateway-provider" && bundle.optional === true && bundle.readOnlyReason === undefined), "the gateway-provider L1 pack exposes a manageable client bundle");
 assert.ok(bundles.value.some(bundle => bundle.name === "@dshfast/cloudflare-think-fetch" && bundle.optional === true && bundle.readOnlyReason === undefined));
 assert.equal(bundles.value.some(bundle => bundle.name === "@dshfast/client-commands" && bundle.optional), false, "required client shell rows are never optional bundles");
 assert.equal(bundles.value.some(bundle => bundle.name === "@dshfast/cloudflare-worker-http"), false, "read-only Worker packages are not synthetic bundles");
-assert.equal(bundles.value.filter(bundle => bundle.official).length, 24, "the full pinned optional/on-demand discovery catalog is represented");
+const officialNames = bundles.value.filter(bundle => bundle.official).map(bundle => bundle.name);
+assert.deepEqual(officialNames, OFFICIAL_BUNDLE_CATALOG.map(bundle => bundle.name));
+assert.ok(officialNames.includes("@deepseek-ai/dsh-client-ui-exec-host"));
+assert.ok(!officialNames.includes("@deepseek-ai/dsh-client-ui-environment"));
+assert.ok(!officialNames.includes("@deepseek-ai/dsh-deepseek-chat-import"), "Web mounts the import plugin outside the bundle catalog");
 for (const expected of OFFICIAL_BUNDLE_CATALOG) {
   const bundle = bundles.value.find(candidate => candidate.name === expected.name)!;
   assert.equal(bundle.official, true);

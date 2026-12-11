@@ -2,7 +2,7 @@
 
 [中文](README.zh.md) | English
 
-This package retains the complete browser source and locale resources of the pinned official `@deepseek-ai/dsh-client-ui-workspace`, read from `.submodules/deepseek-harness/packages/client/ui-workspace` at commit `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`. See [LICENSE](./LICENSE) for the MIT license. The official original remains visible and disabled in composition inventory; this package takes its place through `replaces`. The application entry contains no feature implementation.
+This package retains the complete browser source and locale resources of the pinned official `@deepseek-ai/dsh-client-ui-workspace`, read from `.submodules/deepseek-harness/packages/client/ui-workspace` at commit `741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`. See [LICENSE](./LICENSE) for the MIT license. The official original remains visible and disabled in composition inventory; this package takes its place through `replaces`. The application entry contains no feature implementation.
 
 The session home picker and the reusable `workspace.picker` factory share the site-account check. Signing out withdraws the picker and pending creation checks access again before returning a workspace.
 

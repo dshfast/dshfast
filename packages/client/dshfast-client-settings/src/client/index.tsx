@@ -46,8 +46,8 @@ export function apply(ctx: Context): void {
   });
   // The official plugin's whileServed hides absent namespaces. The documented
   // slot priority keeps the same exported row visible, read-only, and localized.
-  ctx.effect(() => ctx.slots.inject("settings.general.item", () => ctx.slots.register({
-    name: "settings.general.item", id: "session-log-deepseek", order: 90,
+  ctx.effect(() => ctx.slots.inject("settings.general.group.data.item", () => ctx.slots.register({
+    name: "settings.general.group.data.item", id: "session-log-deepseek", order: 90,
     priority: -1, locale: NS, inject: face,
   }, UnavailableUploadRow)), "settings availability: official disabled upload row");
 }

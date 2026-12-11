@@ -45,15 +45,14 @@ export class WorkerSystemPrompt {
    */
   constructor(options: WorkerPromptOptions) {
     this.ctx = new Context();
-    this.registry = new SystemPrompt(this.ctx as never, {
+    this.registry = new SystemPrompt(this.ctx, SystemPrompt.Config({
       includeHarnessIdentity: true,
       // Runtime context is contributed as durable context in official dsh; this
       // Workers runtime renders the same facts as a prompt section for now.
       includeRuntimeContext: false,
       personaPrefix: options.personaPrefix,
       personaSuffix: options.personaSuffix ?? "",
-      toolOrder: undefined,
-    } as never);
+    }));
   }
 
   /**

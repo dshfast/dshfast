@@ -1,5 +1,7 @@
 /** Real unchanged official composer, Lexical facade and selector bridge. */
 import React, { useEffect, useMemo } from "react";
+import { useDocumentPortal } from "./document-portal.ts";
+import { isMobileDevice } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import { Context } from "@deepseek-ai/cordis";
 import { createSnapshotStore } from "@deepseek-ai/dsh-client-store";
 import { bindSnapshotSelector } from "@deepseek-ai/dsh-client-ui-renderer/src/client/bind.ts";
@@ -37,6 +39,8 @@ export function ComposerRuntimeFixture({ locale }: { locale: "en" | "zh" }) {
     ...setup.hooks, t, sessionId: "composer-runtime", variant: "composer", occurrence: "main", registerFileIntake: setup.fileIntake, keyboard: setup.input,
     inputActions: setup.input.actions, useAccess: () => true, resolveDraftAttachments: () => [],
     useProjection: (_key: string, select?: (value: undefined) => unknown) => select ? select(undefined) : undefined,
+    useMobile: isMobileDevice, useDocumentPortal,
+    renderSlotChain: (_slot: string, _owner: unknown, options: { fallback: React.ReactNode }) => options.fallback,
     renderSlot: () => null, toggleCommandMenu: () => {},
   } as any} /></section>;
 }

@@ -23,14 +23,18 @@ const copy = {
   thinkName: "Cloudflare Think", thinkDescription: "fixed composition", unavailableReason: "host runtime unavailable", unavailableBadge: "Unavailable",
   readUnavailable: "no official declaration", selectUnavailable: "fixed runtime", creatorUnavailable: "no Cordis Host runner",
 };
-const presets = createFixedAgentPresets(() => copy);
+const missingSession = { ok: false as const, error: { code: "session/not-found", message: "No such session" } };
+const presets = createFixedAgentPresets(() => copy, async sessionId =>
+  sessionId === "owned" ? { ok: true, value: {} } : missingSession);
+assert.deepEqual(await presets.composed("owned"), { ok: true, value: "dshfast-think" });
+assert.equal(await presets.composed("missing"), missingSession);
 const roster = (await presets.list()).value.presets;
 assert.deepEqual(roster.map(({ id, isDefault }) => ({ id, isDefault })), [
-  { id: "standard", isDefault: false }, { id: "ptc", isDefault: false },
+  { id: "standard", isDefault: false }, { id: "chat", isDefault: false }, { id: "ptc", isDefault: false },
   { id: "minimal", isDefault: false }, { id: "cordis", isDefault: false },
   { id: "dshfast-think", isDefault: true },
 ]);
-for (const id of ["standard", "ptc", "minimal", "cordis"]) {
+for (const id of ["standard", "chat", "ptc", "minimal", "cordis"]) {
   const row = roster.find(candidate => candidate.id === id)!;
   assert.equal(row.name, undefined, `${id} keeps official display resolution`);
   assert.equal(row.unavailable, "host runtime unavailable");
@@ -51,8 +55,8 @@ assert.equal(thinkRow.broken, undefined);
 const thinkRead = await presets.read("dshfast-think");
 assert.equal(thinkRead.ok, false);
 assert.equal(!thinkRead.ok && thinkRead.error.code, "agent-preset/unavailable");
-for (const id of ["standard", "dshfast-think"]) {
-  const refused = await presets.select(id);
+for (const id of ["standard", "chat", "dshfast-think"]) {
+  const refused = await presets.select("owned", id);
   assert.equal(refused.ok, false);
   assert.equal(!refused.ok && refused.error.code, "agent-preset/unavailable");
 }

@@ -2,6 +2,8 @@
 import React, { useMemo } from "react";
 import { AccountSection } from "@deepseek-ai/dsh-client-ui-settings-account/src/client/AccountSection.tsx";
 import { AccountSection as ForkAccountSection } from "@dshfast/client-settings-account/client";
+import { AccountNotices } from "@deepseek-ai/dsh-client-ui-settings-account/src/client/AccountNotices.tsx";
+import { AccountNotices as ForkAccountNotices } from "@dshfast/client-settings-account/src/client/AccountNotices.tsx";
 import { AccountMenu } from "@deepseek-ai/dsh-client-ui-settings-account/src/client/AccountMenu.tsx";
 import { AccountMenu as ForkAccountMenu } from "@dshfast/client-settings-account/src/client/AccountMenu.tsx";
 import { AccountNotifications, type AccountNotificationsProps } from "@deepseek-ai/dsh-client-ui-account-notifications/src/client/AccountNotifications.tsx";
@@ -51,8 +53,12 @@ export function AccountFixture({ locale, adapted, state }: { locale: "en" | "zh"
     (window as any).__ACCOUNT_PARITY__ = { calls, copy: accountCopy[locale], registered: adaptedEntry !== undefined, registeredLocale: adaptedEntry?.options.locale };
     return { props, adaptedEntry, snapshot, reason: billingUnavailableReason(locale) };
   }, [locale]);
+  const Notices = adapted ? ForkAccountNotices : AccountNotices;
   const Menu = adapted ? ForkAccountMenu : AccountMenu;
-  if (state === "menu") return <section style={{ position: "absolute", left: 32, bottom: 48, width: 250 }}><Menu {...setup.props} /></section>;
+  if (state === "menu") return <section style={{ position: "absolute", left: 32, bottom: 48, width: 250 }}>
+    <Notices {...setup.props} />
+    <Menu {...setup.props} />
+  </section>;
   const Adapted = setup.adaptedEntry.component;
   const referenceProps = { ...setup.props, useAccount: (selector: any) => selector({ ...setup.snapshot, details: { ...setup.snapshot.details, balance: { status: "failed" } } }), t: (key: string) => key === "balanceUnavailable" ? setup.reason : setup.props.t(key) };
   return <section className="permission-fixture">{adapted ? <Adapted {...setup.adaptedEntry.inject()} t={setup.adaptedEntry.options.locale === "settings.account" ? setup.props.t : undefined} /> : <fieldset className="dsh-account-billing-unavailable" disabled aria-disabled="true" title={setup.reason}><AccountSection {...referenceProps as any} /></fieldset>}</section>;

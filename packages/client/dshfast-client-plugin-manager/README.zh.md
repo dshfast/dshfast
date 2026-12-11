@@ -2,7 +2,7 @@
 
 中文 | [English](README.md)
 
-锁定官方 `@deepseek-ai/dsh-client-ui-plugin-manager` 的完整标记 fork，来源为 `.submodules/deepseek-harness/packages/client/ui-plugin-manager`，commit `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`，MIT。完整 `src/`、`locale/` 与许可证保留；包根和 `/client` 仅导出浏览器入口，原 Host registry-probe 源码不导出、不加载、不启动。
+锁定官方 `@deepseek-ai/dsh-client-ui-plugin-manager` 的完整标记 fork，来源为 `.submodules/deepseek-harness/packages/client/ui-plugin-manager`，commit `741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`，MIT。完整 `src/`、`locale/` 与许可证保留；包根和 `/client` 仅导出浏览器入口，原 Host registry-probe 源码不导出、不加载、不启动。
 
 官方插件已经直接挂载验证。列表 `PackageCard` 与 `packageStatus` 是内部实现，现有导出组件和 slots 不能单独替换列表状态胶囊与错误行，因此按官方复用协议 fork，而不是复制片段或用 CSS 隐藏错误。原页面结构、图标、配置、导航、安装流程、控制器、错误处理、全部 CSS 均保留。八种语言的官方词典统一使用小写简称 `dsh`。
 

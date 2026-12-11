@@ -34,7 +34,7 @@
         "@deepseek-ai/dsh-client-web/src/boot-page.ts",
         "@deepseek-ai/dsh-client-web/src/mount.ts"
       ],
-      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8"
+      "sourceReviewCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90"
     },
     "boot": {
       "kind": "browser-support"

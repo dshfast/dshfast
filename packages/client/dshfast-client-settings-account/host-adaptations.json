@@ -1,5 +1,5 @@
 {
-  "upstreamCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+  "upstreamCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
   "additions": [
     "src/client/entry.ts",
     "src/client/AccountAvailability.module.css",

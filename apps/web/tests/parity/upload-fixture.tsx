@@ -1,5 +1,7 @@
 /** Unchanged official intake components and background uploader over a controlled Host. */
 import React, { useEffect, useMemo, useState } from "react";
+import { useDocumentPortal } from "./document-portal.ts";
+import { isMobileDevice } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import { Context } from "@deepseek-ai/cordis";
 import { apply as fileUploadApply } from "@deepseek-ai/dsh-client-file-upload/client";
 import { createWebConnectionRpc } from "@deepseek-ai/dsh-client-connection/src/client/rpc.ts";
@@ -50,13 +52,15 @@ export function UploadFixture({ locale }: { locale: "en" | "zh" }) {
     sessionId: "session-one", variant: "hero", occurrence: "main", registerFileIntake: setup.fileIntake, t, keyboard: setup.keyboard,
     useInput: (select: any) => select(input), inputActions: { pruneAttachments: () => {} },
     useSession: (select: any) => select({ promptError: null, running: false, subagent: null, removed: false, pendingSubmissions: [] }),
+    useMobile: isMobileDevice, useDocumentPortal,
+    renderSlotChain: (_slot: string, _owner: unknown, options: { fallback: React.ReactNode }) => options.fallback,
     useAccess: () => true, useBusyEnter: (select: any) => select("queue"),
     useFileUploads: (select: any) => select({}), useNotices: (select: any) => select(null),
     useLexicon: () => undefined, useMenuLauncher: (select: any) => select(null), useStopShortcut: (select: any) => select([]),
     useProjection: (key: string, select?: any) => { const value = key === "imageLimits" ? limits : undefined; return select ? select(value) : value; },
     addFiles: setup.fixtures.addFiles, resolveDraftAttachments: () => [], toggleCommandMenu: () => {},
     renderSlot: (slot: string, owner: any) => slot === "conversation.input.attachments"
-      ? <ComposerAttachments {...owner} t={t as never} readFileDrag={() => undefined} /> : null,
+      ? <ComposerAttachments {...owner} useDocumentPortal={useDocumentPortal} t={t as never} readFileDrag={() => undefined} /> : null,
   };
   return <section style={{ width: 760, margin: "120px auto" }}><InputBar {...props} /></section>;
 }

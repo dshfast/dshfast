@@ -2,13 +2,19 @@
 
 [中文](completion-status.zh.md) | English
 
-This document describes the implementation before the rename. Package names and source paths use the current spelling. Deployment IDs, test results and hashes refer to the builds checked at the time.
+This page records the current implementation and dated verification results. Historical entries use the current package and path names. Build identifiers and results refer to the original checks. All times are Beijing time.
 
-This page describes the pinned source and the limits of its plugins. Deployment and acceptance records were added after the checks took place. Each result applies to the dated build it identifies. All times are Beijing time.
+The working tree pins `dsh-v0.3.0-alpha.1` (`741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`). The Worker uses the new SessionData contract. The Web app updates presets, model settings and plugin management. See the [current comparison](official-differences.md#v030-alpha1-upgrade) and [previous comparison](official-differences.md#alpha4-upgrade).
 
-The working tree pins `dsh-v0.2.3-alpha.4` (`da0d9842537f4ce472691d53ad9467eaa5a0b0a8`). The source review covers the changed upstream packages, all 16 fork sources and the declared source entries, including React 19.3.1, `/client` subpath restructuring, `remote.models`, `ui-session-status` and the unified `PluginsSettingsLink` navigation. [0.2.3-alpha.4 upgrade comparison](official-differences.md#alpha4-upgrade) · [RC5 upgrade comparison](official-differences.md#rc5-upgrade)
+## Local verification on 2026-12-12
 
-This reconstructed revision includes subsequent fixes. Its commit date identifies the upstream adaptation. Later Staging deployments and their acceptance results are archived separately under their actual execution dates.
+The Web production build passed repository checks using Node 26.13.0 and pnpm 12.16.1. Strict type checks covered 490 Client and 137 Worker/Think files. All 17 deployable JavaScript modules passed the syntax check. The Web profile covers 79 official packages through 66 direct activations and 13 tracked replacements.
+
+The local Worker ran with D1, R2 and SQLite-backed Durable Objects using the local runtime’s compatibility date of `2026-10-30`. Chromium verified English and Chinese session recovery, permission changes, plugin management and all five official preset declarations. The preset menu showed six entries with Coding Tools on and four with it off. Only Cloudflare Think was available for execution.
+
+All 23 browser suites listed in `acceptance:parity` passed when run separately. They included 84 plugin manager cases and 34 exact screenshot comparisons across ten Session menu and Files toolbar cases. A separate sidebar comparison passed in twelve layouts, themes and language combinations.
+
+The account launcher passed in eight languages. Anonymous sidebar checks covered 30 cases without private requests or WebSocket connections. The browser checks loaded the TypeScript grammar in the official CodeMirror preview, confirmed it ignored typing and exercised PDF and spreadsheet rendering. Authentication, global settings, SaaS, SEO and offline analytics checks passed. No deployment or live model call was part of this verification.
 
 ## Historical rc.4 Staging deployments
 
@@ -32,15 +38,15 @@ The local Workers build passed acceptance for the sign-in dialog, account launch
 
 The base provides the workbench and its localized homepage. Plans and checkout are available in the Waffo Pancake workbench panel. Deployment observations below describe the builds tested at the time.
 
-The only official source is `.submodules/deepseek-harness`, pinned to `dsh-v0.2.3-alpha.4`, commit `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`. App entries only boot and dispatch generated compositions; product capabilities live in plugins.
+The only official source is `.submodules/deepseek-harness`, pinned to `dsh-v0.3.0-alpha.1`, commit `741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`. App entries only boot and dispatch generated compositions; product capabilities live in plugins.
 
 | Current declaration scope | Count and meaning |
 | --- | --- |
 | Owned runtime components | 87: Client 48, Worker 32, Think 7. This includes enabled, disabled and explicitly unavailable declarations, not 87 available features. |
 | Owned reuse decisions | 16 forks (Client 13, Worker 3), 12 compatibility seams and 59 custom plugins, counted by `dshfast.reuse.mode`. Seams are not forks. |
 | Owned origin classification | 16 `origin: fork` and 71 `origin: custom`; the latter comprises 12 seams and 59 custom plugins. Origin and reuse mode are distinct dimensions. |
-| Official Client declarations | 113: 73 declared enabled and 40 declared disabled. These include API, service and UI plugins, not 73 UI pages. Disabled rows remain inventory without runtime module resolvers. |
-| Official Client replacements | 13 enabled owned forks replace official originals through `replaces`; originals remain disabled. These forks are separate from the 73 enabled official rows. |
+| Official Client declarations | Of 118 official entries, 74 are enabled and 44 are disabled. These cover API, service and UI plugins. Disabled entries have no runtime module resolver. |
+| Official Client replacements | 13 enabled owned forks replace official originals through `replaces`; originals remain disabled. These forks are separate from the 74 enabled official rows. |
 | Display groups | 21 logical bundles cover all 87 owned components. Grouping neither selects production members nor implies dynamic installation support. |
 | Browser support libraries | `client-core`, `client-session-host`, `client-saas-ui` and `client-browser-compat` live under `packages/boot` with `browser-support` metadata. They provide startup, transport, shared UI components and browser compatibility support; they do not independently deliver product features and are not part of the 87 runtime plugins. |
 
@@ -59,7 +65,7 @@ Schedule now uses the complete marked `@dshfast/client-schedule` fork, rather th
 | Sessions, models and permissions | Official conversation UI connects to Workers/Think; model and effort persist; Gateway and BYOK routes are separate; server checks enforce permissions, approvals and storage isolation. | Think is not the complete official Agent executor. Inference, billing, recovery and historical evidence require their own test and deployment scope; sidebar acceptance does not establish them. |
 | Session header actions | Unchanged official Markdown copy, ZIP download and feedback menu; a Worker seam adapts owner-scoped saved events and admitted attachments. Native-open entry remains visible. | RC4 places Open in app in the Session header and row context menus. Local application launch and feedback submission remain unavailable. ZIP requires a valid official lifecycle snapshot; unsupported legacy logs fail explicitly. No native events or descendants are invented. |
 | Workspaces and files | Persistent logical directories, workspace isolation, ordinary uploads and official browser preview. | No native process filesystem. Image processing, Agent PDF/Office understanding and PTY/terminal execution retain explicit gaps. |
-| Automation and presets | Durable scheduling and the official task UI; four official preset declarations are readable, with Cloudflare Think as the actual default composition. | Official Standard/PTC/Minimal/Cordis execution is not integrated. Readable declarations do not imply executable presets. Anonymous task browsing does not read private tasks. |
+| Automation and presets | Durable scheduling and the official task UI; five official preset declarations are readable, with Cloudflare Think as the actual default composition. | Official Standard/Chat/PTC/Minimal/Cordis execution is not integrated. Readable declarations do not imply executable presets. Anonymous task browsing does not read private tasks. |
 | Subagents | `cloudflare:think:subagent` remains a declaration and compatibility export with `availability: unavailable`. | No `delegate_task` is registered and execution refuses. Neither the component count nor the compatibility export establishes subagent support. |
 
 The 14 SaaS capabilities added 28 runtime components included in the 00:49 Staging deployment on 2026-11-18 (Beijing time). External vendors default off. [SaaS plugin guide](saas-plugins.md)

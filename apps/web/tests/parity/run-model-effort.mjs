@@ -26,23 +26,23 @@ try {
   for(const locale of ["en","zh"]){
     for (const state of ["team-unavailable", "team-addressed-child", "team-listed-child", "team-supported"]) {
       const fixture = await open(locale, "adapted", state);
-      const toggle = await fixture.page.$('[role="switch"]');
+      const summary = await fixture.page.$('[data-model-menu-pane="agent-team"]');
+      assert.equal(await fixture.page.$('[role="switch"]'), null, 'the root menu only presents the Team summary');
       if (state.endsWith("child")) {
-        assert.equal(toggle, null, state);
+        assert.equal(summary, null, state);
       } else {
-        assert.ok(toggle, state);
+        assert.ok(summary, state);
+        await summary.click();
+        const toggle = await fixture.page.waitForSelector('[role="switch"]', { visible: true });
         assert.equal(await toggle.evaluate(button => button.disabled), state === "team-unavailable");
         if (state === "team-supported") {
           await toggle.click();
           assert.deepEqual(await fixture.page.evaluate(() => window.__EFFORT_PARITY__.calls), [true]);
         } else {
-          const info = await toggle.evaluateHandle(button => button.parentElement.querySelector('button:not([role="switch"])'));
-          await info.asElement().focus();
-          await fixture.page.keyboard.press("Enter");
-          await fixture.page.waitForSelector('[role="tooltip"]');
-          const tooltip = await fixture.page.$eval('[role="tooltip"]', element => element.textContent);
+          const description = await toggle.evaluate(button =>
+            document.getElementById(button.getAttribute('aria-describedby'))?.textContent ?? '');
           const reason = locale === "zh" ? "当前部署不支持智能体团队。" : "Agent Teams are unavailable on this deployment.";
-          assert.ok(tooltip.endsWith(reason) && tooltip.length > reason.length, "official explanation and localized Host availability");
+          assert.ok(description.endsWith(reason) && description.length > reason.length, "official explanation and localized Host availability");
           await fixture.page.screenshot({ path: resolve(output, `model-${locale}-team-unavailable.png`), captureBeyondViewport: false });
           assert.deepEqual(await fixture.page.evaluate(() => window.__EFFORT_PARITY__.calls), []);
         }

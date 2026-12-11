@@ -12,4 +12,6 @@
 通用设置版本行在官方当前版本后追加 pinned 上游 release 的 `DeepSeek Harness` 名称与 tag。应用版本从 `apps/web/package.json` 读取；上游仓库 URL 与 encode 后的 release URL 在构建时从 `dsh-source.lock.json` 的 `repository`（去 `.git`）和 `tag` 派生并注入。`DeepSeek Harness` 链接仓库，tag 链接 pinned `/releases/tag/<tag>`；原生锚点使用 `target="_blank" rel="noopener noreferrer"` 与 focus-visible 样式。组件内不写版本/URL 常量，不做 latest 追踪，pin 升级后自动更新；窄屏自然换行。
 ## 匿名面板扩展（可选字段）
 
-`SettingsPanel` 现在导出（`src/client/SettingsRoot.tsx`，另经 `./client` 再导出），并给 `SettingsSectionRow` 增加三个可选字段：`disabled`、`disabledReason`、`icon`。官方 section 注册不设置它们，因此登录态导航单元格的属性、样式与激活路径完全不变；投影逻辑抽到 `src/client/panel-rows.ts` 并由 `tests/panel-rows.test.ts` 覆盖（缺省/false/仅 reason 均回到官方行为）。匿名账号入口用这三个字段渲染「其余 4 个分区可见但禁用 + hover 原因」；这是使用方行为，不属于本 fork 的默认渲染路径。
+`./client` 导出 `SettingsPanel`。匿名账号入口为账号、通用、模型和智能体预设提供图标，四个分区均可切换。面板支持通过可选的 `disabled` 和 `disabledReason` 字段禁用单个导航项。`tests/panel-rows.test.ts` 验证默认行为和本地化禁用原因。
+
+如果新分区注册到当前分区之前，面板会保持打开时的分区。用户显式选择的分区优先。若目标分区不存在，面板会显示首个可用分区。

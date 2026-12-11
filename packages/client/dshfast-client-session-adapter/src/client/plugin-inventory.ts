@@ -1,6 +1,6 @@
 /** Persistent, owner-scoped management over the real bundled composition inventory. */
 import type { StaticPluginInspection } from "@dshfast/plugin-loader-static";
-import type { BundleInfo, ChangeResult, PluginInfo } from "@deepseek-ai/dsh-plugin-manager/types";
+import type { BundleInfo, ChangeResult, ListBundlesOptions, PluginInfo } from "@deepseek-ai/dsh-plugin-manager/types";
 import type { PluginInventorySnapshot } from "@deepseek-ai/dsh-api-remotes/client";
 import { isManageableClientModule, isManageableModule, isManageableThinkModule, GATEWAY_BUNDLE_NAME, GATEWAY_CLIENT_MODULE, GATEWAY_THINK_MODULE, GATEWAY_BUNDLE_MEMBERS, isGatewayModule } from "../../../../boot/dshfast-plugin-management/src/index.ts";
 import { fixedAgentPresetCopy } from "../../../../boot/dshfast-agent-presets/src/availability.ts";
@@ -177,9 +177,10 @@ export function createPluginInventoryRemotes(options: PluginInventoryOptions) {
     return { client, worker, control };
   };
   /** Visibility comes from the full composition; management is an independent policy. */
-  const bundles = async (): Promise<readonly DeploymentBundleInfo[]> => {
+  const bundles = async ({ names }: ListBundlesOptions = {}): Promise<readonly DeploymentBundleInfo[]> => {
+    const only = names === undefined ? undefined : new Set(names);
     const control = authenticated() ? (await allRows()).control : { overrides: {} } as ControlState;
-    const result: DeploymentBundleInfo[] = OWNED_PLUGIN_BUNDLES.map(bundle => {
+    const result: DeploymentBundleInfo[] = OWNED_PLUGIN_BUNDLES.filter(bundle => only === undefined || only.has(bundle.name)).map(bundle => {
       const optional = bundle.management === "optional";
       const selectionName = bundle.name === GATEWAY_BUNDLE_NAME ? GATEWAY_THINK_MODULE : bundle.name;
       const override = optional ? control.overrides[selectionName] : undefined;
@@ -205,6 +206,7 @@ export function createPluginInventoryRemotes(options: PluginInventoryOptions) {
       };
     });
     for (const bundle of OFFICIAL_BUNDLE_CATALOG) {
+      if (only !== undefined && !only.has(bundle.name)) continue;
       result.push({
         name: bundle.name, official: true, meta: bundle.meta,
         availability: "missing", enabled: false, installed: false,
@@ -323,7 +325,7 @@ export function createPluginInventoryRemotes(options: PluginInventoryOptions) {
     },
     manager: {
       listPlugins: async () => { try { return { ok: true as const, value: await plugins() }; } catch (error) { return unavailable("plugin-manager/inventory-unavailable", error instanceof Error ? error.message : "Inventory is unavailable."); } },
-      listBundles: async () => { try { return { ok: true as const, value: await bundles() }; } catch (error) { return unavailable("plugin-manager/inventory-unavailable", error instanceof Error ? error.message : "Inventory is unavailable."); } },
+      listBundles: async (options?: ListBundlesOptions) => { try { return { ok: true as const, value: await bundles(options) }; } catch (error) { return unavailable("plugin-manager/inventory-unavailable", error instanceof Error ? error.message : "Inventory is unavailable."); } },
       registries: async () => unavailable("plugin-manager/unsupported", copy().install),
       readBundleDetail: async () => ({ ok: true as const, value: { status: "none" as const } }),
       setBundleEnabled: async (name: string, enabled: boolean) => await setEnabled(name, enabled),

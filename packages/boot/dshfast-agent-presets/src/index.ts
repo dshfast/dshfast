@@ -9,7 +9,7 @@
 export const FIXED_AGENT_PRESET_ID = "dshfast-think" as const;
 
 /** Official shipped preset ids, in official order. */
-export const OFFICIAL_AGENT_PRESET_IDS = ["standard", "ptc", "minimal", "cordis"] as const;
+export const OFFICIAL_AGENT_PRESET_IDS = ["standard", "chat", "ptc", "minimal", "cordis"] as const;
 
 /** One official shipped preset id. */
 export type OfficialAgentPresetId = typeof OFFICIAL_AGENT_PRESET_IDS[number];

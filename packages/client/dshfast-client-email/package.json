@@ -48,7 +48,7 @@
       "sourceEntries": [
         "@deepseek-ai/dsh-client-ui-primitives/src/client/settings-form/fields.module.css"
       ],
-      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "sourceReviewCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "gaps": [
         "User-requested local email capability adds configuration readiness inside the existing plugin detail configuration seat. The pinned official UI has no local email service surface; the official detail layout and controls remain in use."
       ]

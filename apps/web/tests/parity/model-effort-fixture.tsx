@@ -1,3 +1,4 @@
+import { useDocumentPortal } from "./document-portal.ts";
 /** Compare the pinned selector and its capability-only fork under the same catalog. */
 import React, { useMemo } from "react";
 import { createSnapshotStore } from "@deepseek-ai/dsh-client-store";
@@ -31,7 +32,7 @@ function teamSlot(locale: "en" | "zh", state: string, calls: unknown[]) {
   return (slot: string, owner: any, options: any) => {
     if (slot !== name && slot !== paneName) return options?.fallback ?? null;
     const entries = ctx.slots.entriesOfSlot(slot as never);
-    const entry = slot === paneName ? entries.find(e => e.options.key === options?.only) : entries[0];
+    const entry = slot === paneName ? entries.find(e => e.options.key === options?.entryKey) : entries[0];
     if (entry === undefined) throw Error(`Expected Agent Teams registration for ${slot}`);
     const Row = entry.component as React.ComponentType<any>;
     return <Row {...entry.inject?.("fixture" as never)} {...owner} sessionId="fixture"
@@ -60,7 +61,7 @@ export function ModelEffortFixture({ locale, adapted, state }: { locale: "en" | 
   return <section style={{ paddingTop: 500, margin: "0 auto", width: 640 }}><Component available locked={false}
     directory={setup.directory} load={() => {}}
     useMobile={() => false}
-    useDocumentPortal={() => ({ children }: { children: React.ReactNode }) => <>{children}</>}
+    useDocumentPortal={useDocumentPortal}
     t={((key: string, values: Record<string, unknown> = {}) => String((copy[locale] as any)[key]).replace(/\{([^}]+)\}/g, (_, name) => String(values[name] ?? ""))) as never}
     resolveText={(text: any) => typeof text === "string" ? text : text[locale] ?? text.en}
     renderSlot={setup.renderSlot as never}

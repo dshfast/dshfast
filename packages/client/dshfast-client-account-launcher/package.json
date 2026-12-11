@@ -12,10 +12,8 @@
       "platform": "web",
       "inject": [
         "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-ui-primitives",
-        "@dshfast/client-plugin-manager",
         "@dshfast/client-settings-account",
         "@deepseek-ai/dsh-client-ui-theme",
         "@deepseek-ai/dsh-client-ui-sidebar",
@@ -48,8 +46,6 @@
         "@deepseek-ai/dsh-client-shortcuts",
         "@deepseek-ai/dsh-client-store",
         "@deepseek-ai/dsh-client-ui-sidebar-right",
-        "@deepseek-ai/dsh-client-ui-layout",
-        "@deepseek-ai/dsh-client-ui-plugin-manager",
         "@deepseek-ai/dsh-agent-preset-registry"
       ],
       "sourceEntries": [
@@ -81,23 +77,23 @@
         "@deepseek-ai/dsh-client-ui-conversation/src/submission-settings.ts",
         "@deepseek-ai/dsh-client-ui-settings-account/src/client/AccountSection.module.css"
       ],
-      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "sourceReviewCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "reason": "The official account and settings plugins register behind private Host access gates, which remain intact. This custom plugin supplies only the anonymous sidebar entry and composes exported official rows and our marked settings shell. AccountSection has no official contract to render full account content for a genuine signed-out snapshot: it returns a placeholder first. A complete marked @dshfast/client-settings-account fork adds an explicit full-unavailable Host presentation option while retaining official markup, CSS and dictionaries. This launcher uses its stable /client export with signed-out state, no attempt and no private details. Platform actions remain disabled; the separate DshFast account row below alone requests local authentication through the official Button. No private permission or synthetic identity is introduced. Anonymous Models now uses the existing marked Models fork stable export with a read-only public-declarations Host contract and local-only operations, rather than a handwritten catalog. Public schema and defaults are shared with the Worker through a platform-neutral data library. Unknown owner credentials and Gateway availability remain unknown; Add provider and a lower sign-in action request local authentication.",
       "gaps": [
         "Anonymous launcher structure mirrors the official AccountMenu signed-out branch and is hand-written, not forked; re-review on pin upgrades.",
         "The feedback disabled reason ('available after sign-in') is authored here in eight languages because the official settings.account dictionary has no such key; the official feedback external form is not linked while anonymous.",
-        "The anonymous settings slot graph is access-gated, so official row registrations (their inject faces and stores) are unreachable while anonymous; the policy-driven rows use the official TranscriptViewPolicy / ComposerSubmissionPolicy / PerformanceUsagePolicy classes over the same official configForms entries (ui-chat / ui-conversation) and official schemas, per the Architect-approved route. No invented interaction or storage format.",
+        "The sidebar settings shell requires settings/describe. The public SettingsSectionView factory can register sections and General groups before sign-in. The anonymous launcher leaves those registrations unchanged and uses the official TranscriptViewPolicy, ComposerSubmissionPolicy and PerformanceUsagePolicy classes with the ui-chat and ui-conversation configForms schemas.",
         "Nine General rows are usable while anonymous: language/appearance/font through the local settings document; work details, link opening and performance through the official chat form; enter behavior through the official conversation form; developer tools through the shared configForms preference; shortcuts through ctx.shortcuts and the store already registered in shell.overlay, persisting in the official dsh.keybindings.v1 key. Permission and session log stay disabled with the localized reason.",
         "The panel reuses our marked fork's exported SettingsPanel with optional disabled/disabledReason/icon row fields; official sections never set them, so the signed-in shell keeps its previous attributes and activation path (unit-tested projection).",
         "Nav icons come from ui-primitives because the official settings.section.icon slot has no registrants while anonymous; re-review on pin upgrades.",
-        "Long localized section labels keep the official single-line ellipsis behavior (e.g. de/ru/es/ja/pt for Built-in plugins / Agent presets); the truncation is inherited from the official nav cell and is treated as an upstream localization issue, not a local deviation.",
+        "Long localized section labels keep the official single-line ellipsis behavior (e.g. de/ru/es/ja/pt for Agent presets); the truncation is inherited from the official nav cell and is treated as an upstream localization issue, not a local deviation.",
         "The anonymous Account page uses the marked account settings fork full-unavailable Host contract over a genuine signed-out snapshot. Official account identity, balance, bonus and navigation rows remain visible; unavailable Platform actions have no href and are disabled. The separate lower DshFast login region alone requests local authentication. The full anonymous layout is a user-approved extension of the official signed-in layout, documented in ADR-0005 section 21; it is not an upstream anonymous behavior.",
         "The anonymous Models section directly composes the marked official ModelsSection and ProviderEditor over local public declarations. It sets no available/configured owner credential facts, reads no private remotes and refuses all writes. The Gateway card has an explicit signed-out state, not a false disabled-deployment status. A user-approved public-declarations presentation keeps the original cards visible and the original Add button requests sign-in. Its default owner path is unchanged. The public schema/default support library is not an independently active feature."
       ],
       "userApprovedDeviations": [
         {
           "surface": "sidebar.settings anonymous entry and panel",
-          "change": "Adds an anonymous More account menu with a five-section settings panel: all five sections are switchable; General keeps the twelve official rows (nine usable through official policies/forms/services, one read-only version row, two disabled); Account keeps the official signed-out surface and a separate local account addition as specified by the later identity-separation approval; Models/Plugins/Agent presets render read-only content in P12 C-E. Feedback stays disabled and local Sign in is enabled; the official AccountMenu still owns the signed-in state.",
+          "change": "The anonymous More account menu offers Account, General, Models and Agent presets. Plugin management stays in the sidebar as in the official client. Nine of the twelve General rows are editable. The version is read-only. Permission and session log controls stay disabled. Models and Agent presets are read-only. Account keeps a separate local sign-in action. The official AccountMenu owns the signed-in state.",
           "approval": "The user approved the anonymous More menu, complete settings form and five switchable sections on 2026-11-14 (ADR-0005 sections 16-19). The historical four account extras approval (R28) is superseded by the later account identity-separation decision in section 20."
         },
         {
@@ -121,7 +117,6 @@
   "license": "SEE LICENSE IN ../../../LICENSE.md",
   "dependencies": {
     "@dshfast/client-auth-login": "workspace:*",
-    "@dshfast/client-plugin-manager": "workspace:*",
     "@dshfast/client-settings-account": "workspace:*",
     "@dshfast/client-deepseek-provider": "workspace:*",
     "@dshfast/client-gateway-provider": "workspace:*"

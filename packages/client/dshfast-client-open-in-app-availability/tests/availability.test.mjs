@@ -71,7 +71,8 @@ test('disabled Session menu entries follow the real directory slot and yield to 
   const stopRoot = core.register({ name: 'root', children: { [slot]: { kind: 'list', scope: 'session' } } }, () => null);
   const registrations = new Map();
   const locale = createSnapshotStore({ active: 'en' });
-  const sessions = createSnapshotStore({ byId: { s: { cwd: '/workspace' } } });
+  const initial = { byId: { s: { cwd: '/workspace' } }, projectionsBySession: {} };
+  const sessions = createSnapshotStore(initial);
   const context = {
     slots: core, sessions: { list: sessions },
     locale: { ...locale, bind: () => key => (locale.getSnapshot().active === 'zh-CN' ? zh : en)[key] },
@@ -105,6 +106,9 @@ test('disabled Session menu entries follow the real directory slot and yield to 
     }
     apps.set(['vscode']);
     assert.deepEqual(resolve(), [], 'the original provider renders the sole eligible launch action');
+    sessions.set({ byId: { s: {} }, projectionsBySession: { s: { values: { workingDirectory: '/checkout' } } } });
+    assert.deepEqual(resolve(), [], 'a projected working directory does not add a second, disabled action');
+    sessions.set(initial);
     assert.equal(contribution.resolve({ sessionId: 'missing' })[0].disabled, true);
     apps.set([]);
   }

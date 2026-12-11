@@ -1,3 +1,4 @@
+import { useDocumentPortal } from "./document-portal.ts";
 /**
  * Pinned official Plugins page contract guard.
  *
@@ -34,7 +35,7 @@ const entries: any[] = [
   { entryId: "client:original", moduleName: "@deepseek-ai/dsh-client-ui-model-selection", origin: "upstream", enabled: false, fiberPhase: null, unavailableReason: "Read-only replacement" },
   { entryId: "client:gateway-provider", moduleName: "@dshfast/client-gateway-provider", origin: "custom", enabled: true, fiberPhase: "active" },
 ];
-const NO_CONFIG = snapshot({ items: [], bundles: new Set(), rows: new Set() });
+const NO_CONFIG = snapshot({ items: [], bundles: new Set(), rows: new Set(), sections: [] });
 const NO_TABS = snapshot([]);
 const unsupported = async () => ({ ok: false as const, error: { code: "plugin-manager/unsupported", message: "Not available in this Workers deployment.", details: {} } });
 
@@ -150,10 +151,10 @@ function ManagerFixture({ locale, state, adapted }: { locale: "en" | "zh"; adapt
     };
     const manager = remotes === undefined
       ? monitor("pluginManager", {
-        // The official page short-circuits on managementAvailable!==true before
-        // calling these, exactly as the deployed seam does; they stay explicit.
-        listPlugins: async () => ({ ok: true as const, value: [] }),
-        listBundles: async () => ({ ok: true as const, value: [] }),
+        // The manager reads both lists first. A refusal triggers an inventory
+        // check that distinguishes an unavailable Host from a transient error.
+        listPlugins: unsupported,
+        listBundles: unsupported,
         registries: unsupported,
         readBundleDetail: async () => ({ ok: true as const, value: { status: "none" as const } }),
         setBundleEnabled: unsupported,
@@ -207,6 +208,7 @@ function ManagerFixture({ locale, state, adapted }: { locale: "en" | "zh"; adapt
   const observed = useSyncExternalStore(face.hooks.pluginManager.subscribe, face.hooks.pluginManager.getSnapshot);
   const details = useSyncExternalStore(face.hooks.bundleDetails.subscribe, face.hooks.bundleDetails.getSnapshot);
   const props = {
+    useDocumentPortal,
     ...face, createHeaderRef: useAdapted ? createAdaptedHeaderRef : createPluginHeaderRef,
     t: (key: keyof typeof copy.en, values: Record<string, unknown> = {}) => String(copy[locale][key]).replace(/\{([^}]+)\}/g, (_, name) => String(values[name] ?? "")),
     usePluginManager: (select: any) => select(statusOverride === null ? observed : { ...observed, status: statusOverride, packages: [], error: statusOverride === 'error' ? { code: 'plugin-manager/transport', message: 'Count fixture failure' } : null }),

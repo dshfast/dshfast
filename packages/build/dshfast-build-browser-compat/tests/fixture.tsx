@@ -22,6 +22,16 @@ if (new URL(location.href).searchParams.get("surface") === "login") {
   applyLogin(ctx);
   output.disposeLogin = () => ctx.fiber.dispose();
 } else {
+  output.mountSource = async (text: string) => {
+    const { PreviewEditor } = await import("@deepseek-ai/dsh-client-ui-sidebar-documentpreview/src/client/source/editor.ts");
+    const host = document.body.appendChild(document.createElement("section"));
+    const editor = new PreviewEditor(host, {
+      text, path: "example.ts", label: "TypeScript preview", wrap: false, phrases: {},
+      onSelectAll: () => {},
+      onHighlightFailure: () => { host.dataset.highlightFailed = "true"; },
+    });
+    output.disposeSource = () => { editor.destroy(); host.remove(); };
+  };
   const limits = EXCEL_DEFAULTS;
   output.parseWorkbook = (bytes: number[]) => parseExcel(new Uint8Array(bytes), "xlsx", limits, new AbortController().signal);
   output.renderWorkbook = (bytes: number[]) => {

@@ -6,6 +6,9 @@ import { SessionId, SESSION_FORMAT_VERSION } from "@deepseek-ai/dsh-session/type
 import { ClientSessions } from "@deepseek-ai/dsh-api-session-controller/src/client/sessions/service.ts";
 import { SidebarSessionView as OfficialView } from "@deepseek-ai/dsh-client-ui-sidebar-right/src/client/session-view.ts";
 import { SidebarSessionView as AdaptedView } from "../../../../packages/client/dshfast-client-sidebar-right/src/client/session-view.ts";
+import { createSidebarRightController } from "../../../../packages/client/dshfast-client-sidebar-right/src/client/service.ts";
+import { createSidebarRightStore } from "../../../../packages/client/dshfast-client-sidebar-right/src/client/stores.ts";
+import { SidebarRightTabRegistry } from "../../../../packages/client/dshfast-client-sidebar-right/src/client/tab-registry.ts";
 import { SidebarSessionViews } from "../../../../packages/client/dshfast-client-sidebar-right/src/client/session-views.ts";
 
 const pause = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -33,6 +36,49 @@ async function bench() {
   const entered = async (id: string) => { for (let i = 0; i < 50 && !gates.has(id); i++) await pause();check(gates.has(id), "real Session follow did not open");return gates.get(id)!; };
   return { ctx, sessions, ids, gates, entered };
 }
+/** The fullscreen command expands and changes mode in a single, session-scoped history entry. */
+async function verifyFullscreen() {
+  const ctx = new Context();
+  const tabs = new SidebarRightTabRegistry(ctx);
+  tabs.register({ id: "guide", kind: "guide", title: () => "Guide" });
+  let narrow = false;
+  const { controller, adopt, show } = createSidebarRightController(tabs, () => {}, {
+    autoFullscreen: () => narrow,
+    openWithFocus: (_, open) => { open(); },
+    closeWithFocus: (_, __, close) => close(),
+  });
+  const id = SessionId("fullscreen");
+  const store = createSidebarRightStore(() => ({ kind: "guide", title: "Guide" })).create();
+  const release = adopt(id, store);
+  const surface = () => store.getSnapshot().bySession[id]!;
+  try {
+    check(!controller.isFullscreen(), "unmounted sidebar must not claim fullscreen");
+    show(id);
+    store.actions.open(id);
+    controller.enterFullscreen();
+    check(controller.isFullscreen() && surface().layout.mode === "fullscreen", "desktop fullscreen must expand a collapsed pane");
+    const count = surface().history.entries.length;
+    controller.enterFullscreen();
+    check(surface().history.entries.length === count, "repeated fullscreen must not add history");
+    controller._undo();
+    check(!surface().layout.expanded && surface().layout.mode === "push", "one undo must restore the collapsed pane");
+    controller._redo();
+    controller.exitFullscreen();
+    check(surface().layout.expanded && !controller.isFullscreen(), "desktop exit must leave the pane docked");
+    narrow = true;
+    check(controller.isFullscreen(), "the narrow view expands into automatic fullscreen");
+    controller.exitFullscreen();
+    check(!surface().layout.expanded && !controller.isFullscreen(), "automatic fullscreen exit must collapse the pane");
+    controller.enterFullscreen();
+    check(controller.isFullscreen() && surface().layout.mode === "push", "narrow entry must not pin fullscreen on desktop");
+  } finally {
+    show(undefined);
+    release();
+    controller.tabDomain.dispose();
+    await ctx.fiber.dispose();
+  }
+}
+
 async function verify() {
   const messages: string[] = [], previous = console.error;
   console.error = (...args) => { messages.push(args.map(String).join(" ")); };
@@ -77,7 +123,8 @@ async function verify() {
       check(messages.slice(start).some(text => text.startsWith("Sidebar Session opening failed:") && text.includes("is released")), "active reference failure was hidden");
       view.dispose();await b.ctx.fiber.dispose();cases.push({ label: "active-reference-failure", referenceRejected: true, openingErrorPreserved: true });
     }
-    return { ok: true, cases };
+    await verifyFullscreen();
+    return { ok: true, cases, fullscreen: true };
   } finally { console.error = previous; }
 }
 export function SidebarLifecycleFixture() {

@@ -57,7 +57,7 @@
         "@deepseek-ai/dsh-client-ui-layout/src/client/theme-presenter.ts",
         "@deepseek-ai/dsh-client-ui-theme/src/theme-settings.ts"
       ],
-      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "sourceReviewCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "gaps": [
         "User-requested SaaS Waffo Pancake capability adds localized catalog and billing content inside the existing plugin detail configuration seat. The official pin has no corresponding Waffo Pancake surface; the official detail layout, title, sections and controls remain in use."
       ]

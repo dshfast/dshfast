@@ -83,7 +83,7 @@ stream.
 
 - Package: `@deepseek-ai/dsh-api-session-controller`
 - Path: `packages/api/session-controller`
-- Commit: `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`
+- Commit: `741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`
 - License: MIT
 - Official source lives only in `.submodules/deepseek-harness`; this package is a
   Workers-native adaptation.
@@ -276,7 +276,7 @@ If the Agent durably completed, failed, cancelled or paused for approval on the 
 
 Official `directoryPicker/list` and `directoryPicker/createDirectory` use a logical directory table in the same owner SQLite database and the official `DirectoryListing` type. The Host owns absolute-path normalization, breadcrumbs, hidden flags and child paths. Listings return at most 1000 children and accurately mark `truncated`. Existing Workspace paths and ancestors are browsable without a backfill. Creating a directory does not register a sidebar Workspace; selection uses official `workspace/create`. Concurrent duplicate creation returns `directory-picker/exists`; missing parents and invalid paths fail explicitly. `directoryPicker/pick` reports `directory-picker/unavailable` because this runtime has no native OS chooser. These are logical workspace directories, not the host machine filesystem; reuse metadata records the difference.
 
-The fixed Agent composition accepts only `standard`; `session/create` rejects other presets before any write instead of echoing false success.
+The Host uses the fixed `dshfast-think` preset. `session/create` defaults to that preset and rejects any other preset before writing. List, follow and control projections report the same `agentPreset` and set `agentPresetSelectable` to `false`, including for blank Sessions.
 
 ```sh
 node --import ./tests/official-runtime-hook.mjs --experimental-strip-types tests/remote-directories.test.ts

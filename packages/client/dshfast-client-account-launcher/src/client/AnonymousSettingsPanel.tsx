@@ -1,5 +1,5 @@
 /**
- * Anonymous settings panel: the official 800×800 settings shell with the
+ * Anonymous settings panel: the official 824×800 settings shell with the
  * official General rows. Language, appearance and font stay editable through
  * the anonymous local document; account-scoped sections and rows stay visible
  * but disabled with a localized reason; the version row stays readable.
@@ -9,7 +9,7 @@ import type { SiteConfigService } from '@dshfast/client-site-config/client'
 import { useId, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import {
-  IconAgentPresetOutlineMedium, IconDataOutlineMedium, IconPersonalizationOutlineMedium,
+  IconAgentPresetOutlineMedium, IconDataOutlineMedium,
   IconSettingsOutlineMedium, IconUserOutlineMedium, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { SnapshotSelectorHook, Translate } from '@deepseek-ai/dsh-client-ui-slots'
@@ -40,7 +40,6 @@ import type { AccountSnapshot } from '@deepseek-ai/dsh-client-ui-settings-accoun
 import type { ThemeSnapshot } from '@deepseek-ai/dsh-client-ui-theme/src/client/index.ts'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-ui-renderer/src/client/bind.ts'
-import { PluginsSettingsLink } from '@dshfast/client-plugin-manager/src/client/PluginsSettingsLink.tsx'
 import css from './AnonymousSettingsPanel.module.css'
 import { AnonymousAccountSection } from './AnonymousAccountSection.tsx'
 import { AnonymousModelsSection, type AnonymousModelsSectionProps } from './AnonymousModelsSection.tsx'
@@ -58,7 +57,6 @@ export interface AnonymousPanelLabels {
   readonly account: Translate
   readonly settings: Translate
   readonly models: Translate
-  readonly pluginManager: Translate
   readonly agentPreset: Translate
   readonly language: Translate
   readonly theme: Translate
@@ -121,13 +119,11 @@ export interface AnonymousSettingsPanelConfig {
   readonly rows: AnonymousPanelRows
   /** Read-only model declaration page (local catalog only). */
   readonly models: Omit<AnonymousModelsSectionProps, 'copy'> & { readonly copy: (brand?: string) => AnonymousModelsSectionProps['copy'] }
-  /** Plugins link entry: closes Settings and opens the public Plugins panel, matching alpha.4 PluginsSettingsLink. */
-  readonly openPlugins: () => void
   /** Agent presets page: the official (forked) roster section, read-only. */
   readonly presets: AnonymousPresetsSectionProps
   /**
-   * Live ledger counts for the guard: the anonymous page must never register a
-   * settings section or General row, so acceptance reads these as zero.
+   * The official settings factory registers sections and General groups before
+   * sign-in. Browsing the public panel must leave both counts unchanged.
    */
   readonly officialSlots: {
     readonly sections: number
@@ -211,10 +207,6 @@ const CurrentVersion = CurrentVersionRow as unknown as Row<{
   t: Translate
   useChannel: SnapshotSelectorHook<{ failed: boolean }>
 }>
-const PluginsLink = PluginsSettingsLink as unknown as Row<{
-  close: () => void
-  openPlugins: () => void
-}>
 const useInactiveChannel = bindSnapshotSelector(createSnapshotStore({ failed: false }))
 
 const NOOP = (): void => undefined
@@ -226,7 +218,6 @@ function sectionRows(labels: AnonymousPanelLabels): SettingsSectionRow[] {
     { id: 'account', order: -10, label: labels.account('nav'), icon: <IconUserOutlineMedium size={16} /> },
     { id: 'general', order: 0, label: labels.settings('general.nav'), icon: <IconSettingsOutlineMedium size={16} /> },
     { id: 'models', order: 10, label: labels.models('nav'), icon: <IconDataOutlineMedium size={16} /> },
-    { id: 'plugins', order: 15, label: labels.pluginManager('settingsEntry'), icon: <IconPersonalizationOutlineMedium size={16} /> },
     { id: 'agent-presets', order: 20, label: labels.agentPreset('nav'), icon: <IconAgentPresetOutlineMedium size={16} /> },
   ]
 }
@@ -303,7 +294,6 @@ export function AnonymousSettingsPanel({ open, onClose, config }: AnonymousSetti
       if (section === 'general') return general
       if (section === 'account') return account
       if (section === 'models') return <AnonymousModelsSection {...config.models} copy={config.models.copy(brand)} />
-      if (section === 'plugins') return <PluginsLink close={onClose} openPlugins={config.openPlugins} />
       if (section === 'agent-presets') return <AnonymousPresetsSection {...config.presets} />
       return null
     }

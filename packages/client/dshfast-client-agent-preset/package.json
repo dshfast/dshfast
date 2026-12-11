@@ -57,7 +57,7 @@
     "forkOf": {
       "package": "@deepseek-ai/dsh-client-ui-agent-preset",
       "path": "packages/client/ui-agent-preset",
-      "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "commit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "license": "MIT"
     },
     "reuse": {
@@ -65,11 +65,11 @@
       "official": [
         "@deepseek-ai/dsh-client-ui-agent-preset"
       ],
-      "reason": "Complete marked fork of the pinned official ui-agent-preset package. It preserves all official controllers, loading, introduce animation, refusal Toast/dismissRefusal, main-view gating, Coding Tools menu effects, guides, section/store behavior and official locale/UI CSS. Guides and preset descriptions use lowercase dsh across all eight languages. Host availability changes include the following. presetOptions keeps broken rows, the official Seat renders them as disabled menu items with their localized gap and guards onSelect, the official Section disables only the Cloudflare Think declaration reader and Creator entry, and selection is refused in the store. No component was rewritten.",
+      "reason": "Complete marked fork of the pinned official ui-agent-preset package. It preserves all official controllers, loading, introduce animation, refusal Toast/dismissRefusal, main-view gating, Coding Tools menu effects, guides, section/store behavior and official locale/UI CSS. Guides and preset descriptions use lowercase dsh across all eight languages. Host availability changes include the following. presetOptions keeps broken rows, the shared official PresetPicker renders them as disabled menu items with their localized gap and guards onSelect, the official Section disables only the Cloudflare Think declaration reader and Creator entry, and selection is refused in the store. No component was rewritten.",
       "gaps": [
-        "The four official modes remain visible-but-disabled because this Workers-native deployment cannot start their Host Node/filesystem/terminal/Cordis compositions. The canonical fixed composition is dshfast-think and has no official Cordis declaration to read.",
+        "The five official modes remain visible-but-disabled because this Workers-native deployment cannot start their Host Node/filesystem/terminal/Cordis compositions. The canonical fixed composition is dshfast-think and has no official Cordis declaration to read.",
         "Preset switching remains unavailable in this fixed runtime; selection/creation of official ids is refused in the client, Remote, Host and legacy create paths rather than silently aliased.",
-        "The four declaration documents are generated from pinned @deepseek-ai/dsh-web-app package exports by build plumbing and verified by check:preset-declarations.",
+        "The five declaration documents are generated from pinned @deepseek-ai/dsh-web-app package exports by build plumbing and verified by check:preset-declarations.",
         "The section controller and component are exported for the anonymous settings shell (P12): the controller accepts an optional explicit `remote.agentPresets` face because that shell's context carries no `remote` injection, while official registration keeps resolving the service itself."
       ]
     }

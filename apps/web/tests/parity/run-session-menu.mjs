@@ -160,6 +160,20 @@ try {
       await target.page.waitForFunction(() => window.__SESSION_MENU__.launches.length === 1);
       assert.deepEqual(await target.page.evaluate(() => window.__SESSION_MENU__.launches), [{ app: 'vscode', path: '/workspace' }]);
       await target.page.waitForSelector('[role="menu"]', { hidden: true });
+      await target.page.evaluate(() => window.__SESSION_MENU__.setNativeState('projected'));
+      await menu(target);
+      assert.deepEqual(await target.page.$$eval('[role="menuitem"]', (items, label) => items
+        .filter(node => node.textContent.includes(label))
+        .map(node => ({ label: node.textContent.trim(), disabled: node.matches(':disabled,[aria-disabled=true]') })), target.words.openIn),
+      [{ label: target.words.openIn, disabled: false }], 'a projected workingDirectory alone offers one enabled native action');
+      await (await native(target)).asElement().focus();
+      await target.page.keyboard.press('ArrowRight');
+      const projectedApp = await target.page.waitForFunction(() => [...document.querySelectorAll('[role="menuitem"]')]
+        .find(node => node.textContent.trim() === 'VS Code'));
+      await projectedApp.asElement().click();
+      await target.page.waitForFunction(() => window.__SESSION_MENU__.launches.length === 2);
+      assert.deepEqual(await target.page.evaluate(() => window.__SESSION_MENU__.launches[1]), { app: 'vscode', path: '/checkout' });
+      await target.page.waitForSelector('[role="menu"]', { hidden: true });
       await target.page.evaluate(() => window.__SESSION_MENU__.setNativeState('missing-directory'));
       await menu(target);
       const entry = (await native(target)).asElement();
@@ -222,7 +236,7 @@ try {
       assert.equal(target.requests.length, count + 1, 'successful /export uses the same official download controller');
       assert.ok(target.requests.every(request => request.sessionId === 'session-menu-中文'), 'all export operations retain the selected Session');
     }
-    cases.push({ locale, theme, width, exactComparisons: 4, checks: ['production activation', 'official registration', 'unavailable native open remains disabled', 'available native open preserves official behavior', 'menu rows', 'Escape/focus return', 'keyboard Markdown copy', 'deep-link HEAD/download', 'feedback delegation', 'HTTP/clipboard failures', '/export success/error'] });
+    cases.push({ locale, theme, width, exactComparisons: 4, checks: ['production activation', 'official registration', 'unavailable native open remains disabled', 'available native open preserves official behavior', 'projected directory launch', 'menu rows', 'Escape/focus return', 'keyboard Markdown copy', 'deep-link HEAD/download', 'feedback delegation', 'HTTP/clipboard failures', '/export success/error'] });
     await reference.page.close(); await adapted.page.close();
     console.log(`session menu ${label}: official pixels and export interactions passed`);
   }

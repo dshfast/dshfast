@@ -11,6 +11,12 @@ import { providerForModelId } from "./model-routes.ts";
 
 export { cutSessionPage, DEFAULT_PAGE_MESSAGES, type SessionPageWindow } from "./history-window.ts";
 
+/** List and live snapshots must agree that the Think composition is fixed. */
+export const FIXED_AGENT_PRESET_PROJECTIONS = {
+  agentPreset: FIXED_AGENT_PRESET_ID,
+  agentPresetSelectable: false,
+} as const;
+
 /** One durable transcript row as stored by the Session Host. */
 export interface SessionHistoryMessage {
   readonly id: string;
@@ -164,7 +170,7 @@ export function deriveSessionProjections(
       next: state.model === undefined ? selection(savedSelection?.next)
         : { provider: providerForModelId(state.model), model: state.model, ...(state.reasoningEffort === undefined ? {} : {reasoningEffort:state.reasoningEffort}) },
     },
-    agentPreset: FIXED_AGENT_PRESET_ID,
+    ...FIXED_AGENT_PRESET_PROJECTIONS,
     ...(raw.permissions === undefined ? {} : {permissions:raw.permissions}),
     ...(state.title === undefined ? {} : { title: state.title }),
   };

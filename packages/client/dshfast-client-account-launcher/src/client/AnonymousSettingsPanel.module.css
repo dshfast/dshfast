@@ -1,4 +1,4 @@
-/* Anonymous panel container: the official shell owns the 800×800 geometry;
+/* Anonymous panel container: the official shell owns the 824×800 geometry;
    these rules only stack the rows and dim controls that cannot be used. */
 
 .general {

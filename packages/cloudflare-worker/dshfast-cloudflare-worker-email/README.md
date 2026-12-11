@@ -1,4 +1,4 @@
-# Cloudflare Worker email plugin
+# Email plugin for Cloudflare Workers
 
 [中文](README.zh.md) | English
 

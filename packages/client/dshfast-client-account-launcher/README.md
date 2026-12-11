@@ -19,7 +19,7 @@ Renders the official-shaped “More” account menu in the `sidebar.settings` se
 - Official `AccountMenu.module.css`, imported through the package `exports` `./src/*` face (not copied): `.root/.trigger/.label/.anchor/.signedOutMenu`, including the 32px More row and the 36×36 collapsed state.
 - Official icons `IconEllipsisOutlineMedium`, `IconSettingsOutlineMedium`, `IconPaperPlaneOutlineMedium`, `IconUserOutlineMedium`.
 - Official `settings.account` dictionaries for eight locales (`more/settings/contactUs/signIn/menu`). A missing binding throws explicitly instead of shipping raw keys.
-- Anonymous settings panel: reuses the already-exported official `SettingsPanel` from our marked fork `@dshfast/client-settings-navigation` (800×800 two-column shell, mask, focus trap) and renders the twelve official General row components directly (`LanguageRow` / `AppearanceRow` / `FontSettingsGroup` / `PermissionRow` / `TranscriptViewRow` / `DeveloperToolsRow` / `ShortcutsRow` / `LinkOpeningRow` / `EnterBehaviorRow` / `PerformanceUsageRow` / `UploadRow` / `CurrentVersionRow`, all through the `./src/*` face), with official store factories and the official `bindSnapshotSelector` (`ui-renderer/src/client/bind.ts`); the five section labels come from the official `settings.account` / `settings` / `settings.models` / `settings.plugins` / `settings.agentPreset` dictionaries and each row from its own official namespace, with explicit failure when a binding is missing.
+- Anonymous settings panel: reuses the already-exported official `SettingsPanel` from our marked fork `@dshfast/client-settings-navigation` (824×800 two-column shell, mask, focus trap) and renders the twelve official General row components directly (`LanguageRow` / `AppearanceRow` / `FontSettingsGroup` / `PermissionRow` / `TranscriptViewRow` / `DeveloperToolsRow` / `ShortcutsRow` / `LinkOpeningRow` / `EnterBehaviorRow` / `PerformanceUsageRow` / `UploadRow` / `CurrentVersionRow`, all through the `./src/*` face), with official store factories and the official `bindSnapshotSelector` (`ui-renderer/src/client/bind.ts`); the four section labels come from the official `settings.account` / `settings` / `settings.models` / `settings.agentPreset` dictionaries and each row from its own official namespace, with explicit failure when a binding is missing.
 
 ## Behavior
 
@@ -40,7 +40,7 @@ Renders the official-shaped “More” account menu in the `sidebar.settings` se
 ```bash
 node --experimental-strip-types --test packages/client/dshfast-client-account-launcher/tests/*.test.ts
 pnpm --dir apps/web build
-node apps/web/scripts/acceptance-account-launcher.mjs   # isolated instance: menu 8 locales × light/dark, panel 8 locales × light/dark, five sections × zh/en × light/dark, eight locale nav snapshots, hover/scroll evidence, signed-in regression
+node apps/web/scripts/acceptance-account-launcher.mjs   # isolated instance: menu 8 locales × light/dark, panel 8 locales × light/dark, four sections × zh/en × light/dark, eight locale nav snapshots, hover/scroll evidence, signed-in regression
 ```
 
 Regression scope includes return destinations, menu states, eight-locale account identity and unavailability copy, model declarations, explicit locale-binding failures and shadow registration. Account checks also cover the unchanged official branch, removal of the four old rows, separate local sign-in and zero anonymous private requests. Execution results are release-scoped; historical case counts are not reused.
@@ -49,13 +49,13 @@ Regression scope includes return destinations, menu states, eight-locale account
 
 - The anonymous-shell gate (non-settings 401s and similar) is out of this package and tracked by P9.
 - The feedback external form is upstream-owned and stays unlinked while anonymous; `reuse.gaps` records this.
-- Long locales (de/ru/es/ja/pt) truncate the “Built-in plugins / Agent presets” section labels with the official single-line ellipsis; the truncation is an upstream localization issue and this package does not widen or wrap the nav.
+- Long Agent presets labels inherit the official single-line ellipsis in the navigation rail.
 
 ## Anonymous settings panel (complete official form, 9 usable rows)
 
-The Settings row reuses the **already-exported official `SettingsPanel`** from our marked fork `@dshfast/client-settings-navigation` (800×800, `188px + minmax(0,1fr)` two-column grid, mask, focus trap, Escape) instead of a second shell. The panel gains only optional row fields `disabled` / `disabledReason` / `icon` (unset by default; the signed-in render path is unchanged and unit/acceptance tested).
+The Settings row reuses the **already-exported official `SettingsPanel`** from our marked fork `@dshfast/client-settings-navigation` (824×800, `212px + minmax(0,1fr)` two-column grid, mask, focus trap, Escape) instead of a second shell. The panel gains only optional row fields `disabled` / `disabledReason` / `icon` (unset by default; the signed-in render path is unchanged and unit/acceptance tested).
 
-- All five navigation sections stay visible and **switchable** (keyboard-selectable) in official order: Account −10 / General 0 / Models 10 / Plugins 15 / Agent presets 20. Labels come from the five official dictionaries; unavailable reasons move into the content area instead of greying the whole nav row.
+- The four keyboard-accessible sections follow the official order of Account, General, Models and Agent presets. Plugin management opens from the sidebar. Signed-in users also see Remote connection.
 - **Account**: The anonymous Account page uses a marked fork of the official account plugin to retain its complete account, balance, bonus, usage and top-up layout. It uses honest signed-out copy and disables Platform operations without fabricating identity, amounts or authorization. A separate DshFast account section below provides local sign-in. This user-approved anonymous presentation extension preserves default signed-in behavior and private-data permissions.
 - The General column keeps all twelve official rows: **nine usable, one read-only (Current version from the selected app’s `package.json`), two disabled** (`permission` host policy, `session-log` needs an account upload), in official order.
 - The nine usable rows are driven by official implementations:
@@ -66,19 +66,18 @@ The Settings row reuses the **already-exported official `SettingsPanel`** from o
   - **Link opening**: the official `ui-chat` config form's `linkOpening` (local store first, best-effort form persistence, the same pattern as the official row).
   - **Busy send behavior**: official `ComposerSubmissionPolicy` over the `ui-conversation` config form (the same form the composer uses).
   - **Performance & usage**: official `PerformanceUsagePolicy` over the `ui-chat` config form.
-- Note: the anonymous settings slot graph does not exist (the shell sits inside `whenAccess('settings/describe')`), so no registered official row instance is reachable; the four rows above use the Architect-approved route of official classes plus the official `configForms` service (same form, same persistence path), with no invented interaction or storage format.
+- The signed-in shell requires `settings/describe`. The `SettingsSectionView` factory also declares public sections and groups before sign-in. Anonymous preferences use the official policy classes and `configForms` to keep the same storage format.
 - Disabled official rows use stub snapshots (never connected to the Host, every control disabled) and show official defaults; `reuse.gaps` records this.
 - Writes use the anonymous local settings document whitelist `ui-chat` / `ui-conversation` / `ui-settings` (official schemas/defaults, no secrets, zero network); Escape closes the panel and returns focus to the More trigger.
-- The panel registers no fake sections or rows into the official settings slots: all five sections and twelve rows come from this package's own row data.
+- The panel registers no fake sections or rows into the official settings slots: all four sections and twelve rows come from this package's own row data.
 
-### Models / Built-in plugins / Agent presets (read-only)
+### Models / Agent presets (read-only)
 
-All three pages are read-only and draw only on the local declaration plus existing read-only seams; they never call `remote.settings` / `remote.llm` / `remote.credentials` / `remote.pluginManager`.
+Both pages use public declarations and local read-only services. They never call `remote.settings`, `remote.llm`, `remote.credentials` or `remote.pluginManager`.
 
 - **Models**: Anonymous Models settings reuse the existing official Models fork for provider cards, read-only forms and disclosure controls. Public models and form defaults share one declaration with the Host; credentials and Gateway account state remain unknown rather than being inferred as unconfigured. Add provider and the lower sign-in button request local authentication, while details remain browsable without private reads or model-discovery requests.
-- **Built-in plugins**: mounts the official `PluginInventorySettingsTab` directly (`./src/*`, recorded in `sourceEntries`). Injected face: `list` uses the existing read-only `remote.pluginInventory` seam (local client Loader inventory plus the pinned Think declaration rows, zero network), preset names use the official `presetDisplayText`, `resolveText` uses `ctx.locale`. Anonymous pages run no Host client sync, so `hooks.clientSync` is an empty `{ syncing: false, failures: [] }` snapshot stub and `retryClient` is a no-op (R30). Title/intro come from the official `settings.plugins` dictionary, tab copy from `settings.pluginInventory`; there is no write control.
-- **Agent presets**: mounts the official `AgentPresetSection` plus `AgentPresetSectionController` from our marked fork (new exports), with the roster from the local read-only `remote.agentPresets`: the four pinned official modes carry their localized `unavailable` reason (neutral card, “Unavailable” badge, reason text) and Cloudflare Think is the current default; the page lists the same **five** presets as the anonymous composer menu. “Use as default” is `aria-disabled` for the four official modes and natively `disabled` for the Think default, so no usable selection control exists; `makeDefault` is a defensive refusal that only writes the `selectUnavailable` reason into the store and never calls `remote.settings`. The Think row has no official Cordis declaration, so its “View configuration” action is disabled with a localized reason.
-- Guard: the panel reads `ctx.slots.entries('settings.section')` / `('settings.general.item')` at render time into `data-anonymous-settings-sections` / `data-anonymous-settings-general-items`; acceptance asserts both are **0** (the anonymous page registers no settings slot entries).
+- **Agent presets** use the marked `AgentPresetSection` and `AgentPresetSectionController` with the local read-only `remote.agentPresets` service. Cloudflare Think is the fixed default and has no official Cordis configuration to display. The five official modes show localized reasons for their unavailability. Turning off Developer tools hides PTC and Minimal in both the composer and Settings. No selection writes are sent to the Host.
+- The browser test compares the `settings.section` and `settings.general.group` counts before and after visiting every section. The local fixture has three registered sections and six groups. The launcher renders four public sections and twelve General rows without adding registrations or requesting private data.
 
 ### Local settings document boundaries
 

@@ -49,7 +49,7 @@
         "@deepseek-ai/dsh-client-ui-settings-subagent/src/client/subagent-model-selection-card-controller.ts",
         "@deepseek-ai/dsh-client-ui-settings-subagent/src/client/subagent-card-controller.ts"
       ],
-      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "sourceReviewCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "gaps": [
         "The official page has no capability field for a disabled Add-plugin action; unsupported package-manager operations fail in the official install dialog with an explicit explanation instead of pretending to install.",
         "The user-approved unified Cloudflare AI Gateway bundle uses the existing official detail section slot for eight-language account-scope copy. It names both the model settings card and platform model defaults, preserves explicit Session overrides, and states that in-flight requests and owner BYOK are unaffected; no frontend-only or next-page-start-only behavior is claimed.",

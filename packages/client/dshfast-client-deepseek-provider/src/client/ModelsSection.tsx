@@ -36,6 +36,7 @@ import type { ModelsSettingsStore, ProviderRow } from './store.ts'
 import type { ModelsOperations } from './operations.ts'
 import type { SettingsSchemaOperations } from './schema-operations.ts'
 import { ProviderEditor, type ProviderEditorProps } from './ProviderEditor.tsx'
+import { ModelsGuideLink } from './ModelsGuideLink.tsx'
 import type { en } from './locales.ts'
 import styles from './ModelsSection.module.css'
 
@@ -510,7 +511,12 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
           if (namespace === undefined) return null
           const error = row.entry.error === undefined
             ? null
-            : <p role="alert" className={styles['error']}>{row.entry.error}</p>
+            : (
+              <div className={styles['failure']}>
+                <p role="alert" className={styles['error']}>{row.entry.error}</p>
+                <ModelsGuideLink t={t} />
+              </div>
+            )
           // The gateway provider is operator-managed: its plugin renders the
           // same official compact row + expanded editor surface through the
           // provider-card seat. No unknown-namespace editor/YAML hint is shown.

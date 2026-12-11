@@ -19,6 +19,15 @@ try{
   for(const locale of ["en","zh"]){
     const reference=await open(locale,"reference"),adapted=await open(locale,"adapted");
     const actual=await adapted.page.evaluate(()=>({raw:window.__NAV_PARITY__.rawSections(),rows:window.__NAV_PARITY__.source.getSnapshot(),rawSteps:window.__NAV_PARITY__.rawOnboarding(),steps:window.__NAV_PARITY__.onboarding.getSnapshot(),labels:window.__NAV_PARITY__.labels}));
+    const groups = await adapted.page.evaluate(() => {
+      const items = window.__NAV_PARITY__.groupItems;
+      return {
+        display: items("settings.general.group.display.item").filter(row => row.id === "permission"),
+        data: items("settings.general.group.data.item").filter(row => row.id === "session-log-deepseek"),
+        general: items("settings.general.item").filter(row => row.id === "permission" || row.id === "session-log-deepseek"),
+      };
+    });
+    assert.deepEqual(groups, { display: [{ id: "permission", order: 0 }], data: [{ id: "session-log-deepseek", order: 90 }], general: [] });
     assert.equal(actual.raw.filter(item=>item==="account").length,2,"account: raw inventory must retain original plus legitimate shadow");
     assert.equal(actual.raw.filter(item=>item==="agent-presets").length,1,"agent-presets: the marked fork replaces the disabled original in the active roster");
     for(const id of ["account","agent-presets"]){assert.equal(actual.rows.filter(item=>item.id===id).length,1,`${id}: navigation must contain only the public winning entry`);}
@@ -34,10 +43,21 @@ try{
     await adapted.page.evaluate(()=>window.__NAV_PARITY__.removeAccount());
     await adapted.page.waitForFunction(()=>!window.__NAV_PARITY__.source.getSnapshot().some(row=>row.id==="account"));
     assert.equal(await adapted.page.evaluate(()=>[...document.querySelectorAll('[role="dialog"] nav button')].filter(button=>button.textContent.trim()===window.__NAV_PARITY__.labels.account).length),0);
+    // Reopen without a requested section while Account is absent. A late sign-in
+    // adds a row before General and must leave the open panel on General.
+    await adapted.page.evaluate(() => window.__NAV_PARITY__.close());
+    await adapted.page.waitForSelector('[role="dialog"]', { hidden: true });
+    await adapted.page.evaluate(() => window.__NAV_PARITY__.open());
+    await adapted.page.waitForSelector('[data-settings-content="general"]');
     await adapted.page.evaluate(()=>window.__NAV_PARITY__.restoreAccount());
     await adapted.page.waitForFunction(()=>window.__NAV_PARITY__.source.getSnapshot().filter(row=>row.id==="account").length===1);
     await adapted.page.waitForFunction(()=>window.__NAV_PARITY__.rawSections().filter(id=>id==="account").length===2);
     assert.equal(await adapted.page.evaluate(()=>[...document.querySelectorAll('[role="dialog"] nav button')].filter(button=>button.textContent.trim()===window.__NAV_PARITY__.labels.account).length),1);
+    assert.equal(await adapted.page.$eval("[data-settings-content]", el => el.getAttribute("data-settings-content")), "general");
+    await adapted.page.evaluate(() => window.__NAV_PARITY__.close());
+    await adapted.page.waitForSelector('[role="dialog"]', { hidden: true });
+    await adapted.page.evaluate(() => window.__NAV_PARITY__.open());
+    await adapted.page.waitForSelector('[data-settings-content="account"]');
     assert.deepEqual(reference.errors,[]);assert.deepEqual(adapted.errors,[]);await reference.page.close();await adapted.page.close();
   }
   await writeFile(resolve(output,"settings-navigation-report.json"),JSON.stringify({ok:true,scope:"Real Cordis SlotRegistry, full official/fork settings apply, actual account/preset availability registrations, official SettingsRoot navigation and public winning-content selection. Original/shadow inventory is preserved; navigation and onboarding select one winner; account unregistration/re-registration stays unique.",cases},null,2));console.log(`settings navigation integration: ${cases.length} Chromium comparisons passed`);

@@ -111,6 +111,17 @@ registerHooks({
     return nextLoad(url, loadContext);
   },
 });
+const { WorkerSystemPrompt } = await import("../src/system-prompt.ts");
+const prompt = new WorkerSystemPrompt({ personaPrefix: "Start {{model}}", personaSuffix: "End {{model}}" });
+try {
+  let model = "first";
+  prompt.variable("model", () => model);
+  prompt.section({ name: "persona-test", order: 6000, text: "middle" });
+  assert.match(await prompt.render(), /Start first[\s\S]*middle[\s\S]*End first/u);
+  model = "second";
+  assert.match(await prompt.render(), /Start second[\s\S]*middle[\s\S]*End second/u);
+} finally { await prompt.dispose(); }
+
 const { composeAgent } = await import("../src/index.ts");
 const Agent = composeAgent([]);
 const files = new Map<string, string>([["AGENTS.md", "workspace instructions"]]);
@@ -202,6 +213,7 @@ const toolEnv = { ...env, FETCH_ALLOWLIST: "https://docs.example.test/**" };
 const selectionAgent = new SelectionAgent(state as never, toolEnv as never);
 await selectionAgent.setThinkPlugins({ disabled: ["fetch"] });
 let selectionDebug = await selectionAgent.systemPromptDebug();
+assert.equal(selectionDebug.error, undefined);
 assert.ok(selectionDebug.text.includes("memory prompt"));
 assert.equal(selectionDebug.text.includes("fetch_url"), false);
 assert.equal(selectionDebug.tools.includes("fetch_url"), false);

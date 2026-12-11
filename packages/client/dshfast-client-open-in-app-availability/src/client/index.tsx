@@ -1,4 +1,5 @@
 /** Keep native-open actions visible when the Workers Host has no desktop. */
+import { selectSessionDirectory } from "@deepseek-ai/dsh-api-session-controller/client/directories";
 import type { Context } from "@deepseek-ai/cordis";
 import type { OpenInAppActionInjected, OpenInAppActionProps } from "@deepseek-ai/dsh-client-ui-open-in-app/client";
 import type {} from "@deepseek-ai/dsh-client-ui-context-menu/client";
@@ -52,7 +53,8 @@ export function installOpenInAppAvailability(ctx: Context): () => void {
         id: "dshfast.open-in-app.unavailable", target, order: 500,
         observe: () => [ctx.sessions.list, apps, ctx.locale],
         resolve: ({ sessionId }) => {
-          if (canOpenDirectory(ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd, apps.getSnapshot())) return [];
+          const directory = selectSessionDirectory(ctx.sessions.list.getSnapshot(), sessionId);
+          if (canOpenDirectory(directory, apps.getSnapshot())) return [];
           return [{
             id: "unavailable", label: `${t("menu.openIn")} · ${openInAppUnavailableReason(ctx.locale.getSnapshot().active)}`,
             icon: { key: "open-in-app.application" }, disabled: true, separatorBefore: target === "sessionHeader",

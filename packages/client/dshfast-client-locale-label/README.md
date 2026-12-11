@@ -3,7 +3,7 @@
 [中文](README.zh.md) | English
 
 Complete marked fork of pinned `@deepseek-ai/dsh-client-locale` (commit
-`da0d9842537f4ce472691d53ad9467eaa5a0b0a8`, MIT). The built-in `zh`
+`741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`, MIT). The built-in `zh`
 display label changes from “中文” to the explicitly requested “简体中文”. The
 internal locale id stays `zh`; the official runtime provides the persisted preference, language
 selector, dictionaries and RPC contracts. DshFast maps that id to `/zh`.

@@ -1,3 +1,4 @@
+import { useDocumentPortal } from "./document-portal.ts";
 import { SessionMenuFixture } from './session-menu-fixture.tsx';
 import { AnonymousModelsFixture } from './anonymous-models-fixture.tsx';
 import { GlobalSettingsFixture } from './global-settings-fixture.tsx';
@@ -186,7 +187,7 @@ if (scheduleEntry === undefined || !registrations.some(entry => entry.spec.name 
 const scheduleInjection = scheduleEntry.spec.inject();
 const source = scheduleInjection.hooks.catalog;
 const permissionEntry = registrations.find(entry => entry.spec.name === "conversation.input.permission")!;
-const permissionRowEntry = registrations.find(entry => entry.spec.name === "settings.general.item" && entry.spec.id === "permission")!;
+const permissionRowEntry = registrations.find(entry => entry.spec.name === "settings.general.group.display.item" && entry.spec.id === "permission")!;
 const permissionInjection = permissionEntry.spec.inject("permission-session");
 const permissionRowInjection = permissionRowEntry.spec.inject();
 function PermissionFixture() {
@@ -214,7 +215,7 @@ function ModelKeyboardFixture() {
   return <section className="permission-fixture" style={{ paddingTop: 500 }}><ModelSelect
     locked={false} available directory={modelDirectory} load={() => {}}
     useMobile={() => false}
-    useDocumentPortal={() => ({ children }: { children: React.ReactNode }) => <>{children}</>}
+    useDocumentPortal={useDocumentPortal}
     t={((key: keyof typeof dictionary, values: Record<string, unknown> = {}) => String(dictionary[key]).replace(/\{([^}]+)\}/g, (_, name) => String(values[name] ?? ""))) as any}
     resolveText={(text: any) => typeof text === "string" ? text : text[locale] ?? text.en}
     renderSlot={(_name: any, _owner: any, options: any) => options?.fallback ?? null}
@@ -301,7 +302,7 @@ if (surface === 'gateway-provider-ui') return <GatewayProviderUiFixture locale={
     return <section className="permission-fixture"><Header {...opener.inject("terminal-session")} />{adapted ? <Guide {...props} /> : <fieldset disabled aria-disabled="true" title={t("unavailable")} className="dsh-terminal-disabled"><TerminalGuide {...props as any} /></fieldset>}</section>;
   }
   if (surface === "session-log") {
-    const entry = registrations.find(entry => entry.spec.name === "settings.general.item" && entry.spec.id === "session-log-deepseek")!;
+    const entry = registrations.find(entry => entry.spec.name === "settings.general.group.data.item" && entry.spec.id === "session-log-deepseek")!;
     const injected = entry.spec.inject();
     const props = { ...injected, t: translate(entry.spec.locale),
       useUpload: (selector: any) => selector(injected.hooks.upload.getSnapshot()),

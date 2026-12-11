@@ -37,7 +37,7 @@
         "@deepseek-ai/dsh-client-ui-settings-models/src/client/slot-contract.ts",
         "@deepseek-ai/dsh-client-ui-settings-models/src/client/ModelsSection.module.css"
       ],
-      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "sourceReviewCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "gaps": [
         "Gateway is a product-specific provider with no official package; its slot card reuses the pinned official Models row/editor styles rather than a pure Host-only seam.",
         "Gateway configuration is operator-managed and read-only; its expanded surface exposes status/authentication/catalog only, with no editable credential form.",

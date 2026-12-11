@@ -28,7 +28,7 @@ export function AnonymousModelsFixture({ locale, adapted }: { locale: 'en' | 'zh
   const calls = useMemo(() => [] as string[], []);
   const schema = useMemo(() => createSettingsSchemaOperations(new SettingsSchemaService(new Context())), []);
   const copy = modelsCopy(locale), t = (key: string) => key === "retryManaged" ? deploymentModelCopy[locale].retryManaged : (modelCopy[locale] as any)[key];
-  const [frame, setFrame] = useState({ x: 24, y: 24, width: 688, setup: true });
+  const [frame, setFrame] = useState({ cardTop: 24, setup: true });
   const host = useMemo(() => createAnonymousModelsHost(copy), [schema, locale]);
   const referenceOperations = useMemo(() => ({
     writeSettings: async () => { calls.push('writeSettings'); return { kind: 'refused', message: 'Readonly' }; },
@@ -54,7 +54,7 @@ export function AnonymousModelsFixture({ locale, adapted }: { locale: 'en' | 'zh
       status: state === 'loading' ? 'loading' : state === 'error' ? 'error' : 'ready',
       error: state === 'error' ? 'Host fixture failure' : null, credentialError: null, writable: state !== 'readonly',
       rows: [{ entry: { provider: 'deepseek-official', displayName: 'DeepSeek', settingsNs: 'llm-deepseek', settingsPath: [], active: true }, configured, removable: false,
-        apiKeyEnv: 'DEEPSEEK_OFFICIAL_API_KEY', credential: state === 'no-key' ? undefined : { configured: !['missing-key', 'stale-missing'].includes(state), writable: false },
+        adapterNs: 'llm-deepseek', apiKeyEnv: 'DEEPSEEK_OFFICIAL_API_KEY', credential: state === 'no-key' ? undefined : { configured: !['missing-key', 'stale-missing'].includes(state), writable: false },
         ...(mode === 'public-stale' ? { derivedCredential: { configured: true, writable: false }, credentialChecks: { DEEPSEEK_OFFICIAL_API_KEY: { configured: state !== 'stale-missing', writable: false } } } : {}),
       }],
       namespaces: new Map([['llm-deepseek', namespace]]),
@@ -66,15 +66,20 @@ export function AnonymousModelsFixture({ locale, adapted }: { locale: 'en' | 'zh
       ...(mode === 'public-stale' ? { presentation: 'public-declarations', onRequestAccess: () => { calls.push('local/signIn'); } } : {}),
     } as any} /></main>;
   }
-  if (!adapted) return <main style={{ fontSize: 13, lineHeight: '22px' }}>
-    <div className={frame.setup ? officialStyles.setupCard : officialStyles.rowCard} style={{ position: 'absolute', left: frame.x, top: frame.y, width: frame.width, padding: 0, border: 0, borderRadius: 0 }} data-reference-editor-container>
+  // Offset the reference in normal flow. A positioned wrapper would change the
+  // containing block for the official model list's absolute overlay.
+  // Preserve the card's own insets, header and clipping around the sticky footer.
+  const pageStyle = { width: 'calc(100% - 48px)', maxWidth: 720, margin: '24px auto', fontSize: 13, lineHeight: '22px' };
+  if (!adapted) return <main style={{ ...pageStyle, paddingTop: frame.cardTop - 24 }}>
+    <div className={frame.setup ? officialStyles.setupCard : `${officialStyles.rowCard} ${officialStyles.rowCardOpen}`} data-reference-editor-container>
+      {!frame.setup && <span className={officialStyles.rowHead} aria-hidden="true" />}
       <OfficialProviderEditor key={String(frame.setup)} {...{ provider: 'deepseek-official', displayName: 'DeepSeek', namespace: referenceNamespace,
-        settingsPath: [], schema, operations: referenceOperations, readOnly: true,
+        settingsPath: [], adapterNs: 'llm-deepseek', schema, operations: referenceOperations, readOnly: true, hideTitle: !frame.setup,
         t: (key: string) => t(key === 'retryModeDefault' ? 'retryManaged' : key), onClose: () => { calls.push('close'); },
       } as any} />
     </div>
   </main>;
-  return <main style={{ width: 'calc(100% - 48px)', maxWidth: 720, margin: '24px auto', fontSize: 13, lineHeight: '22px' }}>
+  return <main style={pageStyle}>
     <AnonymousModelsSection {...{ t, copy, schema, signIn: () => { calls.push('local/signIn'); }, gatewayT: (key: string) => (gatewayCopy[locale] as any)[key] } as any} />
   </main>;
 }

@@ -54,7 +54,7 @@
         "@deepseek-ai/dsh-client-ui-settings-models/src/client/ModelsSection.module.css",
         "@deepseek-ai/dsh-client-ui-plugin-manager/src/client/config-ledger.ts"
       ],
-      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "sourceReviewCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "gaps": [
         "User-approved site capability editors: the pinned official plugins have no SaaS site SEO, sitemap, robots, manifest, llms.txt or Google Analytics settings namespace. New schema-specific fields appear inside the unchanged official bundle and row configuration sections; the official detail layout and save/read-only controls remain in use. Each row shows only its capability fields, with a compatible complete-document bundle editor.",
         "The stable value-field primitive only renders a single-line input. Multi-line text/list fields reuse its exported CSS; native selects reuse the exported ModelsSection input/selectInput variant, preserving official arrow spacing, sizing, focus and disabled styling. No upload workflow is provided. Re-audit these source exports when the upstream pin changes."

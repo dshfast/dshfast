@@ -25,6 +25,8 @@ const officialPluginCatalog = readOfficialPluginCatalog();
 const ownedOracle = readOwnedPluginInventory();
 
 const { declarations: officialPresetDeclarations, officialRows: officialPresetRows, thinkRows: thinkPresetRows } = await loadOfficialDeclarations();
+const officialPresetIds = Object.keys(officialPresetDeclarations);
+assert.deepEqual(officialPresetIds, ["standard", "chat", "ptc", "minimal", "cordis"]);
 const presetDeclarationText = { en: {}, zh: {} };
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -335,6 +337,7 @@ try {
     for (const name of [
       '@deepseek-ai/dsh-api-remote-access', '@deepseek-ai/dsh-typert-registry',
       '@deepseek-ai/dsh-client-ui-agent-team', '@deepseek-ai/dsh-client-ui-account-notifications',
+      '@deepseek-ai/dsh-client-ui-device-info',
     ]) {
       const entry = inventory.find(row => row.moduleName === name);
       assert.equal(entry?.origin, 'upstream', `${name} uses the unchanged official composition entry`);
@@ -342,7 +345,7 @@ try {
       assert.equal(entry?.fiberPhase, 'active');
     }
     const chatImport = inventory.find(row => row.moduleName === '@deepseek-ai/dsh-deepseek-chat-import');
-    assert.equal(chatImport?.enabled, false, 'the on-demand chat importer remains discoverable without a Workers importer');
+    assert.equal(chatImport?.enabled, false, 'the Web chat importer stays inactive without an authenticated Workers import service');
     assert.equal(chatImport.fiberPhase, null);
     const retiredGeneration = inventory.find(row => row.moduleName === '@dshfast/client-wire-bootstrap');
     assert.equal(retiredGeneration?.enabled, false, 'the unchanged Gateway owns the sole generation loop');
@@ -498,7 +501,7 @@ try {
     await page.bringToFront();
     await click("account menu|账号菜单");
     await openSettingsPresets();
-    assert.deepEqual(await cardIds(), ["standard", "ptc", "minimal", "cordis", "dshfast-think"]);
+    assert.deepEqual(await cardIds(), [...officialPresetIds, "dshfast-think"]);
     const expectedThinkName = locale === "zh" ? "Cloudflare Think 模式" : "Cloudflare Think";
     assert.ok((await page.$eval('li[data-agent-preset-id="dshfast-think"]', element => element.textContent ?? "")).includes(expectedThinkName), `${locale}: Settings default card uses the Cloudflare Think name`);
     const availability = await page.$$eval("li[data-agent-preset-id]", elements => elements.map(element => ({
@@ -508,7 +511,7 @@ try {
       className: element.className,
       text: element.textContent ?? "",
     })));
-    for (const row of availability.slice(0, 4)) {
+    for (const row of availability.slice(0, -1)) {
       assert.equal(row.availability, "unavailable", `${locale}:${row.id}: platform limitation is gray unavailable`);
       assert.equal(row.alert, false, `${locale}:${row.id}: platform limitation is not a role=alert failure`);
       assert.match(row.className, /cardUnavailable/u);
@@ -522,7 +525,7 @@ try {
       broken: element.querySelector('[role="alert"]') !== null,
       text: element.innerText,
     })));
-    for (const card of cards.slice(0, 4)) {
+    for (const card of cards.slice(0, -1)) {
       assert.equal(card.broken, false, `${locale}:${card.id} must not show a red load-failure alert`);
       assert.match(card.text, /Unavailable in this deployment|当前部署不可用/u);
       assert.doesNotMatch(card.text, /Failed to load|加载失败/u);
@@ -530,7 +533,7 @@ try {
     }
     // Every real official declaration opens through the official viewer and
     // matches the pinned package export byte for byte.
-    for (const id of ["standard", "ptc", "minimal", "cordis"]) {
+    for (const id of officialPresetIds) {
       const selector = `li[data-agent-preset-id="${id}"] button[data-tip]`;
       await page.click(selector);
       await page.waitForSelector('[role="dialog"] pre', { visible: true, timeout: 10000 });
@@ -567,7 +570,7 @@ try {
     await new Promise(resolve => setTimeout(resolve, 400));
     assert.equal(await currentDefault(), beforeDefault, `${locale}: unavailable card keyboard activation changed the default`);
     // Coding Tools off follows the official filter: PTC/Minimal disappear while
-    // Standard/Creator remain visible; on restores all five.
+    // Standard, Chat, Cordis and Think remain visible. Turning it back on restores all six.
     await clickDialogNav("^general$|^通用设置$");
     // Official version row: app version from apps/web/package.json and the
     // upstream tag injected from dsh-source.lock.json, on the same line.
@@ -619,7 +622,7 @@ try {
     await page.waitForFunction(() => document.querySelectorAll("li[data-agent-preset-id]").length > 0, { timeout: 15000 });
     assert.ok((await page.$eval('[role="dialog"]', element => element.innerText)).length > 40, `${locale}: Agent presets pane renders`);
     await closeSettings();
-    // Composer: real official Slot + Controller with the complete 5-row roster.
+    // Composer: real official Slot + Controller with the complete 6-row roster.
     const blank = await call("create", { title: `Preset composer ${locale}` });
     await gotoSessionPage(`${base}${prefixFor(locale === "zh" ? "zh" : "en")}/app/session/${encodeURIComponent(blank.sessionId)}`);
     const chipLabel = locale === "zh" ? "Cloudflare Think 模式" : "Cloudflare Think";
@@ -649,12 +652,12 @@ try {
       const rect = element.getBoundingClientRect();
       return { text: element.textContent ?? "", disabled: element.matches(":disabled") || element.getAttribute("aria-disabled") === "true", point: { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } };
     }));
-    assert.equal(menu.length, 5, `${locale}: composer roster must show all five rows`);
-    for (const [index, id] of ["standard", "ptc", "minimal", "cordis"].entries()) {
+    assert.equal(menu.length, 6, `${locale}: composer roster must show all six rows`);
+    for (const [index, id] of officialPresetIds.entries()) {
       assert.equal(menu[index].disabled, true, `${locale}: composer ${id} stays disabled`);
       assert.ok(menu[index].text.length > 20, `${locale}: composer ${id} keeps its explanation`);
     }
-    assert.equal(menu[4].disabled, false, `${locale}: fixed Think stays selectable`);
+    assert.equal(menu.at(-1).disabled, false, `${locale}: fixed Think stays selectable`);
     await page.mouse.click(menu[0].point.x, menu[0].point.y);
     await new Promise(resolve => setTimeout(resolve, 300));
     assert.equal(await page.evaluate(() => document.body.innerText.includes("Cloudflare Think 模式") || document.body.innerText.includes("Cloudflare Think")), true);
@@ -673,13 +676,13 @@ try {
     await new Promise(resolve => setTimeout(resolve, 600));
     await openComposerMenu();
     const filteredMenu = await page.$$eval('[role="menuitem"]', elements => elements.map(element => element.textContent ?? ""));
-    assert.equal(filteredMenu.length, 3, `${locale}: Coding Tools off must leave three composer choices`);
+    assert.deepEqual(filteredMenu, [menu[0].text, menu[1].text, menu[4].text, menu[5].text], `${locale}: Coding Tools off keeps Standard, Chat, Cordis and Think`);
     const composerFilteredRows = filteredMenu.length;
     await page.keyboard.press("Escape");
     await otherCall("settingsUpdate", { ns: "ui-settings", patch: { enabled: true } });
     await new Promise(resolve => setTimeout(resolve, 600));
     await openComposerMenu();
-    assert.equal((await page.$$('[role="menuitem"]')).length, 5, `${locale}: Coding Tools on restores five composer choices`);
+    assert.equal((await page.$$('[role="menuitem"]')).length, 6, `${locale}: Coding Tools on restores six composer choices`);
     await page.keyboard.press("Escape");
     // Reload restores the canonical Think default and keeps real history listed.
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -687,7 +690,7 @@ try {
     await page.waitForFunction(label => [...document.querySelectorAll('button[aria-haspopup="menu"]')].some(button => (button.textContent ?? "").includes(label)), { timeout: 20000 }, chipLabel);
     assert.ok((await page.evaluate(() => document.body.innerText)).includes("Composer input regression"), `${locale}: reload keeps historical Session identity`);
     await call("workspaceSetFlags", { sessionId: blank.sessionId, archived: true });
-    return { declarationCount: 4, composerRows: 5, composerFilteredRows, codingToolsHidden: ["ptc", "minimal"], creatorDisabled: true, reloadDefault: "dshfast-think", unavailableRows: 4, brokenRows: 0, versionLine: expectedVersionLine };
+    return { declarationCount: Object.keys(presetDeclarationText[locale]).length, composerRows: menu.length, composerFilteredRows, codingToolsHidden: ["ptc", "minimal"], creatorDisabled: true, reloadDefault: "dshfast-think", unavailableRows: availability.filter(row => row.availability === "unavailable").length, brokenRows: 0, versionLine: expectedVersionLine };
   };
 
   // BYOK-only deployment: the official DeepSeek provider surface remains, and
@@ -1077,24 +1080,21 @@ try {
     assert.equal(controlAfter.revision, controlBefore.revision, 'rejected catalog activation changes no persisted selection');
     const catalogFibers = await page.evaluate(names => (window.__DSHFAST_PLUGINS__ ?? []).filter(row => names.includes(row.moduleName)), officialPluginCatalog.bundles.map(bundle => bundle.name));
     assert.ok(catalogFibers.every(row => row.enabled === false && row.fiberPhase === null), 'unavailable metadata must not acquire a running fiber');
-    const openPluginsFromSettings = async targetPage => {
+    // The official Settings dialog no longer redirects to the Plugins panel.
+    // Verify the sidebar route both with and without an active session.
+    const checkPluginNavigation = async targetPage => {
       await click("account menu|账号菜单", targetPage);
       await click("^settings\\b|^设置", targetPage);
       await targetPage.waitForSelector('[role="dialog"] nav button', { visible: true, timeout: 15000 });
-      const clicked = await targetPage.evaluate(() => {
-        const button = [...document.querySelectorAll('[role="dialog"] nav button')]
-          .find(candidate => /^(plugins|插件管理)$/iu.test((candidate.textContent ?? "").trim()));
-        if (button === undefined) return false;
-        button.click();
-        return true;
-      });
-      assert.equal(clicked, true, `${locale}: Settings Plugins link entry must exist`);
+      const labels = await targetPage.$$eval('[role="dialog"] nav button', buttons => buttons.map(button => button.textContent.trim()));
+      assert.ok(labels.length >= 4, `${locale}: Settings navigation is ready`);
+      assert.ok(!labels.some(label => /^(plugins|插件管理|插件)$/iu.test(label)), `${locale}: Plugins is absent from Settings`);
+      await targetPage.keyboard.press("Escape");
       await targetPage.waitForFunction(() => !document.querySelector('[role="dialog"] nav button'), { timeout: 10000 });
-      await targetPage.waitForSelector('[data-plugin-group="bundles"]', { visible: true, timeout: 20000 });
+      if (await targetPage.$('[data-plugin-panel]') === null) await click('^Plugins$|^插件$', targetPage);
+      await targetPage.waitForSelector('[data-plugin-package]', { visible: true, timeout: 20000 });
     };
-    // alpha.4 PluginsSettingsLink: selecting Plugins in Settings closes the
-    // dialog and opens the Plugins main list (resetting from More plugins).
-    await openPluginsFromSettings(page);
+    await checkPluginNavigation(page);
     const workerResponse = await request('/api/plugin-manager/inventory', { headers: { cookie } });
     assert.equal(workerResponse.status, 200);
     const observedWorkers = (await workerResponse.json()).entries;
@@ -1108,10 +1108,7 @@ try {
     assert.ok(globalModules.includes("@deepseek-ai/dsh-client-ui-schedule"));
     assert.ok(globalModules.includes("@deepseek-ai/dsh-client-ui-permission-presets"), "the restored official permission plugin remains visible in inventory");
     await page.screenshot({ path: join(artifacts, `inventory-${locale}.png`) });
-    // Official directory picker with a selected session. Commit 1 removed the
-    // URL deep-link plugin, so the picker is exercised from the session page
-    // where the official in-memory selection is active; the home surface below
-    // still proves the Settings Plugins link needs no selected session.
+    // Exercise the official directory picker with an active in-memory session.
     await click("^add workspace$|^添加工作区$");
     await click("^new folder$|^新建文件夹$");
     const folderLabel = locale === "zh" ? "文件夹名称" : "Folder name";
@@ -1126,10 +1123,9 @@ try {
     await click("^open$|^打开$");
     await page.waitForFunction(name => document.body.innerText.includes(name) && !document.querySelector('[role="dialog"]'), { timeout: 10000 }, folderName);
     assert.equal((await call("workspaceState", {})).items.length, beforeWorkspaces + 1, "official directory confirmation must persist the Workspace");
-    // Reopen Settings after a full reload of the session page: PluginsSettingsLink
-    // closes Settings and switches cleanly to the Plugins main list.
+    // Recheck plugin navigation after a full session-page reload.
     await gotoSessionPage(`${base}${prefixFor(locale === "zh" ? "zh" : "en")}/app/session/${encodeURIComponent(editorSessionId)}`);
-    await openPluginsFromSettings(page);
+    await checkPluginNavigation(page);
 
     // The signed-in home restores a session. Wait for the selection before
     // interacting with Settings so that navigation cannot dismiss the dialog.
@@ -1140,9 +1136,9 @@ try {
       return selection?.sessionId && location.pathname === prefix + "/app/session/" + encodeURIComponent(selection.sessionId);
     }, { timeout: 20000 }, prefixFor(locale));
     await page.waitForSelector('[contenteditable="true"], textarea, [role="textbox"]', { timeout: 120000 });
-    await openPluginsFromSettings(page);
+    await checkPluginNavigation(page);
 
-    // An isolated guest can follow the same Settings -> Plugins link without selecting a session.
+    // An isolated guest can browse Plugins from the sidebar without selecting a session.
     const guestContext = await browser.createBrowserContext();
     try {
       const guestPage = await guestContext.newPage();
@@ -1156,7 +1152,7 @@ try {
       }));
       const expectedSelection = { path: homeUrl.pathname, sessionId: null };
       assert.deepEqual(await guestSelection(), expectedSelection);
-      await openPluginsFromSettings(guestPage);
+      await checkPluginNavigation(guestPage);
       assert.deepEqual(await guestSelection(), expectedSelection);
     } finally {
       await guestContext.close();
@@ -1164,7 +1160,7 @@ try {
     const agentPresets = await agentPresetChecks(locale, editorSessionId);
     observations.push({ locale, gatewayBundle, ownedVisibility, categoryCounts, ownedNameCount: Object.keys(ownedTitles).length, versionLine: agentPresets.versionLine, upstreamLinks: { repository: upstreamRepository, release: upstreamRelease }, inventory, composerInput, scheduleTaskVisible: true, manualTaskCreated: true, settingsPersistedAfterReload: true, crossTabSettings: true, crossTabModelEffort: true, crossTabPermissions: true, crossTabScheduleCreateDelete: true, terminalDisabled: true, pluginInventoryVisible: true, pluginInventorySession: { defaultPreset: "dshfast-think", thinkRows: thinkPresetRows.length, officialPresets: Object.keys(officialPresetRows) }, installationDisabled: true, directoryCreated: true, workspaceConfirmed: true, agentPresets, agentPresetInventory: { fork: forkEntry, replacedOriginal: replacedEntry } });
   }
-  for (const id of ["standard", "ptc", "minimal", "cordis"]) {
+  for (const id of officialPresetIds) {
     assert.equal(presetDeclarationText.en[id], presetDeclarationText.zh[id], `${id}: declaration content is locale-independent`);
     assert.equal(presetDeclarationText.en[id], officialPresetDeclarations[id].content, `${id}: declaration content matches pinned export`);
   }

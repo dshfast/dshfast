@@ -2,7 +2,7 @@
 
 [中文](README.zh.md) | English
 
-A complete browser fork of the pinned official `@deepseek-ai/dsh-client-ui-sidebar`. Source: `.submodules/deepseek-harness/packages/client/ui-sidebar`, commit `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`, MIT licensed.
+A complete browser fork of the pinned official `@deepseek-ai/dsh-client-ui-sidebar`. Source: `.submodules/deepseek-harness/packages/client/ui-sidebar`, commit `741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`, MIT licensed.
 
 The pinned panel controls, shared panel icon factory and Workspace scroll handoff come directly from the pinned official sidebar. The site-account checks apply when the corresponding actions activate.
 

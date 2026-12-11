@@ -2,7 +2,7 @@
 
 中文 | [English](README.md)
 
-固定版本官方 `@deepseek-ai/dsh-client-ui-sidebar` 的完整浏览器 fork。来源为 `.submodules/deepseek-harness/packages/client/ui-sidebar`，提交 `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`，MIT 许可证。
+固定版本官方 `@deepseek-ai/dsh-client-ui-sidebar` 的完整浏览器 fork。来源为 `.submodules/deepseek-harness/packages/client/ui-sidebar`，提交 `741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`，MIT 许可证。
 
 可固定面板、共享面板图标和工作区滚动行为直接继承自官方。登录检查只作用于相应入口的激活。
 

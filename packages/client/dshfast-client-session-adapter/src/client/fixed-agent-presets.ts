@@ -1,13 +1,14 @@
 /**
  * Agent preset roster for the fixed Workers-native Think composition.
  *
- * The four official modes are real declarations from the pinned upstream
+ * The five official modes are real declarations from the pinned upstream
  * bundle; each is shown as the official built-in row (no name override) with a
  * truthful `unavailable` reason because this deployment cannot start their Host
  * composition. This is distinct from a real `broken` declaration read failure. The composition that actually runs is a separate canonical row
  * with no official declaration to read.
  */
-import { FIXED_AGENT_PRESET_ID, OFFICIAL_AGENT_PRESET_IDS } from "../../../../boot/dshfast-agent-presets/src/index.ts";
+import type { OfficialGatewayResult } from "@dshfast/client-session-host";
+import { FIXED_AGENT_PRESET_ID, OFFICIAL_AGENT_PRESET_IDS, isOfficialAgentPresetId } from "../../../../boot/dshfast-agent-presets/src/index.ts";
 import type { FixedAgentPresetCopy } from "../../../../boot/dshfast-agent-presets/src/availability.ts";
 import { OFFICIAL_PRESET_DECLARATIONS } from "./official-preset-declarations.generated.ts";
 
@@ -27,9 +28,13 @@ function unavailable(copy: FixedAgentPresetCopy) {
 /**
  * Build the fixed roster and declaration reader.
  * @param labels - localized fixed-composition copy; called per operation so a locale change is observed.
+ * @param readSession - confirm that the caller can access this Session before revealing its composition.
  * @returns official `remote.agentPresets` face.
  */
-export function createFixedAgentPresets(labels: () => FixedAgentPresetCopy) {
+export function createFixedAgentPresets(
+  labels: () => FixedAgentPresetCopy,
+  readSession: (sessionId: string) => Promise<OfficialGatewayResult<unknown>>,
+) {
   return {
     list: async () => {
       const copy = labels();
@@ -52,9 +57,13 @@ export function createFixedAgentPresets(labels: () => FixedAgentPresetCopy) {
         details: { agentPreset: id, available: [...OFFICIAL_AGENT_PRESET_IDS, FIXED_AGENT_PRESET_ID] },
       } };
     },
-    select: async (id: string) => {
+    composed: async (sessionId: string) => {
+      const session = await readSession(sessionId);
+      return session.ok ? { ok: true as const, value: FIXED_AGENT_PRESET_ID } : session;
+    },
+    select: async (_sessionId: string, id: string) => {
       const copy = labels();
-      if (id === FIXED_AGENT_PRESET_ID || OFFICIAL_AGENT_PRESET_IDS.includes(id as never)) return unavailable(copy);
+      if (id === FIXED_AGENT_PRESET_ID || isOfficialAgentPresetId(id)) return unavailable(copy);
       return { ok: false as const, error: {
         code: "agent-preset/not-found", message: `Unknown agent preset: ${id}`,
         details: { agentPreset: id, available: [...OFFICIAL_AGENT_PRESET_IDS, FIXED_AGENT_PRESET_ID] },

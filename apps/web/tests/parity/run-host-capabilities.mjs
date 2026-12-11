@@ -160,8 +160,8 @@ try {
           assert.deepEqual(await page.evaluate(() => window.__CAPABILITIES__.calls), [{ endpoint: "agentPresets/read", args: { id: "standard" } }]);
         } else {
           assert.ok(/Failed to load|加载失败/.test(state.body), "official broken badge stays visible");
-          assert.deepEqual(state.cards.map(card => card.id), ["standard", "ptc", "minimal", "cordis", "dshfast-think"]);
-          for (const card of state.cards.slice(0, 4)) {
+          assert.deepEqual(state.cards.map(card => card.id), ["standard", "chat", "ptc", "minimal", "cordis", "dshfast-think"]);
+          for (const card of state.cards.slice(0, -1)) {
             assert.equal(card.broken, true, `${card.id} stays a broken official card`);
             assert.equal(card.view.disabled, false, `${card.id} declaration stays readable`);
           }
@@ -203,12 +203,12 @@ try {
           });
           assert.deepEqual(await page.evaluate(() => window.__CAPABILITIES__.calls), [], "unavailable preset actions cannot call the controller");
           // The fork keeps the complete declared roster for the composer; the
-          // three/five-row Coding Tools filter and real menu are exercised by
+          // four/six-row Coding Tools filter and real menu are exercised by
           // the full local UI acceptance.
           const seatLabel = await page.evaluate(() => window.__CAPABILITIES__.seatState.current);
           assert.equal(seatLabel, "dshfast-think");
           const menuItems = await page.evaluate(() => window.__CAPABILITIES__.seatState.options.map(option => option.id));
-          assert.deepEqual(menuItems, ["standard", "ptc", "minimal", "cordis", "dshfast-think"]);
+          assert.deepEqual(menuItems, ["standard", "chat", "ptc", "minimal", "cordis", "dshfast-think"]);
         }
       }
       assert.deepEqual(fixture.errors, [], `${name}: browser errors`);
@@ -227,8 +227,8 @@ try {
           className: element.className,
           pressed: element.querySelector('button[aria-pressed]')?.getAttribute("aria-disabled"),
         })));
-        assert.deepEqual(cards.map(card => card.id), ["standard", "ptc", "minimal", "cordis", "dshfast-think"]);
-        for (const card of cards.slice(0, 4)) {
+        assert.deepEqual(cards.map(card => card.id), ["standard", "chat", "ptc", "minimal", "cordis", "dshfast-think"]);
+        for (const card of cards.slice(0, -1)) {
           assert.equal(card.availability, "unavailable");
           assert.equal(card.alert, false, `${locale}:${card.id}: platform limitation must not be role=alert`);
           assert.match(card.className, /cardUnavailable/u);

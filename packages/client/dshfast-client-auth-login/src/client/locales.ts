@@ -107,17 +107,17 @@ const ru: typeof en = {
  * machine-checkable: `package@<pin short sha> / file:line / key / value`.
  * Re-diff this block on every pin upgrade; the official package may change a word.
  * Source: .submodules/deepseek-harness/packages/client/ui-settings-account/src/client/locales.ts
- * Pin: da0d9842537f4ce472691d53ad9467eaa5a0b0a8
+ * Pin: 741a7ae1a55f760398cf93ae3fd9dbd97cb07e90
  */
 export const REUSED_SIGN_IN_SOURCES = {
-  en: "ui-settings-account@da0d9842 / locales.ts:19 / signIn / Sign in",
-  zh: "ui-settings-account@da0d9842 / locales.ts:54 / signIn / 登录",
-  ja: "ui-settings-account@da0d9842 / locales.ts:102 / signIn / ログイン",
-  es: "ui-settings-account@da0d9842 / locales.ts:147 / signIn / Iniciar sesión",
-  fr: "ui-settings-account@da0d9842 / locales.ts:181 / signIn / Connectez-vous",
-  de: "ui-settings-account@da0d9842 / locales.ts:215 / signIn / Melden Sie sich an",
-  pt: "ui-settings-account@da0d9842 / locales.ts:283 / signIn / Faça login",
-  ru: "ui-settings-account@da0d9842 / locales.ts:249 / signIn / Войти",
+  en: "ui-settings-account@741a7ae1 / locales.ts:19 / signIn / Sign in",
+  zh: "ui-settings-account@741a7ae1 / locales.ts:54 / signIn / 登录",
+  ja: "ui-settings-account@741a7ae1 / locales.ts:102 / signIn / ログイン",
+  es: "ui-settings-account@741a7ae1 / locales.ts:147 / signIn / Iniciar sesión",
+  fr: "ui-settings-account@741a7ae1 / locales.ts:181 / signIn / Connectez-vous",
+  de: "ui-settings-account@741a7ae1 / locales.ts:215 / signIn / Melden Sie sich an",
+  pt: "ui-settings-account@741a7ae1 / locales.ts:283 / signIn / Faça login",
+  ru: "ui-settings-account@741a7ae1 / locales.ts:249 / signIn / Войти",
 } as const;
 
 /** Every locale the deployment publishes, matching the official dsh dictionaries. */

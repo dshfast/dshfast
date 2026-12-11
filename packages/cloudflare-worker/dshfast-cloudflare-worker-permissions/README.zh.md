@@ -4,9 +4,9 @@
 
 本包是固定版本 `@deepseek-ai/dsh-permission-presets` 的完整标记分支。官方预设派生、默认值、命令、投影和三个权限事件的算法保持原样；只把必需的原生 shell 执行器依赖替换为实际执行检查的逻辑 R2 文件边界。它不是原生 shell、PTY 或操作系统沙箱。
 
-来源为 `.submodules/deepseek-harness/packages/interaction/permission-presets`，提交 `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`，MIT。`src/presets.ts` 对应官方 `src/index.ts`；`src/types.ts`、`src/client.ts`、八种语言 JSON 和 MIT 许可证直接保留。元数据记录 `forkOf` 与 Worker 组合项 `cloudflare:worker:permissions`。
+来源为 `.submodules/deepseek-harness/packages/interaction/permission-presets`，提交 `741a7ae1a55f760398cf93ae3fd9dbd97cb07e90`，MIT。`src/presets.ts` 对应官方 `src/index.ts`；`src/types.ts`、`src/client.ts`、八种语言 JSON 和 MIT 许可证直接保留。元数据记录 `forkOf` 与 Worker 组合项 `cloudflare:worker:permissions`。
 
-修改范围：依赖 `permissionExecutor` 取代 `shell`；不伪造 Agent 服务，已有 Agent 的初始化监听仍保留，Host 通过公开适配方法调用相同初始化算法；新增 Host 同步接口和 R2 检查。官方 Session、SessionProjectionRegistry、ApprovalService 均从稳定导出原样装配。`read-only` 通过官方预设配置表加入，Auto review 未配置且不可选择。
+修改范围：依赖 `permissionExecutor` 取代 `shell`；不伪造 Agent 服务，已有 Agent 的初始化监听仍保留，Host 通过公开适配方法调用相同初始化算法；新增 Host 同步接口和 R2 检查。运行时先挂载官方 `PersistedSessionDataService`，再加载会话存储与投影注册表。每份新建或重放的日志都绑定到当前运行时的 `ctx.sessionData`，由该服务管理内存状态。只有 Session Host 负责持久化写入。官方 Session Store、SessionProjectionRegistry、ApprovalService 均从稳定导出原样装配。`read-only` 通过官方预设配置表加入，Auto review 未配置且不可选择。
 
 `createPermissionRuntime()` 完成装配后返回同步的 `initializeSession`、`selectPreset`、`snapshot`、`catalog`。真正新会话传 `null`，使用当前用户默认值；旧会话的空日志传 `[]`，遵循官方已恢复会话的默认规则，不能被后来改变的用户默认值重写。日志保存完整官方 `seq/time/type/data`，选项变化写入 `permission/preset`、`sandbox/mode`、`approval/policy`；重复选择不写入。重放产生的 `session/end-seed` 只在发生真实变化时随内部日志保存。
 

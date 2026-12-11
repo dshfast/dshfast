@@ -12,6 +12,7 @@
   "dsh": {
     "client": {
       "inject": [
+        "@deepseek-ai/dsh-api-session-controller",
         "@deepseek-ai/dsh-client-ui-open-in-app",
         "@deepseek-ai/dsh-client-ui-context-menu",
         "@deepseek-ai/dsh-client-ui-renderer",
@@ -22,6 +23,7 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-api-session-controller": "*",
     "@deepseek-ai/dsh-client-ui-open-in-app": "*",
     "@deepseek-ai/dsh-client-ui-conversation": "*",
     "@deepseek-ai/dsh-client-ui-slots": "*",
@@ -43,9 +45,10 @@
         "@deepseek-ai/dsh-client-ui-open-in-app"
       ],
       "official": [
+        "@deepseek-ai/dsh-api-session-controller",
         "@deepseek-ai/dsh-client-ui-open-in-app"
       ],
-      "reason": "RC4 contributes native opening through the Session context menus and the Files directory toolbar. The official action exposes the shared application catalog and returns null when it has no eligible target. The seam observes that catalog and provides a disabled menu action and the original compact OpenTargetButton with a localized reason. The stable client entry only exports types for the directory control. The original plugin owns all eligible launches.",
+      "reason": "The official plugin contributes native opening through the Session context menus and the Files directory toolbar. The official action exposes the shared application catalog and returns null when it has no eligible target. The seam uses the same projected working directory as the official Session menu, observes that catalog and provides a disabled menu action and the original compact OpenTargetButton with a localized reason. The stable client entry only exports types for the directory control. The original plugin owns all eligible launches.",
       "sourceEntries": [
         "@deepseek-ai/dsh-client-ui-open-in-app/src/client/OpenInAppAction.tsx",
         "@deepseek-ai/dsh-client-ui-open-in-app/src/client/OpenTargetButton.tsx",
@@ -53,7 +56,7 @@
         "@deepseek-ai/dsh-client-ui-open-in-app/src/client/controller.ts",
         "@deepseek-ai/dsh-client-ui-open-in-app/src/client/locales.ts"
       ],
-      "sourceReviewCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "sourceReviewCommit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "gaps": [
         "The official menus and Files toolbar omit native opening without an eligible application. Workers adds a disabled entry at the original position. The Files action is scoped to its workspace directory and appears only after the application catalog has settled."
       ]

@@ -18,6 +18,7 @@
     "@deepseek-ai/dsh-brand": "*",
     "@deepseek-ai/dsh-session": "*",
     "@deepseek-ai/dsh-session-data": "*",
+    "@deepseek-ai/dsh-session-data-persisted": "*",
     "@deepseek-ai/dsh-session-store": "*",
     "@deepseek-ai/dsh-session-projection": "*",
     "@deepseek-ai/dsh-user-approval": "*",
@@ -43,7 +44,7 @@
     "forkOf": {
       "package": "@deepseek-ai/dsh-permission-presets",
       "path": "packages/interaction/permission-presets",
-      "commit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+      "commit": "741a7ae1a55f760398cf93ae3fd9dbd97cb07e90",
       "license": "MIT"
     },
     "reuse": {
@@ -53,12 +54,13 @@
         "@deepseek-ai/dsh-brand",
         "@deepseek-ai/dsh-session",
         "@deepseek-ai/dsh-session-data",
+        "@deepseek-ai/dsh-session-data-persisted",
         "@deepseek-ai/dsh-session-store",
         "@deepseek-ai/dsh-session-projection",
         "@deepseek-ai/dsh-user-approval",
         "@deepseek-ai/dsh-system-prompt"
       ],
-      "reason": "Complete pinned permission-presets source and locales are retained. The confining shell dependency is replaced with a logical R2 file executor, and Host admission explicitly invokes the original initialization algorithm without fabricating a dsh Agent or shell. Preset derivation, whole-value permission/sandbox/approval events, defaults, command behavior and projection folds remain the official implementation. Session, projection and approval services mount unchanged from stable exports. The Host commits the returned official journal and snapshot atomically and reads the latest policy before each R2 effect or approval. The original permission command handler and descriptor are shared by the native registration and Host adapter; parsing and command types use official stable exports. The Host atomically persists real command lifecycle events, policy changes and idempotent receipts keyed by the authenticated RPC request. Approval policy transitions use unchanged ApprovalService.setPolicy through an explicit Session/inject-only port, not a native Agent cast. Unchanged SystemPrompt and ApprovalService generate current policy context. The Host commits original notice IDs/source with policy facts; Think consumes them at actual next steps without waking or creating user turns. Both narrow borrowed-agent operations are tested against the pinned official producer and require pin-upgrade review.",
+      "reason": "Complete pinned permission-presets source and locales are retained. The confining shell dependency is replaced with a logical R2 file executor, and Host admission explicitly invokes the original initialization algorithm without fabricating a dsh Agent or shell. Preset derivation, whole-value permission/sandbox/approval events, defaults, command behavior and projection folds remain the official implementation. The official SessionData service supplies the in-memory state registry for each detached permission log. The Host owns persistence. Session, projection and approval services mount unchanged from stable exports. The Host commits the returned official journal and snapshot atomically and reads the latest policy before each R2 effect or approval. The original permission command handler and descriptor are shared by the native registration and Host adapter; parsing and command types use official stable exports. The Host atomically persists real command lifecycle events, policy changes and idempotent receipts keyed by the authenticated RPC request. Approval policy transitions use unchanged ApprovalService.setPolicy through an explicit Session/inject-only port, not a native Agent cast. Unchanged SystemPrompt and ApprovalService generate current policy context. The Host commits original notice IDs/source with policy facts; Think consumes them at actual next steps without waking or creating user turns. Both narrow borrowed-agent operations are tested against the pinned official producer and require pin-upgrade review.",
       "gaps": [
         "The enforcement domain is authenticated-owner logical R2 workspaces, not native shell, PTY, POSIX permissions or OS sandboxing. Full access never crosses account boundaries; filesystem sandbox policy does not constrain network fetches.",
         "The Auto review integration is not mounted and is not selectable. Read-only is configured through the official preset table. Approval never rejects consent-requiring operations; it never auto-approves memory or other tool side effects.",

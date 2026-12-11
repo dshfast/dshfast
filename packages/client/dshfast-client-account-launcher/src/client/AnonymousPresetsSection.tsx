@@ -4,7 +4,7 @@
  * The forked official `AgentPresetSection` reads only a roster store plus the
  * shared Developer-tools observable, so it mounts without the settings slot
  * graph. The roster comes from our local read-only `remote.agentPresets` seam:
- * the four pinned official modes arrive with their localized `unavailable`
+ * the five pinned official modes arrive with their localized `unavailable`
  * reason, and the canonical Cloudflare Think composition is the current
  * default. Every "use as default" control is therefore disabled or
  * aria-disabled with a visible reason; the composition of the canonical row is

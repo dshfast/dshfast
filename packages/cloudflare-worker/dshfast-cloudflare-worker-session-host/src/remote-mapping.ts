@@ -9,8 +9,7 @@ import { DISABLED_IMAGE_LIMITS } from "./uploads.ts";
  * Remote descriptor returns, without importing a Host or Client package. It
  * contains no I/O, so the mapping is unit-testable on its own.
  */
-import { assistantStepMessageSource, type SessionWireRecord } from "@dshfast/session-wire";
-import { FIXED_AGENT_PRESET_ID } from "../../../boot/dshfast-agent-presets/src/index.ts";
+import { assistantStepMessageSource, FIXED_AGENT_PRESET_PROJECTIONS, type SessionWireRecord } from "@dshfast/session-wire";
 import type { SessionListRow } from "./contract.ts";
 
 /** One reasoning effort advertised for a DeepSeek model. */
@@ -63,7 +62,7 @@ const DEEPSEEK_REASONING: SessionModelReasoning = {
 /** Projection values every list row carries in this deployment. */
 export interface SessionSummaryProjections {
   readonly kind: "cached";
-  readonly values: { readonly title: string; readonly agentPreset: string };
+  readonly values: { readonly title: string } & typeof FIXED_AGENT_PRESET_PROJECTIONS;
 }
 
 /** One `session/list` row in the official descriptor shape. */
@@ -93,7 +92,7 @@ export function toOfficialSummary(row: SessionListRow): SessionSummary {
     blank: row.blank,
     ...(row.cwd === undefined ? {} : { cwd: row.cwd }),
     ...(row.workspaceId === undefined ? {} : { workspaceId: row.workspaceId }),
-    projections: { kind: "cached", values: { title, agentPreset: FIXED_AGENT_PRESET_ID } },
+    projections: { kind: "cached", values: { title, ...FIXED_AGENT_PRESET_PROJECTIONS } },
   };
 }
 

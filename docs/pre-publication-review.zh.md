@@ -44,7 +44,7 @@ Cloudflare 的活动 Durable Object 可能在部署后短暂保留旧代码。�
 
 ## 发布范围
 
-本轮只部署 Cloudflare Worker 供审查。没有授权 Git 提交、推送或 GitHub 发布；GitHub 上的 Template repository 设置应在用户审查后正式发布时完成。
+本轮仅部署到 Cloudflare Workers 供审查。没有授权 Git 提交、推送或 GitHub 发布；GitHub 上的 Template repository 设置应在用户审查后正式发布时完成。
 
 ## 本轮审查版本与证据
 

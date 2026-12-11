@@ -64,7 +64,7 @@ const created = await call("session/create", { request: { sessionId: "think-sess
 assert.equal(created.agentPreset, "dshfast-think");
 const defaulted = await call("session/create", { request: { sessionId: "default-think" } });
 assert.equal(defaulted.agentPreset, "dshfast-think");
-for (const agentPreset of ["standard", "ptc", "minimal", "cordis", "custom-invented"]) {
+for (const agentPreset of ["standard", "chat", "ptc", "minimal", "cordis", "custom-invented"]) {
   await rejects("session/create", { request: { sessionId: `reject-${agentPreset}`, agentPreset } }, "gateway/endpoint-unavailable");
   assert.equal((await host.list({})).sessions.some(row => row.sessionId === `reject-${agentPreset}`), false);
 }
